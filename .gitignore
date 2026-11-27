@@ -35,3 +35,6 @@ data/captures/
 # Logs
 logs/
 *.log
+
+/.sutriva
+/.mcp.json
