@@ -19,6 +19,7 @@ import { LoginView } from './components/LoginView';
 import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { useJarvisStore } from './store/useJarvisStore';
 import { isLoggedIn, getStoredUser } from './utils/auth';
+import { getTokenPayload } from './lib/api';
 
 const ScannerPage = React.lazy(() =>
   import('./components/ScannerPage').then((m) => ({ default: (m as any).ScannerPage ?? m.default }))
@@ -88,7 +89,10 @@ export default function App() {
   }
 
   const handleLoginSuccess = () => {
-    navigate('/chat', { replace: true });
+    const payload = getTokenPayload();
+    const hasName = !!(payload?.display_name as string | undefined);
+    const flagDone = !!(payload?.onboarding_complete as boolean | undefined);
+    navigate(hasName || flagDone ? '/chat' : '/onboarding', { replace: true });
   };
 
   // SSO callback
@@ -104,9 +108,27 @@ export default function App() {
     return <LoginView onLoginSuccess={handleLoginSuccess} initialMode="signup" />;
   }
 
+  // Onboarding — full screen, no sidebar/topbar
+  if (location.pathname === '/onboarding') {
+    if (!isLoggedIn()) return <Navigate to="/login" replace />;
+    if (onboardingComplete) return <Navigate to="/chat" replace />;
+    return (
+      <OnboardingModal onComplete={(name) => {
+        setUserDisplayName(name);
+        setOnboardingComplete(true);
+        navigate('/chat', { replace: true });
+      }} />
+    );
+  }
+
   // Protected routes — if not logged in, redirect to login
   if (!isLoggedIn() || !getStoredUser()) {
     return <Navigate to="/login" replace />;
+  }
+
+  // Redirect to onboarding if not completed yet (catches direct /chat navigation)
+  if (initialized && !onboardingComplete) {
+    return <Navigate to="/onboarding" replace />;
   }
 
   if (!initialized) {
@@ -147,12 +169,6 @@ export default function App() {
         />
       )}
 
-      {!onboardingComplete && isLoggedIn() && initialized && (
-        <OnboardingModal onComplete={(name) => {
-          setUserDisplayName(name);
-          setOnboardingComplete(true);
-        }} />
-      )}
     </div>
   );
 }
