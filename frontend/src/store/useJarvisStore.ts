@@ -272,7 +272,9 @@ export const useJarvisStore = create<JarvisState>((set, get) => ({
         const user = await api.me();
         const payload = getTokenPayload();
         const displayName = (payload?.display_name as string | undefined) || '';
-        const onboardingComplete = (payload?.onboarding_complete as boolean | undefined) ?? false;
+        // Treat as onboarded if the flag is set OR if they already have a display_name
+        // (covers users whose flag is stuck at 0 because a previous save failed)
+        const onboardingComplete = !!((payload?.onboarding_complete as boolean | undefined) ?? false) || !!displayName;
         set({ user, userDisplayName: displayName, onboardingComplete });
       } catch {
         // Token invalid — user needs to sign in
