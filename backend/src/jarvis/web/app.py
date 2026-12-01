@@ -562,6 +562,27 @@ def create_app() -> Flask:
         tokens = _auth_mgr.create_tokens(updated)
         return {"user": updated, **tokens}, 200
 
+    @app.patch("/api/user/onboarding-step")
+    def save_onboarding_step() -> tuple[dict, int]:
+        """Save per-step onboarding progress and return fresh tokens."""
+        user = getattr(request, "current_user", None)
+        if user is None:
+            return {"error": "not authenticated"}, 401
+        if _auth_mgr is None:
+            return {"error": "auth not configured"}, 500
+        body = request.get_json(silent=True) or {}
+        step = int(body.get("step", 0))
+        first = (body.get("first_name") or "").strip()
+        last = (body.get("last_name") or "").strip()
+        display_name = " ".join(filter(None, [first, last])) or None
+        use_case = (body.get("use_case") or "").strip() or None
+        uid = user.get("sub") or user.get("id")
+        updated = _auth_mgr.save_onboarding_step(uid, step, display_name, use_case)
+        if updated is None:
+            return {"error": "user not found"}, 404
+        tokens = _auth_mgr.create_tokens(updated)
+        return {"user": updated, **tokens}, 200
+
     @app.get("/api/auth/config")
     def auth_config() -> tuple[dict, int]:
         """Tell the frontend which login methods are available."""

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { apiFetch, storeTokens, getTokenPayload } from '../lib/api';
 
 interface Props {
+  initialStep?: number;
   onComplete: (displayName: string) => void;
 }
 
@@ -14,17 +15,6 @@ const CAPABILITIES = [
 ];
 
 const STEPS = 4;
-const SK = 'jarvis_onboarding';
-
-function loadDraft() {
-  try { return JSON.parse(sessionStorage.getItem(SK) ?? '{}'); } catch { return {}; }
-}
-function saveDraft(data: object) {
-  try { sessionStorage.setItem(SK, JSON.stringify(data)); } catch {}
-}
-function clearDraft() {
-  try { sessionStorage.removeItem(SK); } catch {}
-}
 
 function seedName() {
   const payload = getTokenPayload();
@@ -33,30 +23,37 @@ function seedName() {
   return { first: parts[0] ?? '', last: parts.slice(1).join(' ') };
 }
 
-export function OnboardingModal({ onComplete }: Props) {
-  const draft = loadDraft();
+async function persistStep(step: number, data: { first_name?: string; last_name?: string; use_case?: string } = {}) {
+  try {
+    const res = await apiFetch('/user/onboarding-step', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ step, ...data }),
+    });
+    if (res.ok) {
+      const d = await res.json() as { access_token?: string; refresh_token?: string };
+      if (d.access_token) storeTokens(d.access_token, d.refresh_token ?? '');
+    }
+  } catch {}
+}
+
+export function OnboardingModal({ initialStep = 0, onComplete }: Props) {
   const seed = seedName();
-  const [step, setStep] = useState<number>(draft.step ?? 0);
-  const [firstName, setFirstName] = useState<string>(draft.firstName ?? seed.first);
-  const [lastName, setLastName] = useState<string>(draft.lastName ?? seed.last);
-  const [useCase, setUseCase] = useState<string>(draft.useCase ?? '');
+  const [step, setStep] = useState<number>(initialStep);
+  const [firstName, setFirstName] = useState<string>(seed.first);
+  const [lastName, setLastName] = useState<string>(seed.last);
+  const [useCase, setUseCase] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const goNext = () => setStep((s) => {
-    const next = s + 1;
-    saveDraft({ step: next, firstName, lastName, useCase });
-    return next;
-  });
-  const goBack = () => { setError(''); setStep((s) => { const prev = s - 1; saveDraft({ step: prev, firstName, lastName, useCase }); return prev; }); };
+  const goNext = () => setStep((s) => s + 1);
+  const goBack = () => { setError(''); setStep((s) => s - 1); };
 
-  const handleStep1 = (e: React.FormEvent) => {
+  const handleStep1 = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!firstName.trim()) {
-      setError('First name is required');
-      return;
-    }
+    if (!firstName.trim()) { setError('First name is required'); return; }
     setError('');
+    await persistStep(1, { first_name: firstName.trim(), last_name: lastName.trim() });
     goNext();
   };
 
@@ -82,7 +79,7 @@ export function OnboardingModal({ onComplete }: Props) {
     setLoading(true);
     setError('');
     try {
-      await saveProfile();
+      await persistStep(2, { use_case: useCase });
       const r = await apiFetch('/google/connect');
       const d = await r.json() as { url?: string; auth_url?: string };
       const dest = d.url ?? d.auth_url;
@@ -103,7 +100,6 @@ export function OnboardingModal({ onComplete }: Props) {
     setError('');
     try {
       await saveProfile();
-      clearDraft();
       const display = `${firstName.trim()} ${lastName.trim()}`.trim();
       onComplete(display);
     } catch {
@@ -146,14 +142,14 @@ export function OnboardingModal({ onComplete }: Props) {
                 autoFocus
                 type="text"
                 value={firstName}
-                onChange={(e) => { setFirstName(e.target.value); setError(''); saveDraft({ step, firstName: e.target.value, lastName, useCase }); }}
+                onChange={(e) => { setFirstName(e.target.value); setError(''); }}
                 placeholder="First name"
                 className="w-full bg-[#1C1C1C] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-[#555] focus:outline-none focus:border-white/30 text-sm"
               />
               <input
                 type="text"
                 value={lastName}
-                onChange={(e) => { setLastName(e.target.value); saveDraft({ step, firstName, lastName: e.target.value, useCase }); }}
+                onChange={(e) => setLastName(e.target.value)}
                 placeholder="Last name (optional)"
                 className="w-full bg-[#1C1C1C] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-[#555] focus:outline-none focus:border-white/30 text-sm"
               />
@@ -194,7 +190,7 @@ export function OnboardingModal({ onComplete }: Props) {
             <div className="space-y-3">
               <button
                 type="button"
-                onClick={goNext}
+                onClick={async () => { await persistStep(2, { use_case: useCase }); goNext(); }}
                 className="w-full bg-white text-black font-semibold rounded-xl py-3 text-sm hover:bg-white/90 transition-colors"
               >
                 Continue
@@ -203,7 +199,7 @@ export function OnboardingModal({ onComplete }: Props) {
                 <button type="button" onClick={goBack} className="text-[#71717A] text-sm hover:text-white transition-colors py-1">
                   ← Back
                 </button>
-                <button type="button" onClick={goNext} className="text-[#71717A] text-sm hover:text-white transition-colors py-1">
+                <button type="button" onClick={async () => { await persistStep(2); goNext(); }} className="text-[#71717A] text-sm hover:text-white transition-colors py-1">
                   Skip for now
                 </button>
               </div>
@@ -236,7 +232,7 @@ export function OnboardingModal({ onComplete }: Props) {
               <button type="button" onClick={goBack} className="text-[#71717A] text-sm hover:text-white transition-colors py-1">
                 ← Back
               </button>
-              <button type="button" onClick={goNext} className="text-[#71717A] text-sm hover:text-white transition-colors py-1">
+              <button type="button" onClick={async () => { await persistStep(3); goNext(); }} className="text-[#71717A] text-sm hover:text-white transition-colors py-1">
                 Skip for now
               </button>
             </div>

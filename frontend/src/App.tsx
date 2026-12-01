@@ -112,12 +112,17 @@ export default function App() {
   if (location.pathname === '/onboarding') {
     if (!isLoggedIn()) return <Navigate to="/login" replace />;
     if (onboardingComplete) return <Navigate to="/chat" replace />;
+    const payload = getTokenPayload();
+    const initialStep = Math.min(Number(payload?.onboarding_step ?? 0), 3);
     return (
-      <OnboardingModal onComplete={(name) => {
-        setUserDisplayName(name);
-        setOnboardingComplete(true);
-        navigate('/chat', { replace: true });
-      }} />
+      <OnboardingModal
+        initialStep={initialStep}
+        onComplete={(name) => {
+          setUserDisplayName(name);
+          setOnboardingComplete(true);
+          navigate('/chat', { replace: true });
+        }}
+      />
     );
   }
 
