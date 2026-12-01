@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { apiFetch, storeTokens } from '../lib/api';
+import { apiFetch, storeTokens, getTokenPayload } from '../lib/api';
 
 interface Props {
   onComplete: (displayName: string) => void;
@@ -14,17 +14,41 @@ const CAPABILITIES = [
 ];
 
 const STEPS = 4;
+const SK = 'jarvis_onboarding';
+
+function loadDraft() {
+  try { return JSON.parse(sessionStorage.getItem(SK) ?? '{}'); } catch { return {}; }
+}
+function saveDraft(data: object) {
+  try { sessionStorage.setItem(SK, JSON.stringify(data)); } catch {}
+}
+function clearDraft() {
+  try { sessionStorage.removeItem(SK); } catch {}
+}
+
+function seedName() {
+  const payload = getTokenPayload();
+  const name = (payload?.display_name as string | undefined) || '';
+  const parts = name.trim().split(' ');
+  return { first: parts[0] ?? '', last: parts.slice(1).join(' ') };
+}
 
 export function OnboardingModal({ onComplete }: Props) {
-  const [step, setStep] = useState(0);
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [useCase, setUseCase] = useState('');
+  const draft = loadDraft();
+  const seed = seedName();
+  const [step, setStep] = useState<number>(draft.step ?? 0);
+  const [firstName, setFirstName] = useState<string>(draft.firstName ?? seed.first);
+  const [lastName, setLastName] = useState<string>(draft.lastName ?? seed.last);
+  const [useCase, setUseCase] = useState<string>(draft.useCase ?? '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const goNext = () => setStep((s) => s + 1);
-  const goBack = () => { setError(''); setStep((s) => s - 1); };
+  const goNext = () => setStep((s) => {
+    const next = s + 1;
+    saveDraft({ step: next, firstName, lastName, useCase });
+    return next;
+  });
+  const goBack = () => { setError(''); setStep((s) => { const prev = s - 1; saveDraft({ step: prev, firstName, lastName, useCase }); return prev; }); };
 
   const handleStep1 = (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,6 +103,7 @@ export function OnboardingModal({ onComplete }: Props) {
     setError('');
     try {
       await saveProfile();
+      clearDraft();
       const display = `${firstName.trim()} ${lastName.trim()}`.trim();
       onComplete(display);
     } catch {
@@ -121,14 +146,14 @@ export function OnboardingModal({ onComplete }: Props) {
                 autoFocus
                 type="text"
                 value={firstName}
-                onChange={(e) => { setFirstName(e.target.value); setError(''); }}
+                onChange={(e) => { setFirstName(e.target.value); setError(''); saveDraft({ step, firstName: e.target.value, lastName, useCase }); }}
                 placeholder="First name"
                 className="w-full bg-[#1C1C1C] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-[#555] focus:outline-none focus:border-white/30 text-sm"
               />
               <input
                 type="text"
                 value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
+                onChange={(e) => { setLastName(e.target.value); saveDraft({ step, firstName, lastName: e.target.value, useCase }); }}
                 placeholder="Last name (optional)"
                 className="w-full bg-[#1C1C1C] border border-white/10 rounded-xl px-4 py-3 text-white placeholder-[#555] focus:outline-none focus:border-white/30 text-sm"
               />
