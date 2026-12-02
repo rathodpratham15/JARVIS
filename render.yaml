@@ -3,21 +3,31 @@ services:
     name: jarvis-backend
     runtime: python
     rootDir: backend
-    buildCommand: pip install -r requirements.txt && pip install -e .
-    startCommand: gunicorn --bind 0.0.0.0:$PORT --worker-class eventlet -w 1 --timeout 120 wsgi:app
-    healthCheckPath: /api/health
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --worker-class gthread --workers 1 --threads 4 --timeout 120 wsgi:app
+    plan: free
     envVars:
       - key: PYTHON_VERSION
-        value: 3.11.0
-      - key: JARVIS_LLM_PROVIDER
+        value: 3.12.0
+      - key: BACKEND_URL
         sync: false
-      - key: JARVIS_LLM_MODEL
+      - key: JARVIS_ADMIN_EMAIL
         sync: false
-      - key: GROQ_API_KEY
+      - key: GEMINI_API_KEY
         sync: false
       - key: OPENAI_API_KEY
         sync: false
-      - key: ANTHROPIC_API_KEY
+      - key: GOOGLE_CLIENT_ID
         sync: false
-      - key: ELEVENLABS_API_KEY
+      - key: GOOGLE_CLIENT_SECRET
         sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+    disk:
+      name: jarvis-data
+      mountPath: /opt/render/project/src/backend/data
+      sizeGB: 1
