@@ -3249,7 +3249,30 @@ class MyPlugin(BasePlugin):
             return {"error": "VAPID not configured"}, 503
         return {"publicKey": key}, 200
 
+    # Start self-ping keepalive if BACKEND_URL is set (prevents idle shutdown on free tiers)
+    _backend_url = os.getenv("BACKEND_URL", "").strip()
+    if _backend_url:
+        _start_keepalive(_backend_url)
+
     return app
+
+
+def _start_keepalive(base_url: str, interval: int = 600) -> None:
+    """Ping /api/health every `interval` seconds so the dyno never idles."""
+    import urllib.request as _req
+
+    def _ping() -> None:
+        import time as _time
+        _time.sleep(60)  # let the server finish starting before first ping
+        url = base_url.rstrip("/") + "/api/health"
+        while True:
+            try:
+                _req.urlopen(url, timeout=10)  # noqa: S310
+            except Exception:
+                pass
+            _time.sleep(interval)
+
+    threading.Thread(target=_ping, daemon=True, name="keepalive").start()
 
 
 def _start_reminder_poller(reminders_store: RemindersStore, interval: int = 30, push_service=None) -> None:
