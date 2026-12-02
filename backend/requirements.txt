@@ -1,9 +1,7 @@
 # Cloud-safe dependencies — excludes hardware/platform-specific packages:
 # face_recognition (needs dlib+cmake), pyaudio (needs PortAudio),
 # sounddevice (needs libsndfile), openai-whisper (huge model download),
-# pyautogui (needs display)
-# torch CPU-only index (avoids pulling 2 GB CUDA wheels)
---extra-index-url https://download.pytorch.org/whl/cpu
+# pyautogui (needs display), torch/sentence-transformers/insightface (>400MB RAM)
 
 flask>=2.3.0
 flask-cors>=4.0.0
@@ -33,16 +31,9 @@ google-auth>=2.28.0
 google-api-python-client>=2.100.0
 google-auth-oauthlib>=1.2.0
 google-auth-httplib2>=0.2.0
-# SAML 2.0 SP (requires libxmlsec1-dev — see nixpacks.toml)
-python3-saml>=1.16.0
-# Microsoft OIDC (no native deps needed)
-requests>=2.31.0
 # ElevenLabs TTS
 elevenlabs>=1.0.0
-# Face recognition (InsightFace + headless OpenCV + ONNX runtime)
-insightface>=0.7.3
-onnxruntime>=1.16.0
+# headless OpenCV (no display needed; insightface excluded — too heavy for free tier)
 opencv-python-headless>=4.8.0
-# Semantic memory embeddings (CPU-only torch pulled from index above)
-torch>=2.0.0
-sentence-transformers>=2.7.0
+# ONNX runtime for lightweight model inference
+onnxruntime>=1.16.0

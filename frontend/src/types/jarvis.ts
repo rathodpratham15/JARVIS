@@ -95,6 +95,12 @@ export interface FaceIdentifyResult {
   notes: string;
   photoUrl?: string;
   capturedDataUrl?: string;
+  dossier?: {
+    subject: string;
+    summary: string;
+    sections: Record<string, string>;
+    sources: { title: string; url: string; snippet: string }[];
+  };
 }
 
 export interface GoogleIntegrationStatus {

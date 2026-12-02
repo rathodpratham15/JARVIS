@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { getTokenPayload } from '../lib/api';
 import {
   Brain,
   Calendar,
@@ -45,7 +47,14 @@ export function SettingsModal() {
     clearAllMemories,
     user,
     signOut,
+    userDisplayName,
+    onboardingComplete,
   } = useJarvisStore();
+
+  const navigate = useNavigate();
+
+  const onboardingStep = Number(getTokenPayload()?.onboarding_step ?? 0);
+  const ONBOARDING_STEPS = ['Your name', 'Use case', 'Connect Google', 'Done'];
 
   const [newMemTitle, setNewMemTitle] = useState('');
   const [newMemContent, setNewMemContent] = useState('');
@@ -566,17 +575,58 @@ export function SettingsModal() {
 
             {settingsTab === 'account' && (
               <div className="space-y-5">
-                <div className="flex items-center gap-3.5 p-4 rounded-2xl border border-[#E5E5E5] dark:border-white/10 bg-[#F9F9F9] dark:bg-[#171717]">
-                  <div className="w-11 h-11 rounded-full bg-[#6366f1]/15 text-[#6366f1] flex items-center justify-center text-sm font-semibold shrink-0">
-                    {user?.initials || 'U'}
+                {/* Avatar + name */}
+                <div className="flex items-center gap-4 p-5 rounded-2xl border border-[#E5E5E5] dark:border-white/10 bg-[#F9F9F9] dark:bg-[#171717]">
+                  <div className="w-14 h-14 rounded-full bg-[#6366f1]/20 text-[#6366f1] flex items-center justify-center text-lg font-bold shrink-0 select-none">
+                    {(userDisplayName || user?.name || 'U').charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold truncate">{user?.name}</div>
-                    <div className="text-xs text-[#717171] dark:text-[#A1A1AA] truncate">
-                      {user?.email}
-                    </div>
+                    <div className="text-base font-semibold truncate">{userDisplayName || user?.name || 'User'}</div>
+                    <div className="text-xs text-[#717171] dark:text-[#A1A1AA] truncate mt-0.5">{user?.email}</div>
                   </div>
                 </div>
+
+                {/* Onboarding progress */}
+                {!onboardingComplete && (
+                  <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">Setup progress</span>
+                      <span className="text-xs text-[#717171] dark:text-[#A1A1AA]">{onboardingStep} / {ONBOARDING_STEPS.length} steps</span>
+                    </div>
+                    <div className="flex gap-1.5">
+                      {ONBOARDING_STEPS.map((label, i) => (
+                        <div key={label} className="flex-1 space-y-1">
+                          <div className={`h-1 rounded-full ${i < onboardingStep ? 'bg-[#6366f1]' : 'bg-white/15'}`} />
+                          <div className="text-[10px] text-[#717171] dark:text-[#A1A1AA] truncate">{label}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { closeSettings(); navigate('/onboarding'); }}
+                      className="w-full py-2 rounded-xl bg-[#6366f1]/15 hover:bg-[#6366f1]/25 text-[#6366f1] text-xs font-semibold transition-colors"
+                    >
+                      Complete setup →
+                    </button>
+                  </div>
+                )}
+
+                {onboardingComplete && (
+                  <div className="p-4 rounded-2xl border border-[#E5E5E5] dark:border-white/10 bg-[#F9F9F9] dark:bg-[#171717] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">Setup progress</span>
+                      <span className="text-xs text-emerald-500">Complete ✓</span>
+                    </div>
+                    <div className="flex gap-1.5">
+                      {ONBOARDING_STEPS.map((label) => (
+                        <div key={label} className="flex-1 space-y-1">
+                          <div className="h-1 rounded-full bg-emerald-500" />
+                          <div className="text-[10px] text-[#717171] dark:text-[#A1A1AA] truncate">{label}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <div className="rounded-2xl border border-[#E5E5E5] dark:border-white/10 divide-y divide-[#E5E5E5] dark:divide-white/10">
                   <div className="p-4">

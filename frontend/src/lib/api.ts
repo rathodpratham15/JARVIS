@@ -373,21 +373,86 @@ export const api = {
     return { ok: res.ok };
   },
 
-  // ── Face recognition (stubs) ──────────────────────────────────────────────
-  getEnrolledFaces(): Promise<EnrolledPerson[]> {
-    return Promise.resolve([]);
+  // ── Face recognition ──────────────────────────────────────────────────────
+  async getEnrolledFaces(): Promise<EnrolledPerson[]> {
+    const res = await apiFetch('/face/list');
+    if (!res.ok) return [];
+    const data = await res.json() as { people?: Record<string, unknown>[] };
+    const backendBase = API_BASE.replace(/\/api$/, '');
+    return (data.people ?? []).map((p) => ({
+      id: p.name as string,
+      name: p.name as string,
+      role: (p.profession as string) ?? '',
+      notes: ((p.additional_data as Record<string, unknown>)?.notes as string) ?? '',
+      photoUrl: p.image_url ? backendBase + (p.image_url as string) : '',
+      createdAt: ((p.additional_data as Record<string, unknown>)?.createdAt as string) ?? '',
+      lastSeen: (p.additional_data as Record<string, unknown>)?.lastSeen as string | undefined,
+      lastConfidence: (p.additional_data as Record<string, unknown>)?.lastConfidence as number | undefined,
+    }));
   },
 
-  addEnrolledPerson(_formData: FormData): Promise<EnrolledPerson> {
-    return Promise.reject(new Error('Face enrollment not available'));
+  async addEnrolledPerson(formData: FormData): Promise<EnrolledPerson> {
+    const res = await apiFetch('/face/add-person', { method: 'POST', body: formData });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({})) as { error?: string };
+      throw new Error(err.error ?? 'Enrollment failed');
+    }
+    const data = await res.json() as { name?: string };
+    return {
+      id: data.name ?? '',
+      name: data.name ?? '',
+      role: (formData.get('organization') as string) ?? '',
+      notes: '',
+      photoUrl: '',
+      createdAt: new Date().toISOString(),
+    };
   },
 
-  deleteEnrolledPerson(_id: string): Promise<{ ok: boolean }> {
-    return Promise.resolve({ ok: true });
+  async deleteEnrolledPerson(id: string): Promise<{ ok: boolean }> {
+    const res = await apiFetch(`/face/person/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    return { ok: res.ok };
   },
 
-  identifyFace(_formData: FormData): Promise<FaceIdentifyResult> {
-    return Promise.reject(new Error('Face identification not available'));
+  async identifyFace(formData: FormData): Promise<FaceIdentifyResult> {
+    const res = await apiFetch('/face/identify', { method: 'POST', body: formData });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({})) as { error?: string };
+      throw new Error(err.error ?? 'Face identification failed');
+    }
+    const data = await res.json() as {
+      matched?: boolean;
+      confidence?: number;
+      face_id?: string;
+      formatted_result?: string;
+      person?: {
+        name?: string;
+        profession?: string;
+        image_url?: string;
+        additional_data?: Record<string, unknown>;
+      };
+    };
+    const backendBase = API_BASE.replace(/\/api$/, '');
+    return {
+      matched: data.matched ?? false,
+      faceDetected: data.matched ?? false,
+      personId: data.face_id ?? undefined,
+      name: data.person?.name,
+      role: data.person?.profession ?? undefined,
+      confidence: Math.round((data.confidence ?? 0) * 100),
+      notes: data.formatted_result ?? '',
+      photoUrl: data.person?.image_url ? backendBase + data.person.image_url : undefined,
+      dossier: data.person?.additional_data?.dossier as FaceIdentifyResult['dossier'],
+    };
+  },
+
+  async researchPerson(name: string, company?: string): Promise<FaceIdentifyResult['dossier']> {
+    const res = await apiFetch('/research', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subject: name, kind: 'person', ...(company ? { company } : {}) }),
+    });
+    if (!res.ok) throw new Error('Research failed');
+    return res.json() as Promise<FaceIdentifyResult['dossier']>;
   },
 
   // ── Audio ─────────────────────────────────────────────────────────────────
