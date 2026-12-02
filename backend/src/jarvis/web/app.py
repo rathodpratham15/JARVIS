@@ -2762,6 +2762,15 @@ class MyPlugin(BasePlugin):
             return {"status": "cancelled"}, 200
         return {"error": "task not found"}, 404
 
+    @app.post("/api/computer-use/<task_id>/confirm")
+    def cu_confirm(task_id: str) -> tuple[dict, int]:
+        """Approve or deny a pending confirmation gate."""
+        payload = request.get_json(silent=True) or {}
+        approved = bool(payload.get("approved", False))
+        if cu_mgr.confirm(task_id, approved):
+            return {"status": "approved" if approved else "denied"}, 200
+        return {"error": "task not found or not awaiting confirmation"}, 404
+
     # ── Google integration endpoints ──────────────────────────────────────
 
     @app.get("/api/google/status")

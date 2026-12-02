@@ -12,6 +12,9 @@ import {
   Keyboard,
   Scroll,
   Camera,
+  AlertTriangle,
+  ThumbsUp,
+  ThumbsDown,
 } from "lucide-react";
 import { apiFetch } from "../utils/api";
 import { playUiSound } from "../utils/audio";
@@ -40,12 +43,13 @@ interface CuStep {
 interface CuTask {
   id: string;
   goal: string;
-  status: "pending" | "running" | "done" | "failed";
+  status: "pending" | "running" | "done" | "failed" | "awaiting_confirmation";
   created_at: string;
   finished_at: string | null;
   steps: CuStep[];
   final_result: string | null;
   error: string | null;
+  pending_confirmation: CuAction | null;
 }
 
 const ACTION_ICON: Record<string, React.ReactNode> = {
@@ -191,7 +195,16 @@ export const ComputerUseView: React.FC = () => {
     loadHistory();
   };
 
-  const isRunning = activeTask?.status === "pending" || activeTask?.status === "running";
+  const handleConfirm = async (approved: boolean) => {
+    if (!activeTask) return;
+    await apiFetch(`/api/computer-use/${activeTask.id}/confirm`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ approved }),
+    }).catch(() => {});
+  };
+
+  const isRunning = activeTask?.status === "pending" || activeTask?.status === "running" || activeTask?.status === "awaiting_confirmation";
 
   const displayedSteps = selectedHistoryTask?.steps ?? activeTask?.steps ?? [];
   const displayedTask = selectedHistoryTask ?? activeTask;
@@ -210,8 +223,8 @@ export const ComputerUseView: React.FC = () => {
           </p>
         </div>
         <div className="flex items-center gap-2 font-mono text-[10px]">
-          <span className={`px-2 py-1 border font-bold ${isRunning ? "border-amber-500 text-amber-400 bg-amber-500/10 animate-pulse" : activeTask?.status === "done" ? "border-emerald-500 text-emerald-400 bg-emerald-500/10" : activeTask?.status === "failed" ? "border-rose-500 text-rose-400 bg-rose-500/10" : "border-zinc-700 text-zinc-400 bg-zinc-800/40"}`}>
-            {isRunning ? "AGENT ACTIVE" : activeTask?.status?.toUpperCase() ?? "IDLE"}
+          <span className={`px-2 py-1 border font-bold ${activeTask?.status === "awaiting_confirmation" ? "border-orange-500 text-orange-400 bg-orange-500/10 animate-pulse" : isRunning ? "border-amber-500 text-amber-400 bg-amber-500/10 animate-pulse" : activeTask?.status === "done" ? "border-emerald-500 text-emerald-400 bg-emerald-500/10" : activeTask?.status === "failed" ? "border-rose-500 text-rose-400 bg-rose-500/10" : "border-zinc-700 text-zinc-400 bg-zinc-800/40"}`}>
+            {activeTask?.status === "awaiting_confirmation" ? "AWAITING APPROVAL" : isRunning ? "AGENT ACTIVE" : activeTask?.status?.toUpperCase() ?? "IDLE"}
           </span>
         </div>
       </div>
@@ -296,6 +309,42 @@ export const ComputerUseView: React.FC = () => {
               <div className="p-3 bg-rose-950/40 border border-rose-700 font-mono text-xs text-rose-300 flex items-start gap-2">
                 <XCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                 <span>{displayedTask.error}</span>
+              </div>
+            )}
+
+            {/* Confirmation gate banner */}
+            {activeTask?.status === "awaiting_confirmation" && activeTask.pending_confirmation && (
+              <div className="p-4 bg-orange-950/40 border border-orange-600 space-y-3">
+                <div className="flex items-center gap-2 font-mono text-xs font-bold text-orange-400">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  CONSEQUENTIAL ACTION — APPROVAL REQUIRED
+                </div>
+                <div className="font-mono text-[11px] text-white bg-black/30 p-2.5 border border-orange-900 space-y-1">
+                  <div><span className="text-zinc-400">ACTION:</span> <span className="font-bold uppercase">{activeTask.pending_confirmation.action as string}</span></div>
+                  {activeTask.pending_confirmation.reason && (
+                    <div><span className="text-zinc-400">REASON:</span> {activeTask.pending_confirmation.reason as string}</div>
+                  )}
+                  {(activeTask.pending_confirmation.x !== undefined) && (
+                    <div><span className="text-zinc-400">TARGET:</span> ({activeTask.pending_confirmation.x as number}, {activeTask.pending_confirmation.y as number})</div>
+                  )}
+                  {activeTask.pending_confirmation.text && (
+                    <div><span className="text-zinc-400">TEXT:</span> "{activeTask.pending_confirmation.text as string}"</div>
+                  )}
+                </div>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => handleConfirm(true)}
+                    className="flex-1 flex items-center justify-center gap-2 py-2.5 border border-emerald-600 bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 font-mono text-xs font-bold transition"
+                  >
+                    <ThumbsUp className="w-3.5 h-3.5" /> APPROVE
+                  </button>
+                  <button
+                    onClick={() => handleConfirm(false)}
+                    className="flex-1 flex items-center justify-center gap-2 py-2.5 border border-rose-600 bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 font-mono text-xs font-bold transition"
+                  >
+                    <ThumbsDown className="w-3.5 h-3.5" /> DENY
+                  </button>
+                </div>
               </div>
             )}
           </div>
