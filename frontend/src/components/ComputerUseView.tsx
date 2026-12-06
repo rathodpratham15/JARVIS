@@ -178,7 +178,7 @@ export const ComputerUseView: React.FC = () => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const taskId: string = data.task_id;
-      setActiveTask({ id: taskId, goal: trimmed, status: "pending", created_at: new Date().toISOString(), finished_at: null, steps: [], final_result: null, error: null });
+      setActiveTask({ id: taskId, goal: trimmed, status: "pending", created_at: new Date().toISOString(), finished_at: null, steps: [], final_result: null, error: null, pending_confirmation: null });
       startPolling(taskId);
     } catch (e) {
       alert(`Failed to start task: ${e}`);
