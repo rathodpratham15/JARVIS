@@ -3,21 +3,82 @@ services:
     name: jarvis-backend
     runtime: python
     rootDir: backend
-    buildCommand: pip install -r requirements.txt && pip install -e .
-    startCommand: gunicorn --bind 0.0.0.0:$PORT --worker-class eventlet -w 1 --timeout 120 wsgi:app
-    healthCheckPath: /api/health
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --worker-class gthread --workers 1 --threads 4 --timeout 120 wsgi:app
+    plan: free
     envVars:
       - key: PYTHON_VERSION
-        value: 3.11.0
+        value: 3.12.0
+
+      # ── Core / Auth ────────────────────────────────────────────────────────
+      - key: BACKEND_URL
+        sync: false          # e.g. https://jarvis-backend.onrender.com
+      - key: FRONTEND_URL
+        sync: false          # e.g. https://jarvis.pratham.click
+      - key: JARVIS_ADMIN_EMAIL
+        sync: false          # prathamrathod01@gmail.com
+      - key: JARVIS_AUTH_SECRET
+        sync: false          # copy JWT_SECRET value from Railway
+
+      # ── LLM providers ─────────────────────────────────────────────────────
       - key: JARVIS_LLM_PROVIDER
-        sync: false
+        sync: false          # e.g. gemini
       - key: JARVIS_LLM_MODEL
-        sync: false
-      - key: GROQ_API_KEY
+        sync: false          # e.g. models/gemini-2.5-pro
+      - key: ANTHROPIC_API_KEY
         sync: false
       - key: OPENAI_API_KEY
         sync: false
-      - key: ANTHROPIC_API_KEY
+      - key: GEMINI_API_KEY
         sync: false
-      - key: ELEVENLABS_API_KEY
+      - key: GROQ_API_KEY
         sync: false
+
+      # ── Google OAuth & APIs ────────────────────────────────────────────────
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false          # https://jarvis-backend.onrender.com/api/auth/google/callback
+      - key: GOOGLE_API_KEY
+        sync: false
+
+      # ── Search ─────────────────────────────────────────────────────────────
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: SERPER_API_KEY
+        sync: false
+
+      # ── Vision ─────────────────────────────────────────────────────────────
+      - key: JARVIS_VISION_PROVIDER
+        sync: false
+      - key: JARVIS_VISION_MODEL
+        sync: false
+
+      # ── Twilio (optional) ──────────────────────────────────────────────────
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_SMS_FROM
+        sync: false
+      - key: TWILIO_WHATSAPP_FROM
+        sync: false
+
+      # ── SAML / SSO (optional) ──────────────────────────────────────────────
+      - key: SAML_IDP_SSO_URL
+        sync: false
+      - key: SAML_IDP_ENTITY_ID
+        sync: false
+      - key: SAML_IDP_CERT
+        sync: false
+      - key: SAML_SP_BASE_URL
+        sync: false
+      - key: SCIM_BEARER_TOKEN
+        sync: false
+
+    disk:
+      name: jarvis-data
+      mountPath: /opt/render/project/src/backend/data
+      sizeGB: 1

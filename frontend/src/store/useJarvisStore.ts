@@ -706,7 +706,7 @@ export const useJarvisStore = create<JarvisState>((set, get) => ({
     set((state) => ({ contacts: state.contacts.filter((c) => c.id !== id) }));
   },
 
-  // ── Enrolled faces (stubbed) ───────────────────────────────────────────────
+  // ── Enrolled faces ────────────────────────────────────────────────────────
   refreshEnrolledFaces: async () => {
     const enrolledFaces = await api.getEnrolledFaces();
     set({ enrolledFaces });

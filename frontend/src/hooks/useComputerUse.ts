@@ -12,12 +12,13 @@ export interface CUStep {
 export interface CUTask {
   id: string
   goal: string
-  status: 'pending' | 'running' | 'done' | 'failed'
+  status: 'pending' | 'running' | 'done' | 'failed' | 'awaiting_confirmation'
   created_at: string
   finished_at: string | null
   steps: CUStep[]
   final_result: string | null
   error: string | null
+  pending_confirmation: Record<string, unknown> | null
 }
 
 const POLL_MS = 1500
@@ -45,6 +46,7 @@ export function useComputerUse() {
         if (data.status === 'done' || data.status === 'failed') {
           stopPoll()
         }
+        // keep polling during awaiting_confirmation so we catch resume
       } catch {
         // silently ignore
       }
@@ -73,6 +75,7 @@ export function useComputerUse() {
         steps: [],
         final_result: null,
         error: null,
+        pending_confirmation: null,
       })
     } finally {
       setSubmitting(false)
@@ -86,10 +89,19 @@ export function useComputerUse() {
     setTask(prev => prev ? { ...prev, status: 'failed', error: 'Cancelled.' } : null)
   }, [task, stopPoll])
 
+  const confirm = useCallback(async (approved: boolean) => {
+    if (!task) return
+    await apiFetch(`/api/computer-use/${task.id}/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approved }),
+    }).catch(() => {})
+  }, [task])
+
   const reset = useCallback(() => {
     stopPoll()
     setTask(null)
   }, [stopPoll])
 
-  return { task, submitting, submit, cancel, reset }
+  return { task, submitting, submit, cancel, confirm, reset }
 }

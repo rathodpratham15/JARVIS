@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  BookOpen,
   Camera,
   Check,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
   Loader2,
   ScanFace,
   Trash2,
@@ -30,6 +34,10 @@ export function VisionModeOverlay() {
   const [scanResult, setScanResult] = useState<FaceIdentifyResult | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [osintDossier, setOsintDossier] = useState<FaceIdentifyResult['dossier'] | null>(null);
+  const [osintLoading, setOsintLoading] = useState(false);
+  const [osintError, setOsintError] = useState<string | null>(null);
+  const [osintSourcesOpen, setOsintSourcesOpen] = useState(false);
 
   // Enroll modal / view
   const [activeTab, setActiveTab] = useState<'camera' | 'enroll' | 'directory'>('camera');
@@ -83,15 +91,33 @@ export function VisionModeOverlay() {
     };
   }, [visionOpen, activeTab, stopCamera]);
 
-  const identifyBlob = async (blob: Blob) => {
+  const identifyBlob = async (blob: Blob, capturedDataUrl?: string) => {
     setScanning(true);
     setScanError(null);
     setSavedNotice(false);
+    setOsintDossier(null);
+    setOsintError(null);
+    setOsintSourcesOpen(false);
     try {
       const fd = new FormData();
       fd.append('image', blob, 'scan.jpg');
       const result = await api.identifyFace(fd);
-      setScanResult(result);
+      setScanResult({ ...result, capturedDataUrl });
+
+      if (result.matched && result.name) {
+        if (result.dossier) {
+          setOsintDossier(result.dossier);
+        } else {
+          setOsintLoading(true);
+          api.researchPerson(result.name, result.role).then((d) => {
+            setOsintDossier(d ?? null);
+          }).catch((e: unknown) => {
+            setOsintError(e instanceof Error ? e.message : 'Research failed');
+          }).finally(() => {
+            setOsintLoading(false);
+          });
+        }
+      }
     } catch (err) {
       setScanError(err instanceof Error ? err.message : 'Face scan failed.');
     } finally {
@@ -108,9 +134,10 @@ export function VisionModeOverlay() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.drawImage(video, 0, 0);
+    const capturedDataUrl = canvas.toDataURL('image/jpeg', 0.92);
     canvas.toBlob(
       (blob) => {
-        if (blob) void identifyBlob(blob);
+        if (blob) void identifyBlob(blob, capturedDataUrl);
       },
       'image/jpeg',
       0.92
@@ -149,11 +176,14 @@ export function VisionModeOverlay() {
     }
     setEnrolling(true);
     try {
+      // Convert data URL → Blob so the backend can read it as a file
+      const imageResponse = await fetch(enrollPhotoDataUrl);
+      const imageBlob = await imageResponse.blob();
+
       const fd = new FormData();
       fd.append('name', enrollName.trim());
-      fd.append('role', enrollRole.trim());
-      fd.append('notes', enrollNotes.trim());
-      fd.append('imageDataUrl', enrollPhotoDataUrl);
+      if (enrollRole.trim()) fd.append('organization', enrollRole.trim());
+      fd.append('image', imageBlob, 'face.jpg');
       await api.addEnrolledPerson(fd);
       await refreshEnrolledFaces();
       setEnrollName('');
@@ -310,7 +340,11 @@ export function VisionModeOverlay() {
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) void identifyBlob(file);
+                  if (file) {
+                    const reader = new FileReader();
+                    reader.onload = () => void identifyBlob(file, reader.result as string);
+                    reader.readAsDataURL(file);
+                  }
                   e.target.value = '';
                 }}
               />
@@ -328,9 +362,9 @@ export function VisionModeOverlay() {
                 {scanResult.matched ? (
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
-                      {scanResult.photoUrl && (
+                      {(scanResult.photoUrl || scanResult.capturedDataUrl) && (
                         <img
-                          src={scanResult.photoUrl}
+                          src={scanResult.photoUrl || scanResult.capturedDataUrl}
                           alt={scanResult.name || 'Matched person'}
                           className="w-16 h-16 rounded-xl object-cover border border-[#E5E5E5] dark:border-white/10 shrink-0"
                         />
@@ -349,9 +383,11 @@ export function VisionModeOverlay() {
                             {scanResult.role}
                           </div>
                         )}
-                        <p className="text-xs text-[#717171] dark:text-[#A1A1AA] mt-1.5">
-                          {scanResult.notes}
-                        </p>
+                        {scanResult.notes && (
+                          <p className="text-xs text-[#717171] dark:text-[#A1A1AA] mt-1.5">
+                            {scanResult.notes}
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -402,6 +438,97 @@ export function VisionModeOverlay() {
                       <UserPlus className="w-3.5 h-3.5" />
                       <span>Enroll person</span>
                     </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Intelligence / Dossier Panel */}
+            {scanResult?.matched && (osintLoading || osintDossier || osintError) && (
+              <div className="rounded-2xl border border-[#E5E5E5] dark:border-white/10 bg-[#F9F9F9] dark:bg-[#171717] p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-[#6366f1]" />
+                    <h4 className="text-sm font-semibold">Intelligence Report</h4>
+                  </div>
+                  {osintLoading && (
+                    <div className="flex items-center gap-1.5 text-xs text-[#A1A1AA]">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Compiling…</span>
+                    </div>
+                  )}
+                  {osintDossier && !osintLoading && (
+                    <span className="text-xs text-emerald-500 font-medium">Dossier ready</span>
+                  )}
+                </div>
+
+                {osintLoading && (
+                  <div className="space-y-3">
+                    {['Searching web sources', 'Cross-referencing profiles', 'Synthesising report'].map((label, i) => (
+                      <div key={i} className="space-y-1.5">
+                        <div className="text-xs text-[#717171] dark:text-[#A1A1AA]">{label}</div>
+                        <div className="h-1 bg-[#E5E5E5] dark:bg-white/10 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-[#6366f1] animate-pulse rounded-full"
+                            style={{ width: `${60 + i * 15}%`, animationDelay: `${i * 0.3}s` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {osintError && (
+                  <p className="text-xs text-red-500">{osintError}</p>
+                )}
+
+                {osintDossier && (
+                  <div className="space-y-3">
+                    <p className="text-xs text-[#717171] dark:text-[#A1A1AA] leading-relaxed">
+                      {osintDossier.summary}
+                    </p>
+                    {Object.entries(osintDossier.sections)
+                      .filter(([, v]) => v && v.toLowerCase() !== 'unavailable' && v.length > 5)
+                      .map(([title, content]) => (
+                        <div key={title} className="rounded-xl border border-[#E5E5E5] dark:border-white/10 p-3 space-y-1">
+                          <div className="text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">{title}</div>
+                          <p className="text-xs text-[#717171] dark:text-[#A1A1AA] leading-relaxed">{content}</p>
+                        </div>
+                      ))}
+                    {osintDossier.sources.length > 0 && (
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setOsintSourcesOpen((o) => !o)}
+                          className="flex items-center gap-1.5 text-xs text-[#717171] dark:text-[#A1A1AA] hover:text-[#171717] dark:hover:text-white transition-colors"
+                        >
+                          {osintSourcesOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                          {osintDossier.sources.length} source{osintDossier.sources.length !== 1 ? 's' : ''}
+                        </button>
+                        {osintSourcesOpen && (
+                          <div className="mt-2 space-y-1.5">
+                            {osintDossier.sources.map((src, i) => (
+                              <a
+                                key={i}
+                                href={src.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-start gap-2 p-2.5 rounded-lg border border-[#E5E5E5] dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 transition-colors group"
+                              >
+                                <span className="text-xs text-[#A1A1AA] shrink-0 font-mono">[{i + 1}]</span>
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-xs font-medium truncate group-hover:text-[#6366f1]">{src.title}</div>
+                                  {src.snippet && (
+                                    <div className="text-xs text-[#717171] dark:text-[#A1A1AA] line-clamp-1 mt-0.5">{src.snippet}</div>
+                                  )}
+                                </div>
+                                <ExternalLink className="w-3 h-3 text-[#A1A1AA] shrink-0 mt-0.5" />
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

@@ -518,6 +518,7 @@ class AuthManager:
         return secret
 
     def _init_db(self) -> None:
+        import os as _os
         Path(self._db_path).parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as conn:
             conn.executescript(_SCHEMA)
@@ -526,6 +527,13 @@ class AuthManager:
                     conn.execute(stmt)
                 except Exception:
                     pass  # column already exists
+            # Promote a specific email to admin via env var (safe on every restart)
+            admin_email = _os.getenv("JARVIS_ADMIN_EMAIL", "").strip()
+            if admin_email:
+                conn.execute(
+                    "UPDATE users SET role='admin' WHERE email=? AND role != 'admin'",
+                    (admin_email,),
+                )
 
     @contextlib.contextmanager
     def _connect(self):

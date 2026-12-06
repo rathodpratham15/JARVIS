@@ -73,17 +73,33 @@ class ComputerUseStep:
         }
 
 
+_RISKY_KEYWORDS = {
+    "delete", "remove", "uninstall", "send", "submit", "post", "publish",
+    "confirm", "purchase", "buy", "pay", "checkout", "format", "erase",
+    "wipe", "clear all", "sign out", "log out", "deactivate", "disable",
+    "drop", "overwrite", "reset", "factory reset",
+}
+
+
+def _action_is_risky(action: dict) -> bool:
+    reason = (action.get("reason") or action.get("result") or "").lower()
+    return any(kw in reason for kw in _RISKY_KEYWORDS)
+
+
 @dataclass
 class ComputerUseTask:
     id: str
     goal: str
-    status: str  # pending | running | done | failed
+    status: str  # pending | running | done | failed | awaiting_confirmation
     created_at: str
     steps: list[ComputerUseStep] = field(default_factory=list)
     final_result: Optional[str] = None
     error: Optional[str] = None
     finished_at: Optional[str] = None
+    pending_confirmation: Optional[dict] = None
     _cancel: threading.Event = field(default_factory=threading.Event, repr=False)
+    _confirm_event: threading.Event = field(default_factory=threading.Event, repr=False)
+    _confirm_approved: bool = field(default=False, repr=False)
 
     def to_dict(self, include_screenshots: bool = True) -> dict:
         steps = []
@@ -101,6 +117,7 @@ class ComputerUseTask:
             "steps": steps,
             "final_result": self.final_result,
             "error": self.error,
+            "pending_confirmation": self.pending_confirmation,
         }
 
 
@@ -173,8 +190,22 @@ class ComputerUseManager:
             task = self._tasks.get(task_id)
         if task:
             task._cancel.set()
+            # Unblock any pending confirmation wait so the thread can exit
+            task._confirm_approved = False
+            task._confirm_event.set()
             return True
         return False
+
+    def confirm(self, task_id: str, approved: bool) -> bool:
+        with self._lock:
+            task = self._tasks.get(task_id)
+        if task is None or task.status != "awaiting_confirmation":
+            return False
+        with self._lock:
+            task._confirm_approved = approved
+            task.status = "running"
+        task._confirm_event.set()
+        return True
 
     def _run(self, task: ComputerUseTask) -> None:
         from jarvis.services.os_control import screenshot_b64, perform_action
@@ -228,7 +259,25 @@ class ComputerUseManager:
                 if action_type == "fail":
                     raise RuntimeError(action_dict.get("reason", "Task failed."))
 
-                # 5. Execute action
+                # 5. Pause for confirmation before consequential actions
+                if _action_is_risky(action_dict):
+                    with self._lock:
+                        task.status = "awaiting_confirmation"
+                        task.pending_confirmation = action_dict
+                        task._confirm_event.clear()
+                    logger.info("CU task %s awaiting confirmation for: %s", task.id, action_dict)
+                    confirmed = task._confirm_event.wait(timeout=120)
+                    if not confirmed or not task._confirm_approved:
+                        with self._lock:
+                            task.status = "failed"
+                            task.error = "Action denied or timed out waiting for confirmation."
+                            task.finished_at = datetime.now(timezone.utc).isoformat()
+                            task.pending_confirmation = None
+                        return
+                    with self._lock:
+                        task.pending_confirmation = None
+
+                # 6. Execute action
                 result = self._execute(action_dict, perform_action)
                 history.append(f"Step {step_num}: {action_type} → {result}")
                 logger.debug("CU step %d: %s → %s", step_num, action_type, result)
@@ -237,7 +286,7 @@ class ComputerUseManager:
                 with self._lock:
                     task.steps.append(step)
 
-                # 6. Small pause for UI to settle
+                # 7. Small pause for UI to settle
                 time.sleep(0.8)
 
             # Hit step limit
