@@ -79,8 +79,6 @@ export function Sidebar() {
     deleteConversation,
     openSettings,
     setSearchOpen,
-    setVoiceOpen,
-    setVisionOpen,
     signOut,
     projects,
     addProject,
@@ -234,25 +232,31 @@ export function Sidebar() {
 
         <button
           type="button"
-          onClick={() => { setVoiceOpen(true); setMobileDrawerOpen(false); }}
+          onClick={() => { navigate('/voice'); setMobileDrawerOpen(false); }}
           title="Voice conversation"
-          className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-[#171717] dark:text-[#F5F5F5] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer ${
+          className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors cursor-pointer ${
             isCollapsed ? 'justify-center px-0' : ''
+          } ${location.pathname === '/voice'
+            ? 'bg-black/5 dark:bg-white/10 text-[#171717] dark:text-[#F5F5F5]'
+            : 'text-[#171717] dark:text-[#F5F5F5] hover:bg-black/5 dark:hover:bg-white/5'
           }`}
         >
-          <AudioLines className="w-4 h-4 shrink-0 text-[#717171] dark:text-[#A1A1AA]" />
+          <AudioLines className={`w-4 h-4 shrink-0 ${location.pathname === '/voice' ? 'text-[#6366f1]' : 'text-[#717171] dark:text-[#A1A1AA]'}`} />
           {!isCollapsed && <span>Voice mode</span>}
         </button>
 
         <button
           type="button"
-          onClick={() => { setVisionOpen(true); setMobileDrawerOpen(false); }}
+          onClick={() => { navigate('/vision'); setMobileDrawerOpen(false); }}
           title="Vision camera"
-          className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-[#171717] dark:text-[#F5F5F5] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer ${
+          className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors cursor-pointer ${
             isCollapsed ? 'justify-center px-0' : ''
+          } ${location.pathname === '/vision'
+            ? 'bg-black/5 dark:bg-white/10 text-[#171717] dark:text-[#F5F5F5]'
+            : 'text-[#171717] dark:text-[#F5F5F5] hover:bg-black/5 dark:hover:bg-white/5'
           }`}
         >
-          <ScanFace className="w-4 h-4 shrink-0 text-[#717171] dark:text-[#A1A1AA]" />
+          <ScanFace className={`w-4 h-4 shrink-0 ${location.pathname === '/vision' ? 'text-[#6366f1]' : 'text-[#717171] dark:text-[#A1A1AA]'}`} />
           {!isCollapsed && <span>Vision</span>}
         </button>
 
