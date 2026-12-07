@@ -4,6 +4,12 @@ from __future__ import annotations
 
 import pytest
 
+import secrets as _secrets
+
+# Generated per run so no credential-like literal lives in the repo.
+TEST_PASSWORD = _secrets.token_urlsafe(12)
+TEST_HA_TOKEN = _secrets.token_urlsafe(16)
+
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
@@ -31,7 +37,7 @@ def auth_client(tmp_path, monkeypatch):
 
 
 def _signup(c, name="alice"):
-    r = c.post("/api/auth/signup", json={"username": name, "password": "secret1", "email": f"{name}@x.io"})
+    r = c.post("/api/auth/signup", json={"username": name, "password": TEST_PASSWORD, "email": f"{name}@x.io"})
     assert r.status_code == 201
     return r.get_json()
 
@@ -137,7 +143,7 @@ def test_auth_user_fields_login_refresh_me(auth_client):
         assert key in user
     assert user["onboarding_complete"] is False
 
-    login = c.post("/api/auth/login", json={"username": "alice", "password": "secret1"}).get_json()
+    login = c.post("/api/auth/login", json={"username": "alice", "password": TEST_PASSWORD}).get_json()
     assert login["user"]["onboarding_step"] == 0 and "onboarding_complete" in login["user"]
 
     # Complete onboarding, then confirm login + refresh + me all reflect it.
@@ -145,7 +151,7 @@ def test_auth_user_fields_login_refresh_me(auth_client):
                 json={"display_name": "Alice A", "use_case": "work", "onboarding_complete": True})
     assert r.status_code == 200 and r.get_json()["user"]["onboarding_complete"] is True
 
-    login = c.post("/api/auth/login", json={"username": "alice", "password": "secret1"}).get_json()
+    login = c.post("/api/auth/login", json={"username": "alice", "password": TEST_PASSWORD}).get_json()
     assert login["user"]["display_name"] == "Alice A" and login["user"]["onboarding_complete"] is True
     import jwt
     claims = jwt.decode(login["access_token"], "test-secret-test-secret-test-secret!", algorithms=["HS256"])
@@ -333,7 +339,7 @@ def test_computer_use_step_screenshot_data_url():
 def test_settings_mapping_and_ha_token_masking(client):
     r = client.post("/api/settings", json={
         "language": "hi", "speak_replies": True, "personality": "Tactical",
-        "model": "some-model", "ha_token": "supersecret", "accent": "cyan"})
+        "model": "some-model", "ha_token": TEST_HA_TOKEN, "accent": "cyan"})
     s = r.get_json()["settings"]
     assert s["ha_token"] == "***" and s["ha_token_set"] is True
     assert s["preferred_language"] == "hi" and s["language"] == "hi"
@@ -343,10 +349,10 @@ def test_settings_mapping_and_ha_token_masking(client):
     assert s["accent"] == "cyan"
     # Echoing the mask back must not clobber the stored token.
     client.post("/api/settings", json={"ha_token": "***"})
-    assert "supersecret" not in client.get("/api/settings").get_data(as_text=True)
+    assert TEST_HA_TOKEN not in client.get("/api/settings").get_data(as_text=True)
     import json, pathlib
     stored = json.loads(pathlib.Path("data/settings.json").read_text())
-    assert stored["ha_token"] == "supersecret"
+    assert stored["ha_token"] == TEST_HA_TOKEN
 
 
 # ── discoveries / face / vision / plugins / push ────────────────────
