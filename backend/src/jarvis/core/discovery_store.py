@@ -17,6 +17,15 @@ from pathlib import Path
 from typing import Optional
 
 
+def _norm(row) -> dict:
+    """Row -> dict with UI-friendly aliases and non-null strings."""
+    d = dict(row)
+    d["notes"] = d.get("notes") or ""
+    d["organization"] = d.get("organization") or ""
+    d["image_url"] = d.get("photo_url") or ""
+    return d
+
+
 class DiscoveryStore:
     def __init__(self, db_path: str | Path) -> None:
         self.db_path = Path(db_path)
@@ -47,6 +56,9 @@ class DiscoveryStore:
                     source_namespace TEXT
                 )
             """)
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(discoveries)").fetchall()}
+            if "organization" not in cols:
+                conn.execute("ALTER TABLE discoveries ADD COLUMN organization TEXT")
             # Index for fast per-event queries
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_event ON discoveries (event_name)"
@@ -62,15 +74,16 @@ class DiscoveryStore:
         event_name: str = "General",
         notes: Optional[str] = None,
         source_namespace: Optional[str] = None,
+        organization: Optional[str] = None,
     ) -> dict:
         discovery_id = str(uuid.uuid4())
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as conn:
             conn.execute(
                 """INSERT INTO discoveries
-                   (id, name, profession, photo_url, event_name, scanned_at, notes, source_namespace)
-                   VALUES (?,?,?,?,?,?,?,?)""",
-                (discovery_id, name, profession, photo_url, event_name, now, notes, source_namespace),
+                   (id, name, profession, photo_url, event_name, scanned_at, notes, source_namespace, organization)
+                   VALUES (?,?,?,?,?,?,?,?,?)""",
+                (discovery_id, name, profession, photo_url, event_name, now, notes, source_namespace, organization),
             )
         return self.get(discovery_id)  # type: ignore[return-value]
 
@@ -78,6 +91,13 @@ class DiscoveryStore:
         with self._connect() as conn:
             cur = conn.execute(
                 "UPDATE discoveries SET notes=? WHERE id=?", (notes, discovery_id)
+            )
+            return cur.rowcount > 0
+
+    def update_organization(self, discovery_id: str, organization: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute(
+                "UPDATE discoveries SET organization=? WHERE id=?", (organization, discovery_id)
             )
             return cur.rowcount > 0
 
@@ -93,7 +113,7 @@ class DiscoveryStore:
             row = conn.execute(
                 "SELECT * FROM discoveries WHERE id=?", (discovery_id,)
             ).fetchone()
-        return dict(row) if row else None
+        return _norm(row) if row else None
 
     def list_all(self, event_name: Optional[str] = None) -> list[dict]:
         with self._connect() as conn:
@@ -106,7 +126,7 @@ class DiscoveryStore:
                 rows = conn.execute(
                     "SELECT * FROM discoveries ORDER BY scanned_at DESC"
                 ).fetchall()
-        return [dict(r) for r in rows]
+        return [_norm(r) for r in rows]
 
     def list_events(self) -> list[dict]:
         """Return event names with counts, newest-scanned first."""

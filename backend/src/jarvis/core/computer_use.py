@@ -55,6 +55,13 @@ Rules:
 - If you cannot find what you need after looking carefully, respond with fail."""
 
 
+def _as_data_url(b64: "Optional[str]") -> "Optional[str]":
+    """Prefix raw base64 PNG with a data: URL header (idempotent; empty stays as-is)."""
+    if not b64 or b64.startswith("data:"):
+        return b64
+    return "data:image/png;base64," + b64
+
+
 @dataclass
 class ComputerUseStep:
     step: int
@@ -66,7 +73,7 @@ class ComputerUseStep:
     def to_dict(self) -> dict:
         return {
             "step": self.step,
-            "screenshot": self.screenshot_b64,
+            "screenshot": _as_data_url(self.screenshot_b64),
             "action": self.action,
             "result": self.result,
             "timestamp": self.timestamp,
@@ -97,6 +104,7 @@ class ComputerUseTask:
     error: Optional[str] = None
     finished_at: Optional[str] = None
     pending_confirmation: Optional[dict] = None
+    user_id: Optional[str] = None
     _cancel: threading.Event = field(default_factory=threading.Event, repr=False)
     _confirm_event: threading.Event = field(default_factory=threading.Event, repr=False)
     _confirm_approved: bool = field(default=False, repr=False)
@@ -155,13 +163,14 @@ class ComputerUseManager:
         self._tasks: dict[str, ComputerUseTask] = {}
         self._lock = threading.RLock()
 
-    def submit(self, goal: str) -> str:
+    def submit(self, goal: str, user_id: Optional[str] = None) -> str:
         task_id = str(uuid.uuid4())
         task = ComputerUseTask(
             id=task_id,
             goal=goal,
             status="pending",
             created_at=datetime.now(timezone.utc).isoformat(),
+            user_id=user_id,
         )
         with self._lock:
             self._tasks[task_id] = task
@@ -176,18 +185,21 @@ class ComputerUseManager:
         logger.info("ComputerUse task %s submitted: %r", task_id, goal[:60])
         return task_id
 
-    def get(self, task_id: str) -> Optional[ComputerUseTask]:
-        with self._lock:
-            return self._tasks.get(task_id)
-
-    def list_all(self) -> list[dict]:
-        with self._lock:
-            return [t.to_dict(include_screenshots=False)
-                    for t in sorted(self._tasks.values(), key=lambda t: t.created_at, reverse=True)]
-
-    def cancel(self, task_id: str) -> bool:
+    def get(self, task_id: str, user_id: Optional[str] = None) -> Optional[ComputerUseTask]:
         with self._lock:
             task = self._tasks.get(task_id)
+        if task is not None and user_id is not None and task.user_id != user_id:
+            return None
+        return task
+
+    def list_all(self, user_id: Optional[str] = None) -> list[dict]:
+        with self._lock:
+            return [t.to_dict(include_screenshots=False)
+                    for t in sorted(self._tasks.values(), key=lambda t: t.created_at, reverse=True)
+                    if user_id is None or t.user_id == user_id]
+
+    def cancel(self, task_id: str, user_id: Optional[str] = None) -> bool:
+        task = self.get(task_id, user_id)
         if task:
             task._cancel.set()
             # Unblock any pending confirmation wait so the thread can exit
@@ -196,9 +208,16 @@ class ComputerUseManager:
             return True
         return False
 
-    def confirm(self, task_id: str, approved: bool) -> bool:
+    def purge(self, task_id: str, user_id: Optional[str] = None) -> bool:
+        """Cancel (if still active) and remove the task from the registry."""
+        if self.get(task_id, user_id) is None:
+            return False
+        self.cancel(task_id)
         with self._lock:
-            task = self._tasks.get(task_id)
+            return self._tasks.pop(task_id, None) is not None
+
+    def confirm(self, task_id: str, approved: bool, user_id: Optional[str] = None) -> bool:
+        task = self.get(task_id, user_id)
         if task is None or task.status != "awaiting_confirmation":
             return False
         with self._lock:

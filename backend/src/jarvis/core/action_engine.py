@@ -268,7 +268,11 @@ class ActionEngine:
             perm = Permission(perm_name)
         except ValueError:
             return None
-        if not self._permissions.is_granted(perm):
+        granted = self._permissions.is_granted(perm)
+        record = getattr(self._permissions, "record", None)
+        if callable(record):
+            record(f"{label} check", "allowed" if granted else "blocked")
+        if not granted:
             return f"Permission denied: {label} is not enabled. Enable it in the Permissions settings."
         return None
 

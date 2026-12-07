@@ -167,6 +167,27 @@ class SpotifyService:
         state = "Playing" if is_playing else "Paused"
         return f"{state}: {name} by {artists}."
 
+    def current_track_info(self) -> Optional[dict]:
+        """Structured now-playing info {title, artist, album, playing}, or None."""
+        if not (self.configured and self.connected):
+            return None
+        r = self._api("GET", "/me/player/currently-playing")
+        if r is None or r.status_code != 200:
+            return None
+        try:
+            data = r.json()
+            item = data.get("item") or {}
+            if not item:
+                return None
+            return {
+                "title": item.get("name", ""),
+                "artist": ", ".join(a.get("name", "") for a in item.get("artists", [])),
+                "album": (item.get("album") or {}).get("name", ""),
+                "playing": bool(data.get("is_playing", False)),
+            }
+        except Exception:
+            return None
+
     def play(self, uri: Optional[str] = None) -> str:
         if not self.configured:
             return self._not_configured()

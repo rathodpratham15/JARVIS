@@ -64,10 +64,18 @@ class PushTokenStore:
             row = conn.execute("SELECT * FROM push_tokens WHERE token=?", (token,)).fetchone()
         return self._row_to_dict(row)
 
-    def unregister(self, token: str) -> bool:
+    def unregister(self, token: str, user_id: Optional[str] = None) -> bool:
         with self._connect() as conn:
-            cur = conn.execute("DELETE FROM push_tokens WHERE token=?", (token,))
+            if user_id is not None:
+                cur = conn.execute("DELETE FROM push_tokens WHERE token=? AND user_id=?", (token, user_id))
+            else:
+                cur = conn.execute("DELETE FROM push_tokens WHERE token=?", (token,))
         return cur.rowcount > 0
+
+    def unregister_all_for_user(self, user_id: str) -> int:
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM push_tokens WHERE user_id=?", (user_id,))
+        return cur.rowcount
 
     def get_tokens_for_user(self, user_id: str) -> list[dict]:
         with self._connect() as conn:

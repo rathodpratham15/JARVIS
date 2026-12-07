@@ -81,6 +81,15 @@ class KnowledgeBase:
                 ).fetchall()
         return [_row(r) for r in rows]
 
+    def delete(self, entry_id: str, user_id: Optional[str] = None) -> bool:
+        with self._lock, self._connect() as conn:
+            if user_id is not None:
+                cur = conn.execute("DELETE FROM knowledge WHERE id = ? AND user_id = ?", (entry_id, user_id))
+            else:
+                cur = conn.execute("DELETE FROM knowledge WHERE id = ?", (entry_id,))
+            conn.commit()
+            return cur.rowcount > 0
+
     def list_all(self, limit: int = 100, user_id: Optional[str] = None) -> list[dict]:
         with self._lock, self._connect() as conn:
             if user_id is not None:
@@ -98,4 +107,9 @@ class KnowledgeBase:
 def _row(r) -> dict:
     data = dict(r)
     data["tags"] = json.loads(data.get("tags") or "[]")
+    content = data.get("content") or ""
+    data.setdefault("source", "")
+    data["source"] = data.get("source") or ""
+    data["summary"] = content[:200] + ("…" if len(content) > 200 else "")
+    data["chunks"] = max(1, -(-len(content) // 800))
     return data

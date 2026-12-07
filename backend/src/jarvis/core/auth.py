@@ -122,7 +122,7 @@ class AuthManager:
                 "INSERT INTO users (id, username, email, password, role, created_at) VALUES (?,?,?,?,?,?)",
                 (uid, username, email or None, hashed, role, now),
             )
-        return {"id": uid, "username": username, "email": email or None, "role": role}
+        return self.get_user_by_id(uid) or {"id": uid, "username": username, "email": email or None, "role": role}
 
     def create_or_get_google_user(self, email: str, name: str, google_sub: str) -> dict:
         """Find existing user by Google sub or email; create one if new."""
@@ -398,6 +398,29 @@ class AuthManager:
                 conn.execute("UPDATE users SET onboarding_step=? WHERE id=?", (step, user_id))
         return self.get_user_by_id(user_id)
 
+    def update_profile(
+        self,
+        user_id: str,
+        display_name: Optional[str] = None,
+        use_case: Optional[str] = None,
+        onboarding_step: Optional[int] = None,
+        onboarding_complete: Optional[bool] = None,
+    ) -> Optional[dict]:
+        """Partial profile update; only provided fields change."""
+        sets, vals = [], []
+        if display_name is not None:
+            sets.append("display_name = ?"); vals.append(display_name.strip())
+        if use_case is not None:
+            sets.append("use_case = ?"); vals.append(use_case.strip())
+        if onboarding_step is not None:
+            sets.append("onboarding_step = ?"); vals.append(int(onboarding_step))
+        if onboarding_complete is not None:
+            sets.append("onboarding_complete = ?"); vals.append(1 if onboarding_complete else 0)
+        if sets:
+            with self._connect() as conn:
+                conn.execute(f"UPDATE users SET {', '.join(sets)} WHERE id = ?", [*vals, user_id])
+        return self.get_user_by_id(user_id)
+
     def complete_onboarding(self, user_id: str, display_name: str, use_case: str = "") -> Optional[dict]:
         with self._connect() as conn:
             conn.execute(
@@ -416,7 +439,9 @@ class AuthManager:
             return None
         if not _verify_password(password, row["password"]):
             return None
-        return {"id": row["id"], "username": row["username"], "email": row["email"], "role": row["role"]}
+        return self.get_user_by_id(row["id"]) or {
+            "id": row["id"], "username": row["username"], "email": row["email"], "role": row["role"],
+        }
 
     def create_tokens(self, user: dict) -> dict:
         now = datetime.now(timezone.utc)
@@ -494,9 +519,13 @@ class AuthManager:
             ).fetchone()
         if user_row is None:
             return None
-        user = {"id": user_row["id"], "username": user_row["username"],
-                "email": user_row["email"], "role": user_row["role"]}
-        return self.create_tokens(user)
+        user = self.get_user_by_id(user_row["id"]) or {
+            "id": user_row["id"], "username": user_row["username"],
+            "email": user_row["email"], "role": user_row["role"],
+        }
+        tokens = self.create_tokens(user)
+        tokens["user"] = user
+        return tokens
 
     def revoke_refresh_token(self, refresh_token: str) -> None:
         with self._connect() as conn:

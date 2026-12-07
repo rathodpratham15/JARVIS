@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import json
 import threading
+import time
+import uuid
+from collections import deque
 from enum import Enum
 from pathlib import Path
 
@@ -77,6 +80,8 @@ class PermissionsManager:
         self._path = Path(settings_path)
         self._lock = threading.RLock()
         self._perms: dict[Permission, bool] = {}
+        # In-memory ring buffer of recent permission events (not persisted).
+        self._ledger: deque = deque(maxlen=100)
         self._load()
 
     # ── public API ──────────────────────────────────────────────────────
@@ -85,19 +90,38 @@ class PermissionsManager:
         with self._lock:
             return bool(self._perms.get(perm, False))
 
+    def record(self, action: str, status: str) -> None:
+        """Append an event to the ledger. status: allowed | blocked | revoked."""
+        with self._lock:
+            self._ledger.append({
+                "id": uuid.uuid4().hex[:12],
+                "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                "action": action,
+                "status": status,
+            })
+
+    def ledger(self) -> list[dict]:
+        """Most recent first."""
+        with self._lock:
+            return list(reversed(self._ledger))
+
     def set(self, perm: Permission, granted: bool) -> None:
         with self._lock:
             self._perms[perm] = granted
+        self.record(f"{'Granted' if granted else 'Revoked'} {perm.value}",
+                    "allowed" if granted else "revoked")
         self._save()
 
     def grant_all(self) -> None:
         with self._lock:
             self._perms = {p: True for p in Permission}
+        self.record("Granted all permissions", "allowed")
         self._save()
 
     def revoke_all(self) -> None:
         with self._lock:
             self._perms = {p: False for p in Permission}
+        self.record("Revoked all permissions", "revoked")
         self._save()
 
     def to_dict(self) -> dict:

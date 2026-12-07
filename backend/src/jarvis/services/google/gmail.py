@@ -49,6 +49,7 @@ class GmailService:
                     "from": headers.get("From", ""),
                     "date": headers.get("Date", ""),
                     "snippet": msg.get("snippet", ""),
+                    "unread": "UNREAD" in (msg.get("labelIds") or []),
                 })
             return results
         except Exception as exc:

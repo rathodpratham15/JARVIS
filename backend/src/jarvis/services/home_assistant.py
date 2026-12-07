@@ -153,7 +153,12 @@ class HomeAssistantService:
 
     def status(self) -> dict:
         if not self.available:
-            return {"available": False, "entities_count": 0}
+            return {"available": False, "connected": False, "entities_count": 0,
+                    "entity_count": 0, "url": ""}
         states = self.get_states()
         domains = sorted({s["entity_id"].split(".")[0] for s in states})
-        return {"available": True, "entities_count": len(states), "domains": domains}
+        # Only expose the host, never credentials or paths embedded in the URL.
+        from urllib.parse import urlparse
+        host = urlparse(self._url).hostname or ""
+        return {"available": True, "connected": True, "entities_count": len(states),
+                "entity_count": len(states), "domains": domains, "url": host}
