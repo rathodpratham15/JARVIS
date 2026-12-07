@@ -233,6 +233,7 @@ def create_app() -> Flask:
                 "role": live_user["role"],
                 "display_name": live_user.get("display_name") or payload.get("display_name"),
                 "onboarding_complete": bool(live_user.get("onboarding_complete", False)),
+                "use_case": live_user.get("use_case"),
             }
         request.current_user = payload  # type: ignore[attr-defined]
 
@@ -1072,6 +1073,22 @@ def create_app() -> Flask:
                    or settings.get("personality_mode", "") or "").strip().lower()
         return _PERSONALITY_PROMPTS.get(mode, "")
 
+    _FOCUS_PROMPTS: tuple[tuple[str, str], ...] = (
+        ("productivity", " The user's primary focus is personal productivity and daily briefings: lead with schedule, priorities and next actions."),
+        ("software", " The user's primary focus is software engineering and DevOps: favour technical depth, precise terminology and code or command examples."),
+        ("research", " The user's primary focus is executive research and networking: favour sourced, structured summaries and relationship context."),
+        ("smart home", " The user's primary focus is smart home and desktop automation: favour concrete actions and device or automation steps."),
+    )
+
+    def _focus_suffix() -> str:
+        """Prompt hint derived from the onboarding 'primary focus' (users.use_case)."""
+        user = getattr(request, "current_user", {}) if _auth_enabled else {}
+        focus = str(user.get("use_case") or "").strip().lower()
+        for key, hint in _FOCUS_PROMPTS:
+            if focus and key in focus:
+                return hint
+        return ""
+
     def _attachments_context(payload: dict) -> str:
         """Best-effort description of image attachments ([{name, mime_type, data_url}])."""
         atts = payload.get("attachments")
@@ -1169,7 +1186,7 @@ def create_app() -> Flask:
         wearable_mode = bool(payload.get("wearable_mode", False))
         _tz_name = (payload.get("timezone") or "UTC").strip()
         lang_suffix = _language_suffix()
-        base = llm.system_prompt + lang_suffix + _personality_suffix(payload) + _datetime_context(_tz_name) + _user_context()
+        base = llm.system_prompt + lang_suffix + _personality_suffix(payload) + _datetime_context(_tz_name) + _user_context() + _focus_suffix()
         sys_override = (base + _WEARABLE_SYSTEM_PROMPT_SUFFIX) if wearable_mode else (base or None)
 
         intent = parser.parse_intent(user_input)
@@ -1530,7 +1547,7 @@ def create_app() -> Flask:
         ctx = _build_context(memory, user_id=uid)
         _tz_name = (payload.get("timezone") or "UTC").strip()
         stream_sys = (llm.system_prompt + _language_suffix() + _personality_suffix(payload)
-                      + _datetime_context(_tz_name) + _user_context())
+                      + _datetime_context(_tz_name) + _user_context() + _focus_suffix())
         if bool(payload.get("wearable_mode", False)):
             stream_sys += _WEARABLE_SYSTEM_PROMPT_SUFFIX
         stream_sys = stream_sys or None

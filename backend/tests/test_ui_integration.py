@@ -174,8 +174,10 @@ def test_profile_and_onboarding_step_behaviour(auth_client):
     assert r.status_code == 200
     u = r.get_json()["user"]
     assert u["use_case"] == "personal" and u["onboarding_step"] == 2 and u["onboarding_complete"] is False
-    # Completing without any display name is rejected.
-    assert c.patch("/api/user/profile", headers=h, json={"onboarding_complete": True}).status_code == 400
+    # Completing without a display name falls back to the username (skip never 400s).
+    r = c.patch("/api/user/profile", headers=h, json={"onboarding_complete": True})
+    assert r.status_code == 200
+    assert r.get_json()["user"]["display_name"] == "bob"
     # Legacy: display_name alone completes onboarding.
     r = c.patch("/api/user/profile", headers=h, json={"display_name": "Bob"})
     assert r.get_json()["user"]["onboarding_complete"] is True
@@ -416,3 +418,44 @@ def test_chat_stream_personality_in_prompt(client):
         "message": "what is 2 plus 2", "personality": "Tactical", "wearable_mode": True,
         "timezone": "UTC", "attachments": [{"name": "a.png", "mime_type": "image/png", "data_url": "data:image/png;base64,AAAA"}]})
     assert r.status_code == 200
+
+
+# ── onboarding focus reaches the chat prompt ───────────────────────
+
+
+def test_primary_focus_is_added_to_chat_system_prompt(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-real")
+    monkeypatch.setenv("JARVIS_AUTH_ENABLED", "true")
+    monkeypatch.setenv("JARVIS_AUTH_DB", str(tmp_path / "auth.db"))
+    monkeypatch.setenv("JARVIS_AUTH_SECRET", "test-secret-test-secret-test-secret!")
+    monkeypatch.setenv("JARVIS_ADMIN_PASSWORD", "adminpass")
+    from jarvis.core.llm_core import LLMCore
+    from jarvis.web.app import create_app
+
+    seen: list[str] = []
+
+    def fake(self, prompt, tools, memory=None, system_prompt_override=None, max_tokens_override=None):
+        seen.append(system_prompt_override or "")
+        return "ok", None, None
+
+    monkeypatch.setattr(LLMCore, "query_with_tools", fake)
+    c = create_app().test_client()
+    tokens = _signup(c)
+
+    def ask():
+        r = c.post("/api/chat/stream", json={"message": "Please explain how a hash map handles collisions"}, headers=_hdr(tokens))
+        assert r.status_code == 200
+        r.get_data()  # drain the stream
+
+    ask()
+    assert "primary focus" not in seen[-1]
+
+    r = c.patch(
+        "/api/user/onboarding-step",
+        json={"step": 2, "use_case": "Software engineering & DevOps"},
+        headers=_hdr(tokens),
+    )
+    assert r.status_code == 200
+    ask()
+    assert "software engineering and DevOps" in seen[-1]
