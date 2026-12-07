@@ -54,14 +54,18 @@ export function OnboardingModal() {
   const handleSkip = async () => {
     setSaving(true);
     try {
-      const res = await api.updateOnboardingStep(step);
-      if (res.user) {
-        setUser(res.user);
-      } else if (user) {
-        setUser({ ...user, onboarding_step: step });
-      }
+      // Mark onboarding complete so the modal never re-appears on next login.
+      // Pass whatever name we already have so the backend doesn't reject the call.
+      const fallbackName = user?.display_name || user?.username || '';
+      const res = await api.updateUserProfile({
+        ...(fallbackName ? { display_name: fallbackName } : {}),
+        onboarding_complete: true,
+        onboarding_step: step,
+      });
+      if (res.user) setUser(res.user);
+      else if (user) setUser({ ...user, onboarding_step: step, onboarding_complete: true });
     } catch {
-      // Non-fatal
+      // Non-fatal — still close the modal
     } finally {
       setSaving(false);
       setOnboardingOpen(false);

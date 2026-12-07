@@ -587,8 +587,9 @@ def create_app() -> Flask:
         # saying otherwise) completes onboarding.
         if complete is None and display_name:
             complete = True
+        # Fall back to username so skipping before entering a name never 400s
         if complete and not (display_name or existing.get("display_name")):
-            return {"error": "display_name is required"}, 400
+            display_name = existing.get("username") or ""
         updated = _auth_mgr.update_profile(
             uid,
             display_name=display_name or None,
