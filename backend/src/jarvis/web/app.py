@@ -119,6 +119,8 @@ def create_app() -> Flask:
         db_path=os.getenv("JARVIS_AUTH_DB", "data/auth.db"),
         secret=os.getenv("JARVIS_AUTH_SECRET", ""),
     )
+    from jarvis.core import signing as _signing
+    _signing.configure(_auth_mgr._secret)
     _google_client_id = os.getenv("GOOGLE_CLIENT_ID", "")
     _allowed_emails_raw = os.getenv("JARVIS_ALLOWED_EMAILS", "")
     _allowed_emails: set[str] = {
@@ -2221,7 +2223,20 @@ class MyPlugin(BasePlugin):
         if not name:
             return {"error": "name is required"}, 400
 
-        ns = request.args.get("ns", "").strip() or _current_namespace()
+        # This route is public (so <img> works), so access is decided here:
+        # a valid signed link, or — when auth is on — a valid bearer token for
+        # the same account. A bare ?ns=<user id> is not enough.
+        ns = request.args.get("ns", "").strip()
+        if ns and _signing.verify("face", ns, name, request.args.get("exp", ""), request.args.get("sig", "")):
+            pass
+        elif not _auth_enabled:
+            ns = ns or _current_namespace()
+        else:
+            hdr = request.headers.get("Authorization", "")
+            payload = _auth_mgr.decode_access_token(hdr[7:]) if hdr.startswith("Bearer ") else None
+            if payload is None or not payload.get("sub"):
+                return {"error": "forbidden"}, 403
+            ns = payload["sub"]
         engine = _get_face_engine(ns)
         if engine is None:
             return {"error": "person or image not found"}, 404
@@ -3868,7 +3883,10 @@ def _start_reminder_poller(reminders_store: RemindersStore, interval: int = 30, 
 def _person_to_dict(person, namespace: str = "") -> dict:
     if person.primary_image_path:
         ns_param = f"&ns={urllib.parse.quote(namespace)}" if namespace else ""
-        image_url = f"/api/face/image?name={urllib.parse.quote(person.name)}{ns_param}"
+        from jarvis.core import signing as _sg
+        signed = _sg.sign("face", namespace, person.name) if namespace else None
+        sig_param = f"&exp={signed['exp']}&sig={signed['sig']}" if signed else ""
+        image_url = f"/api/face/image?name={urllib.parse.quote(person.name)}{ns_param}{sig_param}"
         _public_backend = os.getenv("BACKEND_URL", "").rstrip("/")
         if _public_backend:
             image_url = _public_backend + image_url
