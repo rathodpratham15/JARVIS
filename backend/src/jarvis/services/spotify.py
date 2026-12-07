@@ -20,6 +20,8 @@ from typing import Optional
 
 import requests
 
+from jarvis.core import secret_box
+
 logger = logging.getLogger(__name__)
 
 _API = "https://api.spotify.com/v1"
@@ -67,14 +69,23 @@ class SpotifyService:
 
     def _load_tokens(self) -> dict:
         try:
-            return json.loads(self._token_path.read_text()) if self._token_path.exists() else {}
+            if not self._token_path.exists():
+                return {}
+            raw = self._token_path.read_text().strip()
+            legacy = not secret_box.is_encrypted(raw)
+            tokens = json.loads(secret_box.decrypt(raw) or "{}")
+            if legacy and tokens:
+                # Upgrade plaintext token files in place.
+                self._tokens = tokens
+                self._save_tokens()
+            return tokens
         except Exception:
             return {}
 
     def _save_tokens(self) -> None:
         try:
             self._token_path.parent.mkdir(parents=True, exist_ok=True)
-            self._token_path.write_text(json.dumps(self._tokens))
+            self._token_path.write_text(secret_box.encrypt(json.dumps(self._tokens)))
         except Exception as exc:
             logger.warning("Could not save Spotify tokens: %s", exc)
 

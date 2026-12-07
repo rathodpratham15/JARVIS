@@ -44,3 +44,5 @@ opencv-python-headless>=4.8.0
 # Semantic memory embeddings (CPU-only torch pulled from index above)
 torch>=2.0.0
 sentence-transformers>=2.7.0
+# Encryption of stored integration credentials
+cryptography>=42.0.0

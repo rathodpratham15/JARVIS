@@ -365,7 +365,10 @@ def test_settings_mapping_and_ha_token_masking(client):
     assert TEST_HA_TOKEN not in client.get("/api/settings").get_data(as_text=True)
     import json, pathlib
     stored = json.loads(pathlib.Path("data/settings.json").read_text())
-    assert stored["ha_token"] == TEST_HA_TOKEN
+    # Stored encrypted, and still decrypts to the original (the mask echo didn't clobber it).
+    from jarvis.core import secret_box
+    assert TEST_HA_TOKEN not in str(stored) and stored["ha_token"].startswith("enc:v1:")
+    assert secret_box.decrypt(stored["ha_token"]) == TEST_HA_TOKEN
 
 
 # ── discoveries / face / vision / plugins / push ────────────────────
@@ -636,3 +639,103 @@ def test_vision_history_and_captures_are_per_user(auth_client, tmp_path):
     assert c.get(f"/api/captures/{uid}/shot.jpg", headers=_hdr(a)).status_code == 200
     assert c.get(f"/api/captures/{uid}/shot.jpg", headers=_hdr(b)).status_code == 404
     assert c.get("/api/captures/shot.jpg", headers=_hdr(a)).status_code == 404
+
+
+# ── signed face image links ────────────────────────────────────────
+
+
+def test_face_image_requires_signature_or_own_token(auth_client):
+    import time
+
+    from jarvis.core import signing
+
+    c = auth_client
+    a = _signup(c, "alice")
+    uid = (c.get("/api/auth/me", headers=_hdr(a)).get_json().get("user") or {}).get("id") or ""
+    assert uid
+    # Unsigned ?ns= with no credentials is refused (it used to be enough).
+    assert c.get(f"/api/face/image?name=Ann&ns={uid}").status_code == 403
+    # A bad signature is refused. (A valid one is accepted by the gate, but that path
+    # then loads the face model, which these tests deliberately avoid.)
+    assert c.get(f"/api/face/image?name=Ann&ns={uid}&exp=9999999999&sig=deadbeef").status_code == 403
+    sig = signing.sign("face", uid, "Ann")
+    assert signing.verify("face", uid, "Ann", sig["exp"], sig["sig"])
+    # A signature for one person/namespace does not work for another.
+    assert not signing.verify("face", uid, "Bob", sig["exp"], sig["sig"])
+    assert not signing.verify("face", "other", "Ann", sig["exp"], sig["sig"])
+    # Expired links are rejected.
+    old = signing._mac("face", uid, "Ann", int(time.time()) - 5)
+    assert not signing.verify("face", uid, "Ann", str(int(time.time()) - 5), old)
+
+
+# ── credentials are encrypted at rest ──────────────────────────────
+
+
+@pytest.fixture
+def boxed(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("JARVIS_ENCRYPTION_KEY", raising=False)
+    monkeypatch.setenv("JARVIS_SECRET_KEY_FILE", str(tmp_path / "box.key"))
+    return tmp_path
+
+
+def test_secret_box_roundtrip_and_legacy(boxed):
+    from jarvis.core import secret_box
+
+    enc = secret_box.encrypt(TEST_HA_TOKEN)
+    assert enc.startswith("enc:v1:") and TEST_HA_TOKEN not in enc
+    assert secret_box.decrypt(enc) == TEST_HA_TOKEN
+    assert secret_box.encrypt(enc) == enc  # idempotent
+    assert secret_box.decrypt("plain-legacy") == "plain-legacy"
+    assert secret_box.encrypt("") == "" and secret_box.decrypt(None) == ""
+    assert oct((boxed / "box.key").stat().st_mode & 0o777) == "0o600"
+    assert secret_box.decrypt("enc:v1:not-a-token") == ""  # bad data → unset, no crash
+
+
+def test_settings_secrets_encrypted_on_disk_and_legacy_upgraded(boxed):
+    import json
+
+    from jarvis.dashboard.settings import SettingsStore
+
+    path = boxed / "settings.json"
+    path.write_text(json.dumps({"ha_url": "http://x", "ha_token": "legacy-plain-token",
+                                "users": {"u1": {"twilio_auth_token": "legacy-twilio"}}}))
+    store = SettingsStore(path=path)
+    on_disk = path.read_text()
+    assert "legacy-plain-token" not in on_disk and "legacy-twilio" not in on_disk  # upgraded
+    assert store.get("ha_token") == "legacy-plain-token"
+    assert store.get("twilio_auth_token", user_id="u1") == "legacy-twilio"
+
+    store.update(user_id="u2", twilio_auth_token=TEST_PASSWORD, twilio_sms_from="+1555")
+    assert TEST_PASSWORD not in path.read_text()
+    assert store.get("twilio_auth_token", user_id="u2") == TEST_PASSWORD
+    assert store.get("twilio_sms_from", user_id="u2") == "+1555"  # non-secrets stay readable
+
+
+def test_spotify_and_google_tokens_encrypted(boxed):
+    import json
+    import sqlite3
+
+    from jarvis.services.google.token_store import GoogleTokenStore
+    from jarvis.services.spotify import SpotifyService
+
+    # Spotify: legacy plaintext file is read, then upgraded in place.
+    tok = boxed / "spotify.json"
+    tok.write_text(json.dumps({"access_token": "sp-legacy-access", "refresh_token": "sp-legacy-refresh"}))
+    svc = SpotifyService(token_path=str(tok))
+    assert svc._tokens["access_token"] == "sp-legacy-access"
+    assert "sp-legacy" not in tok.read_text()
+    assert SpotifyService(token_path=str(tok))._tokens["refresh_token"] == "sp-legacy-refresh"
+
+    # Google: tokens are encrypted in SQLite, and legacy rows are upgraded at startup.
+    db = str(boxed / "auth.db")
+    store = GoogleTokenStore(db_path=db)
+    store.save("u1", "g-access-1", "g-refresh-1", None, ["gmail"], connected_email="a@b.io")
+    with sqlite3.connect(db) as conn:
+        row = conn.execute("SELECT access_token, refresh_token FROM google_tokens").fetchone()
+        assert "g-access-1" not in row[0] and "g-refresh-1" not in row[1]
+        conn.execute("UPDATE google_tokens SET refresh_token = 'g-legacy-refresh' WHERE user_id='u1'")
+    GoogleTokenStore(db_path=db)  # startup upgrade
+    with sqlite3.connect(db) as conn:
+        assert "g-legacy-refresh" not in conn.execute("SELECT refresh_token FROM google_tokens").fetchone()[0]
+    assert store.get_connected_email("u1") == "a@b.io"

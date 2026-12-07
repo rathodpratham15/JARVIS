@@ -4,6 +4,8 @@ import contextlib, json, logging, sqlite3
 from datetime import datetime, timezone
 from typing import Optional
 
+from jarvis.core import secret_box
+
 logger = logging.getLogger(__name__)
 
 _SCHEMA = """
@@ -31,6 +33,24 @@ class GoogleTokenStore:
         with self._connect() as conn:
             conn.executescript(_SCHEMA)
         self._run_migrations()
+        self._encrypt_legacy_tokens()
+
+    def _encrypt_legacy_tokens(self) -> None:
+        """One-time upgrade: encrypt OAuth tokens that were stored in plaintext."""
+        try:
+            with self._connect() as conn:
+                rows = conn.execute(
+                    "SELECT user_id, access_token, refresh_token FROM google_tokens "
+                    "WHERE (access_token IS NOT NULL AND access_token NOT LIKE 'enc:v1:%') "
+                    "OR refresh_token NOT LIKE 'enc:v1:%'"
+                ).fetchall()
+                for r in rows:
+                    conn.execute(
+                        "UPDATE google_tokens SET access_token = ?, refresh_token = ? WHERE user_id = ?",
+                        (secret_box.encrypt(r["access_token"] or ""), secret_box.encrypt(r["refresh_token"] or ""), r["user_id"]),
+                    )
+        except Exception as exc:  # never block startup on the upgrade
+            logger.warning("Could not encrypt legacy Google tokens: %s", exc)
 
     def _run_migrations(self) -> None:
         with self._connect() as conn:
@@ -54,6 +74,8 @@ class GoogleTokenStore:
              token_expiry: Optional[str], scopes: list[str],
              connected_email: Optional[str] = None) -> None:
         now = datetime.now(timezone.utc).isoformat()
+        access_token = secret_box.encrypt(access_token or "")
+        refresh_token = secret_box.encrypt(refresh_token or "")
         with self._connect() as conn:
             if connected_email is not None:
                 conn.execute(
@@ -117,8 +139,8 @@ class GoogleTokenStore:
 
         scopes = json.loads(row["scopes"] or "[]")
         creds = Credentials(
-            token=row["access_token"],
-            refresh_token=row["refresh_token"],
+            token=secret_box.decrypt(row["access_token"]) or None,
+            refresh_token=secret_box.decrypt(row["refresh_token"]) or None,
             token_uri="https://oauth2.googleapis.com/token",
             client_id=client_id,
             client_secret=client_secret,
