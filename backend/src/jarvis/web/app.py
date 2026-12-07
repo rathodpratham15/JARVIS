@@ -145,6 +145,42 @@ def create_app() -> Flask:
         user = getattr(request, "current_user", {}) if _auth_enabled else {}
         return (user.get("display_name") or user.get("username") or "").strip()
 
+    def _is_admin() -> bool:
+        """True when auth is off (single-user install) or the caller is an admin."""
+        if not _auth_enabled:
+            return True
+        return getattr(request, "current_user", {}).get("role") == "admin"
+
+    def _admin_only():
+        """Error response for host-level features (server desktop, plugin code)."""
+        if _is_admin():
+            return None
+        return {"error": "This action controls the host server and requires an admin account."}, 403
+
+    def _prompt_with_capabilities() -> str:
+        """Base system prompt with the *current user's* capability summary."""
+        base = llm.system_prompt.split("\n\n## Your active capabilities")[0]
+        return base + "\n\n" + permissions.capability_summary(user_id=_uid())
+
+    def _spotify_for_request():
+        """Spotify service bound to the current user's own tokens."""
+        return _spotify_svc.for_user(_uid())
+
+    def _ha_for_request():
+        """Home Assistant client for the current user.
+
+        With auth enabled only the user's own saved URL/token are used, never
+        the server environment, so one account can't reach another's home.
+        """
+        from jarvis.services.home_assistant import HomeAssistantService
+        uid = _uid()
+        if uid:
+            return HomeAssistantService(
+                url=settings.get("ha_url", "", user_id=uid),
+                token=settings.get("ha_token", "", user_id=uid),
+            )
+        return _ha_svc
+
     # ── Google OAuth integration ──────────────────────────────────────────
     _google_client_id_oauth = os.getenv("GOOGLE_CLIENT_ID", "")
     _google_client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "")
@@ -166,7 +202,7 @@ def create_app() -> Flask:
     import secrets as _secrets_mod
     import time as _time_mod
     _oauth_states: dict[str, tuple[str, float]] = {}  # state → (user_id, expiry)
-    _spotify_oauth_states: dict[str, float] = {}  # state → expiry
+    _spotify_oauth_states: dict[str, tuple[float, str | None]] = {}  # state → (expiry, user id)
 
     _GOOGLE_SCOPES = [
         "openid",
@@ -886,7 +922,7 @@ def create_app() -> Flask:
 
     @app.get("/api/permissions")
     def get_permissions() -> tuple[dict, int]:
-        return {"permissions": permissions.to_api(), "ledger": permissions.ledger()}, 200
+        return {"permissions": permissions.to_api(user_id=_uid()), "ledger": permissions.ledger(user_id=_uid())}, 200
 
     @app.patch("/api/permissions")
     def update_permission() -> tuple[dict, int]:
@@ -899,22 +935,18 @@ def create_app() -> Flask:
             perm = Permission(perm_id)
         except ValueError:
             return {"error": f"Unknown permission: {perm_id}"}, 400
-        permissions.set(perm, bool(granted))
-        # Refresh capability summary in system prompt
-        llm.system_prompt = llm.system_prompt.split("\n\n## Your active capabilities")[0] + "\n\n" + permissions.capability_summary()
-        return {"permissions": permissions.to_api()}, 200
+        permissions.set(perm, bool(granted), user_id=_uid())
+        return {"permissions": permissions.to_api(user_id=_uid())}, 200
 
     @app.post("/api/permissions/grant-all")
     def grant_all_permissions() -> tuple[dict, int]:
-        permissions.grant_all()
-        llm.system_prompt = llm.system_prompt.split("\n\n## Your active capabilities")[0] + "\n\n" + permissions.capability_summary()
-        return {"permissions": permissions.to_api()}, 200
+        permissions.grant_all(user_id=_uid())
+        return {"permissions": permissions.to_api(user_id=_uid())}, 200
 
     @app.post("/api/permissions/revoke-all")
     def revoke_all_permissions() -> tuple[dict, int]:
-        permissions.revoke_all()
-        llm.system_prompt = llm.system_prompt.split("\n\n## Your active capabilities")[0] + "\n\n" + permissions.capability_summary()
-        return {"permissions": permissions.to_api()}, 200
+        permissions.revoke_all(user_id=_uid())
+        return {"permissions": permissions.to_api(user_id=_uid())}, 200
 
     @app.get("/api/health")
     def health() -> tuple[dict, int]:
@@ -1187,7 +1219,7 @@ def create_app() -> Flask:
         wearable_mode = bool(payload.get("wearable_mode", False))
         _tz_name = (payload.get("timezone") or "UTC").strip()
         lang_suffix = _language_suffix()
-        base = llm.system_prompt + lang_suffix + _personality_suffix(payload) + _datetime_context(_tz_name) + _user_context() + _focus_suffix()
+        base = _prompt_with_capabilities() + lang_suffix + _personality_suffix(payload) + _datetime_context(_tz_name) + _user_context() + _focus_suffix()
         sys_override = (base + _WEARABLE_SYSTEM_PROMPT_SUFFIX) if wearable_mode else (base or None)
 
         intent = parser.parse_intent(user_input)
@@ -1547,7 +1579,7 @@ def create_app() -> Flask:
         # LLM path: check for tool calls first, then stream response
         ctx = _build_context(memory, user_id=uid)
         _tz_name = (payload.get("timezone") or "UTC").strip()
-        stream_sys = (llm.system_prompt + _language_suffix() + _personality_suffix(payload)
+        stream_sys = (_prompt_with_capabilities() + _language_suffix() + _personality_suffix(payload)
                       + _datetime_context(_tz_name) + _user_context() + _focus_suffix())
         if bool(payload.get("wearable_mode", False)):
             stream_sys += _WEARABLE_SYSTEM_PROMPT_SUFFIX
@@ -1856,6 +1888,9 @@ def create_app() -> Flask:
 
     @app.post("/api/plugins/<name>/toggle")
     def toggle_plugin(name: str) -> tuple[dict, int]:
+        denied = _admin_only()
+        if denied:
+            return denied
         payload = request.get_json(silent=True) or {}
         enabled = bool(payload.get("enabled", True))
         if not plugins.set_enabled(name, enabled):
@@ -1864,6 +1899,9 @@ def create_app() -> Flask:
 
     @app.post("/api/plugins/install")
     def install_plugin() -> tuple[dict, int]:
+        denied = _admin_only()
+        if denied:
+            return denied
         """Upload a .py file and hot-load it as a new plugin."""
         file = request.files.get("file")
         if file is None or not file.filename:
@@ -1884,6 +1922,9 @@ def create_app() -> Flask:
     @app.delete("/api/plugins/<name>")
     def delete_plugin(name: str) -> tuple[dict, int]:
         """Unload and delete a plugin's source file."""
+        denied = _admin_only()
+        if denied:
+            return denied
         plugin = plugins.get(name)
         if plugin is None:
             return {"error": f"plugin {name!r} not found"}, 404
@@ -1905,6 +1946,9 @@ def create_app() -> Flask:
     @app.post("/api/plugins/reload")
     def reload_plugins() -> tuple[dict, int]:
         """Re-scan the plugins directory and hot-load any new files."""
+        denied = _admin_only()
+        if denied:
+            return denied
         plugins.discover()
         _pl = plugins.list()
         return {"plugins": _pl, "count": len(_pl)}, 200
@@ -3117,6 +3161,9 @@ class MyPlugin(BasePlugin):
     @app.get("/api/os/screenshot")
     def os_screenshot() -> tuple[dict, int]:
         """Capture the full screen and return as base64 PNG."""
+        denied = _admin_only()
+        if denied:
+            return denied
         from jarvis.services.os_control import screenshot_b64
         result = screenshot_b64()
         if "error" in result:
@@ -3134,6 +3181,11 @@ class MyPlugin(BasePlugin):
 
         Body: { "action": str, ...action-specific params }
         """
+        denied = _admin_only()
+        if denied:
+            return denied
+        if not permissions.is_granted(Permission.SYSTEM_CONTROL, user_id=_uid()):
+            return {"error": "Permission denied: System Control is not enabled."}, 403
         from jarvis.services.os_control import perform_action
         payload = request.get_json(silent=True) or {}
         action = (payload.get("action") or "").strip()
@@ -3149,6 +3201,11 @@ class MyPlugin(BasePlugin):
     @app.post("/api/computer-use")
     def cu_start() -> tuple[dict, int]:
         """Start a computer use task. Returns task_id immediately."""
+        denied = _admin_only()
+        if denied:
+            return denied
+        if not permissions.is_granted(Permission.COMPUTER_USE, user_id=_uid()):
+            return {"error": "Permission denied: Computer Use is not enabled."}, 403
         payload = request.get_json(silent=True) or {}
         goal = (payload.get("goal") or "").strip()
         if not goal:
@@ -3219,18 +3276,24 @@ class MyPlugin(BasePlugin):
         calendar = any("calendar" in s for s in granted)
         drive = any("drive" in s for s in granted)
         contacts = any("contacts" in s for s in granted)
-        email = None
-        try:
-            import requests as _req
-            r = _req.get(
-                "https://www.googleapis.com/oauth2/v3/userinfo",
-                headers={"Authorization": f"Bearer {creds.token}"},
-                timeout=5,
-            )
-            if r.ok:
-                email = r.json().get("email")
-        except Exception:
-            pass
+        # The connected account can differ from the JARVIS login, so report the
+        # email captured at OAuth time and only ask Google if it's missing.
+        email = _google_svc.token_store.get_connected_email(uid)
+        if not email:
+            try:
+                import requests as _req
+                r = _req.get(
+                    "https://www.googleapis.com/oauth2/v3/userinfo",
+                    headers={"Authorization": f"Bearer {creds.token}"},
+                    timeout=5,
+                )
+                if r.ok:
+                    info = r.json()
+                    email = info.get("email")
+                    if email:
+                        _google_svc.token_store.store_connected_email(uid, email, info.get("name") or None)
+            except Exception:
+                pass
         return {"connected": True, "gmail": gmail, "calendar": calendar, "drive": drive, "contacts": contacts, "email": email}, 200
 
     @app.get("/api/google/connect")
@@ -3360,17 +3423,18 @@ class MyPlugin(BasePlugin):
 
     @app.get("/api/spotify/status")
     def spotify_status() -> tuple[dict, int]:
-        status = _spotify_svc.status()
+        spotify = _spotify_for_request()
+        status = spotify.status()
         current = None
         if status["connected"]:
             try:
-                current = _spotify_svc.current_track()
+                current = spotify.current_track()
             except Exception:
                 pass
         track = None
         if status["connected"]:
             try:
-                track = _spotify_svc.current_track_info()
+                track = spotify.current_track_info()
             except Exception:
                 pass
         return {**status, "current_track": current, "track": track, "account": {"connected": bool(status["connected"])}}, 200
@@ -3381,7 +3445,8 @@ class MyPlugin(BasePlugin):
         if not _spotify_svc.configured:
             return {"error": "Spotify not configured (set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET)"}, 503
         state = _secrets_mod.token_urlsafe(24)
-        _spotify_oauth_states[state] = _time_mod.time() + 600
+        # Remember who started the flow; the callback has no auth header.
+        _spotify_oauth_states[state] = (_time_mod.time() + 600, _uid())
         redirect_uri = f"{_backend_url}/api/spotify/callback"
         try:
             auth_url = _spotify_svc.get_auth_url(redirect_uri=redirect_uri, state=state)
@@ -3403,18 +3468,18 @@ class MyPlugin(BasePlugin):
             return _flask_redirect(f"{_frontend_url}/settings?spotify=error&reason={error}")
         if not code or state not in _spotify_oauth_states:
             return _flask_redirect(f"{_frontend_url}/settings?spotify=error&reason=invalid_state")
-        expiry = _spotify_oauth_states.pop(state)
+        expiry, state_uid = _spotify_oauth_states.pop(state)
         if _time_mod.time() > expiry:
             return _flask_redirect(f"{_frontend_url}/settings?spotify=error&reason=state_expired")
         redirect_uri = f"{_backend_url}/api/spotify/callback"
-        ok = _spotify_svc.exchange_code(code=code, redirect_uri=redirect_uri)
+        ok = _spotify_svc.for_user(state_uid).exchange_code(code=code, redirect_uri=redirect_uri)
         if ok:
             return _flask_redirect(f"{_frontend_url}/settings?spotify=connected")
         return _flask_redirect(f"{_frontend_url}/settings?spotify=error&reason=token_exchange_failed")
 
     @app.delete("/api/spotify/disconnect")
     def spotify_disconnect() -> tuple[dict, int]:
-        _spotify_svc.disconnect()
+        _spotify_for_request().disconnect()
         return {"disconnected": True}, 200
 
     @app.get("/api/twilio/status")
@@ -3431,12 +3496,12 @@ class MyPlugin(BasePlugin):
 
     @app.get("/api/ha/status")
     def ha_status() -> tuple[dict, int]:
-        return _ha_svc.status(), 200
+        return _ha_for_request().status(), 200
 
     @app.get("/api/ha/devices")
     def ha_devices() -> tuple[dict, int]:
         domain = request.args.get("domain") or None
-        states = _ha_svc.get_states(domain=domain)
+        states = _ha_for_request().get_states(domain=domain)
         devices = [
             {
                 "entity_id": s["entity_id"],

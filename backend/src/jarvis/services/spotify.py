@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import base64
 import json
+import re
+import threading
 import logging
 import os
 import time
@@ -38,6 +40,22 @@ class SpotifyService:
         self._client_secret = os.getenv("SPOTIFY_CLIENT_SECRET", "")
         self._token_path = Path(token_path)
         self._tokens: dict = self._load_tokens()
+        self._user_services: dict[str, "SpotifyService"] = {}
+        self._user_lock = threading.Lock()
+
+    def for_user(self, user_id: Optional[str]) -> "SpotifyService":
+        """Return a service bound to one user's own tokens (own file, own
+        playback). With no user id (auth disabled) this is the shared service."""
+        if not user_id:
+            return self
+        safe = re.sub(r"[^A-Za-z0-9_-]", "_", str(user_id))[:64]
+        with self._user_lock:
+            svc = self._user_services.get(safe)
+            if svc is None:
+                path = self._token_path.parent / "spotify_users" / f"{safe}.json"
+                svc = SpotifyService(token_path=str(path))
+                self._user_services[safe] = svc
+            return svc
 
     @property
     def configured(self) -> bool:

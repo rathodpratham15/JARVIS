@@ -42,6 +42,16 @@ def _signup(c, name="alice"):
     return r.get_json()
 
 
+def _make_admin(*names):
+    """Promote users to admin directly in the auth DB (role is re-read per request)."""
+    import os
+    import sqlite3
+
+    with sqlite3.connect(os.environ["JARVIS_AUTH_DB"]) as conn:
+        for n in names:
+            conn.execute("UPDATE users SET role='admin' WHERE username=?", (n,))
+
+
 def _hdr(tokens):
     return {"Authorization": f"Bearer {tokens['access_token']}"}
 
@@ -315,6 +325,7 @@ def test_permissions_ledger_ring_buffer():
 
 
 def test_computer_use_shapes(client):
+    client.patch("/api/permissions", json={"id": "computer_use", "granted": True})
     r = client.post("/api/computer-use", json={"goal": "open calculator"})
     assert r.status_code == 202
     body = r.get_json()
@@ -477,15 +488,44 @@ def test_settings_are_per_user_and_server_keys_admin_only(auth_client):
     assert theirs["personality"] == "Standard" and theirs["language"] == "auto"
     assert "users" not in mine and "users" not in theirs
 
-    # A normal user cannot change shared server settings.
-    c.post("/api/settings", headers=hb, json={"ha_url": "http://evil.example", "ha_token": TEST_HA_TOKEN})
+    # A normal user cannot change the shared model.
+    c.post("/api/settings", headers=hb, json={"model": "some-other-model"})
     admin = c.post("/api/auth/login", json={"username": "admin", "password": "adminpass"}).get_json()
-    seen = c.get("/api/settings", headers=_hdr(admin)).get_json()["settings"]
-    assert seen.get("ha_url", "") == "" and seen["ha_token_set"] is False
+    assert c.get("/api/settings", headers=_hdr(admin)).get_json()["settings"]["model"] != "some-other-model"
 
-    # An admin can.
-    c.post("/api/settings", headers=_hdr(admin), json={"ha_url": "http://ha.local:8123"})
-    assert c.get("/api/settings", headers=ha).get_json()["settings"]["ha_url"] == "http://ha.local:8123"
+
+def test_home_assistant_and_spotify_are_per_user(auth_client, monkeypatch):
+    monkeypatch.setenv("HA_URL", "http://operator-home.example:8123")
+    monkeypatch.setenv("HA_TOKEN", TEST_HA_TOKEN)
+    c = auth_client
+    a, b = _signup(c, "alice"), _signup(c, "bob")
+    ha, hb = _hdr(a), _hdr(b)
+
+    # The operator's env credentials are NOT given to signed-in users.
+    assert c.get("/api/ha/status", headers=ha).get_json()["connected"] is False
+
+    # Each user stores their own HA settings; neither sees the other's.
+    c.post("/api/settings", headers=ha, json={"ha_url": "http://alice-home.example:8123", "ha_token": TEST_PASSWORD})
+    sa = c.get("/api/settings", headers=ha).get_json()["settings"]
+    sb = c.get("/api/settings", headers=hb).get_json()["settings"]
+    assert sa["ha_url"] == "http://alice-home.example:8123" and sa["ha_token_set"] is True
+    assert sb.get("ha_url", "") == "" and sb["ha_token_set"] is False
+    assert TEST_PASSWORD not in str(sa)  # token is masked
+
+    # Spotify tokens live in separate per-user files.
+    import jarvis.services.spotify as sp
+    base = sp.SpotifyService(token_path="data/spotify_tokens.json")
+    s1, s2 = base.for_user("u1"), base.for_user("u2")
+    assert s1 is not s2 and s1 is base.for_user("u1") and base.for_user(None) is base
+    assert s1._token_path != s2._token_path
+
+
+def test_google_status_reports_connected_account_email(auth_client):
+    c = auth_client
+    tok = _signup(c, "carol")
+    # Not connected: no email, no crash.
+    body = c.get("/api/google/status", headers=_hdr(tok)).get_json()
+    assert body["connected"] is False
 
 
 def test_twilio_status_reports_configuration(client, monkeypatch):
@@ -496,3 +536,38 @@ def test_twilio_status_reports_configuration(client, monkeypatch):
     monkeypatch.setenv("TWILIO_AUTH_TOKEN", TEST_HA_TOKEN)
     body = client.get("/api/twilio/status").get_json()
     assert body["configured"] is True and TEST_HA_TOKEN not in str(body)
+
+
+# ── permissions are per user; host-level features need admin ───────
+
+
+def test_permissions_are_per_user(auth_client):
+    c = auth_client
+    a, b = _signup(c, "alice"), _signup(c, "bob")
+    ha, hb = _hdr(a), _hdr(b)
+    assert c.patch("/api/permissions", headers=ha, json={"id": "computer_use", "granted": True}).status_code == 200
+
+    def granted(h):
+        perms = c.get("/api/permissions", headers=h).get_json()["permissions"]
+        return next(p["granted"] for p in perms if p["id"] == "computer_use")
+
+    assert granted(ha) is True and granted(hb) is False
+    c.post("/api/permissions/revoke-all", headers=ha)
+    assert granted(ha) is False
+
+
+def test_host_level_features_require_admin(auth_client):
+    c = auth_client
+    tok = _signup(c, "dave")
+    h = _hdr(tok)
+    c.patch("/api/permissions", headers=h, json={"id": "computer_use", "granted": True})
+    c.patch("/api/permissions", headers=h, json={"id": "system_control", "granted": True})
+    assert c.post("/api/computer-use", headers=h, json={"goal": "x"}).status_code == 403
+    assert c.post("/api/os/action", headers=h, json={"action": "click"}).status_code == 403
+    assert c.get("/api/os/screenshot", headers=h).status_code == 403
+    assert c.post("/api/plugins/reload", headers=h).status_code == 403
+    assert c.post("/api/plugins/x/toggle", headers=h, json={"enabled": False}).status_code == 403
+    _make_admin("dave")
+    # Admin is past the role gate; computer-use still needs the user's own grant.
+    c.patch("/api/permissions", headers=h, json={"id": "computer_use", "granted": False})
+    assert c.post("/api/computer-use", headers=h, json={"goal": "x"}).status_code == 403

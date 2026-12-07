@@ -8,7 +8,7 @@ import types
 
 import pytest
 
-from tests.test_ui_integration import _hdr, _signup, auth_client, client  # noqa: F401
+from tests.test_ui_integration import _hdr, _make_admin, _signup, auth_client, client  # noqa: F401
 
 
 @pytest.fixture
@@ -65,6 +65,8 @@ def stub_cu(monkeypatch):
 
 def test_computer_use_isolated(two_users, stub_cu):
     c, ha, hb = two_users
+    _make_admin("alice", "bob")
+    c.patch("/api/permissions", json={"id": "computer_use", "granted": True}, headers=ha)
     tid = c.post("/api/computer-use", json={"goal": "open x"}, headers=ha).get_json()["task_id"]
     time.sleep(0.1)
     assert [t["id"] for t in c.get("/api/computer-use", headers=ha).get_json()["tasks"]] == [tid]
@@ -80,6 +82,7 @@ def test_computer_use_isolated(two_users, stub_cu):
 
 
 def test_computer_use_auth_disabled_unchanged(client, stub_cu):
+    client.patch("/api/permissions", json={"id": "computer_use", "granted": True})
     tid = client.post("/api/computer-use", json={"goal": "g"}).get_json()["task_id"]
     time.sleep(0.1)
     assert client.get(f"/api/computer-use/{tid}").status_code == 200

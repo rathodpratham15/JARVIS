@@ -18,9 +18,9 @@ _DEFAULTS: dict[str, Any] = {
     "llm_model": "",
 }
 
-# Keys that configure the shared server (one LLM process, one Home Assistant).
+# Keys that configure the shared server (one LLM process).
 # Everything else is a personal preference and is stored per user.
-SERVER_WIDE_KEYS = frozenset({"ha_url", "ha_token", "llm_model"})
+SERVER_WIDE_KEYS = frozenset({"llm_model"})
 _USERS_KEY = "users"
 
 
