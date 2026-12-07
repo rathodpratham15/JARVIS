@@ -18,8 +18,17 @@ _DEFAULTS: dict[str, Any] = {
     "llm_model": "",
 }
 
+# Keys that configure the shared server (one LLM process, one Home Assistant).
+# Everything else is a personal preference and is stored per user.
+SERVER_WIDE_KEYS = frozenset({"ha_url", "ha_token", "llm_model"})
+_USERS_KEY = "users"
+
 
 class SettingsStore:
+    """Flat JSON settings. Personal preferences are stored per user; the
+    server-wide keys (SERVER_WIDE_KEYS) are shared. With no ``user_id`` (auth
+    disabled) everything lives at the top level, as before."""
+
     def __init__(self, path: str | Path = "data/settings.json") -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -31,19 +40,41 @@ class SettingsStore:
         with self.path.open("w", encoding="utf-8") as fh:
             json.dump(data, fh, indent=2)
 
-    def get_all(self) -> dict:
-        with self._lock:
-            try:
-                return json.loads(self.path.read_text(encoding="utf-8"))
-            except (json.JSONDecodeError, FileNotFoundError):
-                return dict(_DEFAULTS)
+    def _read(self) -> dict:
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else dict(_DEFAULTS)
+        except (json.JSONDecodeError, FileNotFoundError):
+            return dict(_DEFAULTS)
 
-    def get(self, key: str, default=None):
-        return self.get_all().get(key, default)
-
-    def update(self, **values) -> dict:
+    def get_all(self, user_id: str | None = None) -> dict:
+        """Settings visible to a user: global values overlaid with their own
+        preferences. The per-user map is never exposed."""
         with self._lock:
-            current = self.get_all()
-            current.update(values)
-            self._write(current)
-            return current
+            raw = self._read()
+            users = raw.pop(_USERS_KEY, {}) or {}
+            if user_id:
+                for k, v in (users.get(user_id) or {}).items():
+                    if k not in SERVER_WIDE_KEYS:
+                        raw[k] = v
+            return raw
+
+    def get(self, key: str, default=None, user_id: str | None = None):
+        return self.get_all(user_id).get(key, default)
+
+    def update(self, user_id: str | None = None, **values) -> dict:
+        with self._lock:
+            raw = self._read()
+            if user_id:
+                users = raw.setdefault(_USERS_KEY, {})
+                mine = users.setdefault(user_id, {})
+                for k, v in values.items():
+                    if k == _USERS_KEY:
+                        continue
+                    (raw if k in SERVER_WIDE_KEYS else mine)[k] = v
+            else:
+                for k, v in values.items():
+                    if k != _USERS_KEY:
+                        raw[k] = v
+            self._write(raw)
+        return self.get_all(user_id)

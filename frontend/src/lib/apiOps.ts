@@ -748,3 +748,16 @@ export async function purgeComputerUseTask(id: string): Promise<void> {
   });
   if (!res.ok) throw new ApiError(await readError(res), res.status);
 }
+
+export interface TwilioStatus {
+  configured: boolean;
+  sms: boolean;
+  whatsapp: boolean;
+}
+
+export async function getTwilioStatus(): Promise<TwilioStatus> {
+  if (USE_MOCKS) return { configured: false, sms: false, whatsapp: false };
+  const res = await apiFetch('/api/twilio/status');
+  if (!res.ok) throw new ApiError('Unable to load Twilio status', res.status);
+  return (await res.json()) as TwilioStatus;
+}

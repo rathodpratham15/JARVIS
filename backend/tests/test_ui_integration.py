@@ -459,3 +459,40 @@ def test_primary_focus_is_added_to_chat_system_prompt(tmp_path, monkeypatch):
     assert r.status_code == 200
     ask()
     assert "software engineering and DevOps" in seen[-1]
+
+
+# ── per-user settings ──────────────────────────────────────────────
+
+
+def test_settings_are_per_user_and_server_keys_admin_only(auth_client):
+    c = auth_client
+    a, b = _signup(c, "alice"), _signup(c, "bob")
+    ha, hb = _hdr(a), _hdr(b)
+
+    r = c.post("/api/settings", headers=ha, json={"personality": "Tactical", "language": "fr"})
+    assert r.status_code == 200
+    mine = c.get("/api/settings", headers=ha).get_json()["settings"]
+    theirs = c.get("/api/settings", headers=hb).get_json()["settings"]
+    assert mine["personality"] == "Tactical" and mine["language"] == "fr"
+    assert theirs["personality"] == "Standard" and theirs["language"] == "auto"
+    assert "users" not in mine and "users" not in theirs
+
+    # A normal user cannot change shared server settings.
+    c.post("/api/settings", headers=hb, json={"ha_url": "http://evil.example", "ha_token": TEST_HA_TOKEN})
+    admin = c.post("/api/auth/login", json={"username": "admin", "password": "adminpass"}).get_json()
+    seen = c.get("/api/settings", headers=_hdr(admin)).get_json()["settings"]
+    assert seen.get("ha_url", "") == "" and seen["ha_token_set"] is False
+
+    # An admin can.
+    c.post("/api/settings", headers=_hdr(admin), json={"ha_url": "http://ha.local:8123"})
+    assert c.get("/api/settings", headers=ha).get_json()["settings"]["ha_url"] == "http://ha.local:8123"
+
+
+def test_twilio_status_reports_configuration(client, monkeypatch):
+    for v in ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_SMS_FROM"):
+        monkeypatch.delenv(v, raising=False)
+    assert client.get("/api/twilio/status").get_json()["configured"] is False
+    monkeypatch.setenv("TWILIO_ACCOUNT_SID", "ACtest")
+    monkeypatch.setenv("TWILIO_AUTH_TOKEN", TEST_HA_TOKEN)
+    body = client.get("/api/twilio/status").get_json()
+    assert body["configured"] is True and TEST_HA_TOKEN not in str(body)

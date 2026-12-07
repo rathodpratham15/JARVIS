@@ -35,6 +35,7 @@ import {
   getSyncStatus,
   makeAdmin,
 } from '../../lib/apiWorkspace';
+import { getTwilioStatus, type TwilioStatus } from '../../lib/apiOps';
 import { formatRelativeTime } from '../../lib/utils';
 import type {
   HomeAssistantDevice,
@@ -107,6 +108,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
   const [activeTab, setActiveTab] = useState<SettingsTab>(settingsTab);
   const [spotify, setSpotify] = useState<SpotifyStatus>({ connected: false });
   const [ha, setHa] = useState<HomeAssistantStatus>({ connected: false, entity_count: 0 });
+  const [twilio, setTwilio] = useState<TwilioStatus | null>(null);
   const [haDevices, setHaDevices] = useState<HomeAssistantDevice[]>([]);
   const [googleExpanded, setGoogleExpanded] = useState(true);
   const [haExpanded, setHaExpanded] = useState(false);
@@ -163,6 +165,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
   useEffect(() => {
     if (!embedded && !settingsModalOpen) return;
     api.getSpotifyStatus().then(setSpotify).catch(() => {});
+    getTwilioStatus().then(setTwilio).catch(() => setTwilio(null));
     loadHa();
     loadSync();
     refreshGoogleStatus();
@@ -816,12 +819,13 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                   <div>
                     <p className="text-sm font-medium">Twilio (SMS &amp; WhatsApp)</p>
                     <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
-                      Outbound SMS and WhatsApp are gated by confirmation prompts. Credentials are read-only and set on the server.
+                      Outbound SMS and WhatsApp are gated by confirmation prompts. Credentials are read-only and set on the server
+                      (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_SMS_FROM).
                     </p>
                   </div>
                 </div>
                 <span className="text-xs font-medium text-[#676767] dark:text-[#9b9b9b] whitespace-nowrap">
-                  Configured via server env
+                  {twilio === null ? 'Status unavailable' : twilio.configured ? 'Configured' : 'Not configured'}
                 </span>
               </div>
             </div>

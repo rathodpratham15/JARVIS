@@ -53,7 +53,8 @@ export const API_BASE = ((import.meta.env.VITE_API_BASE as string | undefined) |
   /\/+$/,
   ''
 );
-export const USE_MOCKS = (import.meta.env.VITE_USE_MOCKS as string | undefined) !== 'false';
+// Mocks are opt-in: set VITE_USE_MOCKS=true to run the UI against in-browser sample data.
+export const USE_MOCKS = (import.meta.env.VITE_USE_MOCKS as string | undefined) === 'true';
 
 export const STORAGE_KEYS = {
   ACCESS_TOKEN: 'jarvis_access_token',

@@ -39,6 +39,7 @@ from jarvis.core.reminders import RemindersStore
 from jarvis.core.contacts import ContactStore
 from jarvis.core.semantic_memory import SemanticMemory
 from jarvis.dashboard import NotesStore, SettingsStore
+from jarvis.dashboard.settings import SERVER_WIDE_KEYS
 from jarvis.core.permissions import Permission, PermissionsManager
 from jarvis.plugins import PluginManager
 
@@ -971,7 +972,7 @@ def create_app() -> Flask:
     }
 
     def _language_suffix() -> str:
-        lang = settings.get("preferred_language", "auto")
+        lang = settings.get("preferred_language", "auto", user_id=_uid())
         if lang and lang != "auto" and lang in _LANGUAGE_NAMES:
             return f" Always respond in {_LANGUAGE_NAMES[lang]}, regardless of the language the user writes in."
         return ""
@@ -1070,7 +1071,7 @@ def create_app() -> Flask:
 
     def _personality_suffix(payload: dict) -> str:
         mode = str(payload.get("personality_mode") or payload.get("personality")
-                   or settings.get("personality_mode", "") or "").strip().lower()
+                   or settings.get("personality_mode", "", user_id=_uid()) or "").strip().lower()
         return _PERSONALITY_PROMPTS.get(mode, "")
 
     _FOCUS_PROMPTS: tuple[tuple[str, str], ...] = (
@@ -2754,7 +2755,14 @@ class MyPlugin(BasePlugin):
         # The UI echoes the masked token back; never overwrite the stored one with it.
         if values.get("ha_token") == "***":
             values.pop("ha_token")
-        saved = settings.update(**values)
+        # Model and Home Assistant settings are shared by every user of this
+        # server, so only an admin may change them when auth is enabled.
+        if _auth_enabled:
+            role = getattr(request, "current_user", {}).get("role")
+            if role != "admin":
+                for k in SERVER_WIDE_KEYS:
+                    values.pop(k, None)
+        saved = settings.update(user_id=_uid(), **values)
         if values.get("llm_model"):
             llm.model = values["llm_model"]
         return saved
@@ -2762,7 +2770,7 @@ class MyPlugin(BasePlugin):
     @app.route("/api/dashboard/settings", methods=["GET", "POST"])
     def dashboard_settings() -> tuple[dict, int]:
         if request.method == "GET":
-            return {"settings": _settings_view(settings.get_all())}, 200
+            return {"settings": _settings_view(settings.get_all(user_id=_uid()))}, 200
         payload = request.get_json(silent=True) or {}
         if not isinstance(payload, dict):
             return {"error": "settings payload must be an object"}, 400
@@ -2771,7 +2779,7 @@ class MyPlugin(BasePlugin):
     @app.route("/api/settings", methods=["GET", "POST"])
     def api_settings() -> tuple[dict, int]:
         if request.method == "GET":
-            data = _settings_view(settings.get_all())
+            data = _settings_view(settings.get_all(user_id=_uid()))
             data["llm_provider"] = llm.provider.name
             from jarvis.core.providers import PROVIDERS
             data["available_providers"] = [
@@ -3408,6 +3416,16 @@ class MyPlugin(BasePlugin):
     def spotify_disconnect() -> tuple[dict, int]:
         _spotify_svc.disconnect()
         return {"disconnected": True}, 200
+
+    @app.get("/api/twilio/status")
+    def twilio_status() -> tuple[dict, int]:
+        """Whether Twilio is configured on the server (never returns secrets)."""
+        have_creds = bool(os.getenv("TWILIO_ACCOUNT_SID", "").strip() and os.getenv("TWILIO_AUTH_TOKEN", "").strip())
+        return {
+            "configured": have_creds,
+            "sms": have_creds and bool(os.getenv("TWILIO_SMS_FROM", "").strip()),
+            "whatsapp": have_creds,
+        }, 200
 
     # ── Home Assistant integration ────────────────────────────────────────
 
