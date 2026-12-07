@@ -571,3 +571,68 @@ def test_host_level_features_require_admin(auth_client):
     # Admin is past the role gate; computer-use still needs the user's own grant.
     c.patch("/api/permissions", headers=h, json={"id": "computer_use", "granted": False})
     assert c.post("/api/computer-use", headers=h, json={"goal": "x"}).status_code == 403
+
+
+# ── Twilio, vision history and captures are per user ───────────────
+
+
+def test_twilio_is_per_user_and_never_uses_server_env(auth_client, monkeypatch):
+    monkeypatch.setenv("TWILIO_ACCOUNT_SID", "ACoperatorOperatorOperator")
+    monkeypatch.setenv("TWILIO_AUTH_TOKEN", TEST_HA_TOKEN)
+    monkeypatch.setenv("TWILIO_SMS_FROM", "+15550000000")
+    c = auth_client
+    a, b = _signup(c, "alice"), _signup(c, "bob")
+    ha, hb = _hdr(a), _hdr(b)
+
+    # Operator env credentials do not make a signed-in user "configured".
+    assert c.get("/api/twilio/status", headers=ha).get_json()["configured"] is False
+
+    c.post("/api/settings", headers=ha, json={
+        "twilio_account_sid": "ACalice1234567890", "twilio_auth_token": TEST_PASSWORD,
+        "twilio_sms_from": "+15551112222",
+    })
+    sa = c.get("/api/twilio/status", headers=ha).get_json()
+    assert sa["configured"] is True and sa["sms"] is True and TEST_PASSWORD not in str(sa)
+    assert c.get("/api/twilio/status", headers=hb).get_json()["configured"] is False
+    settings_a = c.get("/api/settings", headers=ha).get_json()["settings"]
+    assert settings_a["twilio_token_set"] is True and settings_a["twilio_auth_token"] == "***"
+    # Echoing the masked token back must not overwrite the stored one.
+    c.post("/api/settings", headers=ha, json={"twilio_auth_token": "***", "twilio_sms_from": "+15553334444"})
+    assert c.get("/api/twilio/status", headers=ha).get_json()["configured"] is True
+
+
+def test_twilio_service_credential_resolution(monkeypatch):
+    from jarvis.services import twilio_service as t
+
+    monkeypatch.setenv("TWILIO_ACCOUNT_SID", "ACenv")
+    monkeypatch.setenv("TWILIO_AUTH_TOKEN", "envtok")
+    # Explicit (even empty) user creds never fall back to the environment.
+    with pytest.raises(RuntimeError):
+        t._credentials({"sid": "", "token": ""})
+    assert t._credentials({"sid": "ACu", "token": "tu", "sms_from": "+1"})[:2] == ("ACu", "tu")
+    assert t._credentials(None)[:2] == ("ACenv", "envtok")
+
+
+def test_vision_history_and_captures_are_per_user(auth_client, tmp_path):
+    from jarvis.vision.history import SceneHistoryStore
+
+    store = SceneHistoryStore(db_path=tmp_path / "vh.db")
+    store.record({"description": "alice scene"}, user_id="u-alice")
+    store.record({"description": "bob scene"}, user_id="u-bob")
+    assert [h["results"]["description"] for h in store.recent(user_id="u-alice")] == ["alice scene"]
+    assert store.stats(user_id="u-bob")["total_analyses"] == 1
+    assert store.recent() == []  # unowned/legacy rows are not shown to signed-in users
+
+    c = auth_client
+    a, b = _signup(c, "alice"), _signup(c, "bob")
+    sub = c.get("/api/auth/me", headers=_hdr(a)).get_json()
+    uid = (sub.get("user") or sub).get("id")
+    import os
+    from pathlib import Path
+
+    d = Path(os.environ.get("JARVIS_CAPTURES_DIR", "data/captures")) / uid
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "shot.jpg").write_bytes(b"\xff\xd8\xff")
+    assert c.get(f"/api/captures/{uid}/shot.jpg", headers=_hdr(a)).status_code == 200
+    assert c.get(f"/api/captures/{uid}/shot.jpg", headers=_hdr(b)).status_code == 404
+    assert c.get("/api/captures/shot.jpg", headers=_hdr(a)).status_code == 404

@@ -427,6 +427,16 @@ def create_app() -> Flask:
     captures_dir = Path(os.getenv("JARVIS_CAPTURES_DIR", "data/captures"))
     captures_dir.mkdir(parents=True, exist_ok=True)
 
+    def _capture_owner() -> str:
+        """Folder name for the caller's captures (their user id, or 'anonymous')."""
+        import re as _re_cap
+        return _re_cap.sub(r"[^A-Za-z0-9_-]", "_", str(_uid() or "anonymous"))[:64]
+
+    def _user_captures_dir() -> Path:
+        d = captures_dir / _capture_owner()
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
     from jarvis.core.vision_osint_store import VisionOsintStore
     vision_osint_store = VisionOsintStore(db_path=os.getenv("JARVIS_VISION_OSINT_DB", "data/vision_osint.db"))
 
@@ -2275,7 +2285,7 @@ class MyPlugin(BasePlugin):
             return {"error": "image file is required"}, 400
         # Persist a copy of the upload so /api/vision/history can show it.
         capture_name = f"{int(datetime.now(timezone.utc).timestamp())}_{secure_filename(image.filename)}"
-        capture_path = captures_dir / capture_name
+        capture_path = _user_captures_dir() / capture_name
         image.save(capture_path)
         scene = scene_analyzer.describe_scene(str(capture_path))
         results = {
@@ -2291,13 +2301,14 @@ class MyPlugin(BasePlugin):
         }
         entry_id = scene_history.record(
             {**results, "model_used": scene.model_used},
-            image_url=f"/api/captures/{capture_name}",
+            image_url=f"/api/captures/{_capture_owner()}/{capture_name}",
+            user_id=_uid(),
         ) if scene_history else None
         return {
             **_vision_top_level(results),
             "id": entry_id,
             "timestamp": datetime.now(timezone.utc).isoformat(),
-            "image_url": f"/api/captures/{capture_name}",
+            "image_url": f"/api/captures/{_capture_owner()}/{capture_name}",
             "results": results,
             "model_used": scene.model_used,
             "processing_time": scene.processing_time,
@@ -2312,7 +2323,7 @@ class MyPlugin(BasePlugin):
         if image is None or not image.filename:
             return {"error": "image or photo file is required"}, 400
         capture_name = f"{int(datetime.now(timezone.utc).timestamp())}_{secure_filename(image.filename)}"
-        capture_path = captures_dir / capture_name
+        capture_path = _user_captures_dir() / capture_name
         image.save(capture_path)
         scene = scene_analyzer.describe_scene(str(capture_path))
         results = {
@@ -2328,13 +2339,14 @@ class MyPlugin(BasePlugin):
         }
         entry_id = scene_history.record(
             {**results, "model_used": scene.model_used},
-            image_url=f"/api/captures/{capture_name}",
+            image_url=f"/api/captures/{_capture_owner()}/{capture_name}",
+            user_id=_uid(),
         ) if scene_history else None
         return {
             **_vision_top_level(results),
             "id": entry_id,
             "timestamp": datetime.now(timezone.utc).isoformat(),
-            "image_url": f"/api/captures/{capture_name}",
+            "image_url": f"/api/captures/{_capture_owner()}/{capture_name}",
             "results": results,
             "source": "glasses",
             "model_used": scene.model_used,
@@ -2358,17 +2370,21 @@ class MyPlugin(BasePlugin):
             limit = max(1, min(int(request.args.get("limit", 50)), 200))
         except ValueError:
             return {"error": "limit must be an integer"}, 400
-        return {"history": scene_history.recent(limit=limit)}, 200
+        return {"history": scene_history.recent(limit=limit, user_id=_uid())}, 200
 
     @app.get("/api/vision/stats")
     def vision_stats() -> tuple[dict, int]:
-        return {"stats": scene_history.stats()}, 200
+        return {"stats": scene_history.stats(user_id=_uid())}, 200
 
     @app.get("/api/captures/<path:filename>")
     def serve_capture(filename: str):
         from flask import send_from_directory
 
-        return send_from_directory(captures_dir.resolve(), filename)
+        # Captures live in <captures>/<owner>/<file>; only the owner may read them.
+        owner, _, rest = filename.partition("/")
+        if not rest or owner != _capture_owner():
+            return {"error": "not found"}, 404
+        return send_from_directory((captures_dir / owner).resolve(), rest)
 
     @app.get("/api/face/list")
     def face_list() -> tuple[dict, int]:
@@ -2782,6 +2798,9 @@ class MyPlugin(BasePlugin):
         token = out.get("ha_token") or ""
         out["ha_token_set"] = bool(token)
         out["ha_token"] = "***" if token else ""
+        tw_token = out.get("twilio_auth_token") or ""
+        out["twilio_token_set"] = bool(tw_token)
+        out["twilio_auth_token"] = "***" if tw_token else ""
         out.pop("permissions", None)  # managed via /api/permissions only
         out.setdefault("llm_model", llm.model)
         out["model"] = out.get("llm_model") or llm.model
@@ -2799,6 +2818,8 @@ class MyPlugin(BasePlugin):
         # The UI echoes the masked token back; never overwrite the stored one with it.
         if values.get("ha_token") == "***":
             values.pop("ha_token")
+        if values.get("twilio_auth_token") == "***":
+            values.pop("twilio_auth_token")
         # Model and Home Assistant settings are shared by every user of this
         # server, so only an admin may change them when auth is enabled.
         if _auth_enabled:
@@ -3484,13 +3505,21 @@ class MyPlugin(BasePlugin):
 
     @app.get("/api/twilio/status")
     def twilio_status() -> tuple[dict, int]:
-        """Whether Twilio is configured on the server (never returns secrets)."""
-        have_creds = bool(os.getenv("TWILIO_ACCOUNT_SID", "").strip() and os.getenv("TWILIO_AUTH_TOKEN", "").strip())
-        return {
-            "configured": have_creds,
-            "sms": have_creds and bool(os.getenv("TWILIO_SMS_FROM", "").strip()),
-            "whatsapp": have_creds,
-        }, 200
+        """Whether the *current user* has Twilio set up (never returns secrets).
+        Signed-in users are judged only on their own saved credentials; the
+        server environment is used only when auth is disabled."""
+        uid = _uid()
+        if uid:
+            sid = str(settings.get("twilio_account_sid", "", user_id=uid)).strip()
+            token = str(settings.get("twilio_auth_token", "", user_id=uid)).strip()
+            sms_from = str(settings.get("twilio_sms_from", "", user_id=uid)).strip()
+        else:
+            sid = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
+            token = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+            sms_from = os.getenv("TWILIO_SMS_FROM", "").strip()
+        have = bool(sid and token)
+        return {"configured": have, "sms": have and bool(sms_from), "whatsapp": have,
+                "account_sid_hint": (sid[:4] + "…" + sid[-4:]) if len(sid) > 8 else ""}, 200
 
     # ── Home Assistant integration ────────────────────────────────────────
 

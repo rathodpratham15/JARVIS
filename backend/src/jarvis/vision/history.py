@@ -33,6 +33,10 @@ class SceneHistoryStore:
         self._lock = threading.RLock()
         with self._connect() as conn:
             conn.executescript(_SCHEMA)
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(scene_history)")}
+            if "user_id" not in cols:
+                conn.execute("ALTER TABLE scene_history ADD COLUMN user_id TEXT")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_scene_user ON scene_history(user_id)")
             conn.commit()
 
     @contextmanager
@@ -44,11 +48,11 @@ class SceneHistoryStore:
         finally:
             conn.close()
 
-    def record(self, results: dict, image_url: Optional[str] = None) -> str:
+    def record(self, results: dict, image_url: Optional[str] = None, user_id: Optional[str] = None) -> str:
         entry_id = str(uuid.uuid4())
         with self._lock, self._connect() as conn:
             conn.execute(
-                "INSERT INTO scene_history VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO scene_history (id, timestamp, image_url, description, objects, confidence, model_used, raw_results, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     entry_id,
                     datetime.now(timezone.utc).isoformat(),
@@ -58,27 +62,31 @@ class SceneHistoryStore:
                     float(results.get("confidence", 0.0)),
                     results.get("model_used", "unknown"),
                     json.dumps(results),
+                    user_id,
                 ),
             )
             conn.commit()
         return entry_id
 
-    def recent(self, limit: int = 50) -> list[dict]:
+    def recent(self, limit: int = 50, user_id: Optional[str] = None) -> list[dict]:
+        """Newest first. With a user id, only that user's entries; without one
+        (auth disabled) only legacy/unowned entries."""
         with self._lock, self._connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM scene_history ORDER BY timestamp DESC LIMIT ?",
-                (limit,),
+                "SELECT * FROM scene_history WHERE " + ("user_id = ?" if user_id else "user_id IS NULL")
+                + " ORDER BY timestamp DESC LIMIT ?",
+                ((user_id, limit) if user_id else (limit,)),
             ).fetchall()
         return [_row_to_history_item(r) for r in rows]
 
-    def stats(self) -> dict:
+    def stats(self, user_id: Optional[str] = None) -> dict:
         with self._lock, self._connect() as conn:
             row = conn.execute(
                 """
                 SELECT COUNT(*) AS total,
                        AVG(confidence) AS avg_confidence
-                FROM scene_history
-                """
+                FROM scene_history WHERE """ + ("user_id = ?" if user_id else "user_id IS NULL"),
+                ((user_id,) if user_id else ()),
             ).fetchone()
         total = row["total"] or 0
         return {

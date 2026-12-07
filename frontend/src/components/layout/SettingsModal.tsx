@@ -35,7 +35,14 @@ import {
   getSyncStatus,
   makeAdmin,
 } from '../../lib/apiWorkspace';
-import { getTwilioStatus, type TwilioStatus } from '../../lib/apiOps';
+import {
+  type IntegrationSettings,
+  getIntegrationSettings,
+  getTwilioStatus,
+  saveIntegrationSettings,
+  type TwilioStatus,
+} from '../../lib/apiOps';
+import { CredentialsForm } from '../ops/CredentialsForm';
 import { formatRelativeTime } from '../../lib/utils';
 import type {
   HomeAssistantDevice,
@@ -109,6 +116,10 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
   const [spotify, setSpotify] = useState<SpotifyStatus>({ connected: false });
   const [ha, setHa] = useState<HomeAssistantStatus>({ connected: false, entity_count: 0 });
   const [twilio, setTwilio] = useState<TwilioStatus | null>(null);
+  const [integ, setInteg] = useState<IntegrationSettings | null>(null);
+  const loadInteg = React.useCallback(() => {
+    getIntegrationSettings().then(setInteg).catch(() => setInteg(null));
+  }, []);
   const [haDevices, setHaDevices] = useState<HomeAssistantDevice[]>([]);
   const [googleExpanded, setGoogleExpanded] = useState(true);
   const [haExpanded, setHaExpanded] = useState(false);
@@ -166,10 +177,11 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
     if (!embedded && !settingsModalOpen) return;
     api.getSpotifyStatus().then(setSpotify).catch(() => {});
     getTwilioStatus().then(setTwilio).catch(() => setTwilio(null));
+    loadInteg();
     loadHa();
     loadSync();
     refreshGoogleStatus();
-  }, [embedded, settingsModalOpen, refreshGoogleStatus, loadHa, loadSync]);
+  }, [embedded, settingsModalOpen, refreshGoogleStatus, loadHa, loadSync, loadInteg]);
 
   useEffect(() => {
     if (embedded || !settingsModalOpen) return;
@@ -784,6 +796,24 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
 
                 {haExpanded && (
                   <div className="px-4 pb-4 pt-2 border-t border-black/10 dark:border-white/10 space-y-1.5 bg-black/[0.02] dark:bg-white/[0.02]">
+                    <div className="pb-3 mb-2 border-b border-black/10 dark:border-white/10">
+                      <p className="text-xs text-[#676767] dark:text-[#9b9b9b] mb-2">
+                        Your own Home Assistant. The URL and a long-lived access token are stored for your account only.
+                      </p>
+                      <CredentialsForm
+                        fields={[
+                          { key: 'ha_url', label: 'Home Assistant URL', placeholder: 'http://homeassistant.local:8123' },
+                          { key: 'ha_token', label: 'Long-lived access token', secret: true, secretStored: integ?.ha_token_set },
+                        ]}
+                        initial={{ ha_url: integ?.ha_url ?? '' }}
+                        saveLabel="Save & test connection"
+                        onSave={async (patch) => {
+                          await saveIntegrationSettings(patch);
+                          loadInteg();
+                          await loadHa();
+                        }}
+                      />
+                    </div>
                     {haDevices.length === 0 ? (
                       <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
                         No Home Assistant devices returned.
@@ -810,23 +840,50 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                 )}
               </div>
 
-              {/* Twilio (Read-only server env) */}
-              <div className="p-4 rounded-2xl border border-black/10 dark:border-white/10 flex items-center justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-black/5 dark:bg-white/10 text-[#676767] dark:text-[#9b9b9b] flex items-center justify-center shrink-0">
-                    <MessageSquare className="w-4 h-4" />
+              {/* Twilio (per user) */}
+              <div className="p-4 rounded-2xl border border-black/10 dark:border-white/10 space-y-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-black/5 dark:bg-white/10 text-[#676767] dark:text-[#9b9b9b] flex items-center justify-center shrink-0">
+                      <MessageSquare className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">Twilio (SMS &amp; WhatsApp)</p>
+                      <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
+                        Uses your own Twilio account. Outbound messages still ask for confirmation first.
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-sm font-medium">Twilio (SMS &amp; WhatsApp)</p>
-                    <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
-                      Outbound SMS and WhatsApp are gated by confirmation prompts. Credentials are read-only and set on the server
-                      (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_SMS_FROM).
-                    </p>
-                  </div>
+                  <span
+                    className={`text-xs font-medium whitespace-nowrap ${
+                      twilio?.configured ? 'text-emerald-600 dark:text-emerald-400' : 'text-[#676767] dark:text-[#9b9b9b]'
+                    }`}
+                  >
+                    {twilio === null
+                      ? 'Status unavailable'
+                      : twilio.configured
+                        ? `Connected${twilio.account_sid_hint ? ` (${twilio.account_sid_hint})` : ''}`
+                        : 'Not connected'}
+                  </span>
                 </div>
-                <span className="text-xs font-medium text-[#676767] dark:text-[#9b9b9b] whitespace-nowrap">
-                  {twilio === null ? 'Status unavailable' : twilio.configured ? 'Configured' : 'Not configured'}
-                </span>
+                <CredentialsForm
+                  fields={[
+                    { key: 'twilio_account_sid', label: 'Account SID', placeholder: 'AC…' },
+                    { key: 'twilio_auth_token', label: 'Auth token', secret: true, secretStored: integ?.twilio_token_set },
+                    { key: 'twilio_sms_from', label: 'SMS from number', placeholder: '+15551234567' },
+                    { key: 'twilio_whatsapp_from', label: 'WhatsApp from (optional)', placeholder: 'whatsapp:+14155238886' },
+                  ]}
+                  initial={{
+                    twilio_account_sid: integ?.twilio_account_sid ?? '',
+                    twilio_sms_from: integ?.twilio_sms_from ?? '',
+                    twilio_whatsapp_from: integ?.twilio_whatsapp_from ?? '',
+                  }}
+                  onSave={async (patch) => {
+                    await saveIntegrationSettings(patch);
+                    loadInteg();
+                    getTwilioStatus().then(setTwilio).catch(() => setTwilio(null));
+                  }}
+                />
               </div>
             </div>
           )}

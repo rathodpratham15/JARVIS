@@ -855,7 +855,7 @@ class ActionEngine:
         except ValueError as exc:
             return str(exc)
         from jarvis.services.twilio_service import send_sms
-        return send_sms(to=to, message=message)
+        return send_sms(to=to, message=message, creds=self._twilio_creds(intent))
 
     def _send_whatsapp(self, intent: dict) -> str:
         to = intent.get("to", "").strip()
@@ -869,7 +869,17 @@ class ActionEngine:
         except ValueError as exc:
             return str(exc)
         from jarvis.services.twilio_service import send_whatsapp
-        return send_whatsapp(to=to, message=message)
+        return send_whatsapp(to=to, message=message, creds=self._twilio_creds(intent))
+
+    def _twilio_creds(self, intent: dict) -> Optional[dict]:
+        """The requesting user's own Twilio credentials (None → server env, only
+        used when there is no signed-in user)."""
+        uid = intent.get("_user_id")
+        if not uid:
+            return None
+        g = lambda k: self._settings.get(k, "", user_id=uid)  # noqa: E731
+        return {"sid": g("twilio_account_sid"), "token": g("twilio_auth_token"),
+                "sms_from": g("twilio_sms_from"), "whatsapp_from": g("twilio_whatsapp_from")}
 
     def _spotify_for(self, intent: dict):
         if self._spotify is None:

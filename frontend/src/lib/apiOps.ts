@@ -753,6 +753,7 @@ export interface TwilioStatus {
   configured: boolean;
   sms: boolean;
   whatsapp: boolean;
+  account_sid_hint?: string;
 }
 
 export async function getTwilioStatus(): Promise<TwilioStatus> {
@@ -760,4 +761,49 @@ export async function getTwilioStatus(): Promise<TwilioStatus> {
   const res = await apiFetch('/api/twilio/status');
   if (!res.ok) throw new ApiError('Unable to load Twilio status', res.status);
   return (await res.json()) as TwilioStatus;
+}
+
+// ---- Per-user integration credentials (Home Assistant, Twilio) ----------------
+
+export interface IntegrationSettings {
+  ha_url: string;
+  ha_token_set: boolean;
+  twilio_account_sid: string;
+  twilio_sms_from: string;
+  twilio_whatsapp_from: string;
+  twilio_token_set: boolean;
+}
+
+const EMPTY_INTEGRATION_SETTINGS: IntegrationSettings = {
+  ha_url: '',
+  ha_token_set: false,
+  twilio_account_sid: '',
+  twilio_sms_from: '',
+  twilio_whatsapp_from: '',
+  twilio_token_set: false,
+};
+
+export async function getIntegrationSettings(): Promise<IntegrationSettings> {
+  if (USE_MOCKS) return EMPTY_INTEGRATION_SETTINGS;
+  const data = await json<{ settings?: Record<string, unknown> }>('/api/settings');
+  const s = data.settings ?? {};
+  const str = (v: unknown) => (typeof v === 'string' ? v : '');
+  return {
+    ha_url: str(s.ha_url),
+    ha_token_set: Boolean(s.ha_token_set),
+    twilio_account_sid: str(s.twilio_account_sid),
+    twilio_sms_from: str(s.twilio_sms_from),
+    twilio_whatsapp_from: str(s.twilio_whatsapp_from),
+    twilio_token_set: Boolean(s.twilio_token_set),
+  };
+}
+
+/** Save integration fields for the signed-in user. Empty secret fields are omitted so a stored one is kept. */
+export async function saveIntegrationSettings(patch: Record<string, string>): Promise<void> {
+  if (USE_MOCKS) return;
+  await json('/api/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+  });
 }
