@@ -31,7 +31,7 @@ const PRESETS = [
   },
   {
     label: 'Company news report',
-    goal: 'Compile a brief on recent announcements and hiring activity for Helios Robotics.',
+    goal: 'Compile a brief on recent announcements and hiring activity for this company: ',
   },
 ];
 

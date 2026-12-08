@@ -68,7 +68,7 @@ export function QuickResearchModal() {
             required
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="Full name (e.g. Elena Vance)"
+            placeholder="Full name"
             className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
           />
           <input

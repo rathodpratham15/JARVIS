@@ -21,7 +21,7 @@ import {
 import { toast } from 'sonner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { SafeImage } from '../components/common/SafeImage';
-import { api, SAMPLE_PORTRAITS } from '../lib/api';
+import { api } from '../lib/api';
 import { saveFaceDossier } from '../lib/apiOps';
 import { VisionInsights } from '../components/ops/VisionInsights';
 import { formatDateTime, formatRelativeTime } from '../lib/utils';
@@ -53,7 +53,6 @@ export function VisionPage() {
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
 
-  const [simulateUnmatched, setSimulateUnmatched] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [capturedUrl, setCapturedUrl] = useState<string | null>(null);
@@ -165,7 +164,7 @@ export function VisionPage() {
 
     try {
       const [idRes, scene] = await Promise.all([
-        api.identifyFace(blob, { simulateUnmatched }),
+        api.identifyFace(blob),
         api.analyzeScene(blob),
       ]);
       setIdentifyResult(idRes);
@@ -246,9 +245,7 @@ export function VisionPage() {
       return;
     }
 
-    const fallbackImg = simulateUnmatched ? SAMPLE_PORTRAITS.priya : SAMPLE_PORTRAITS.elena;
-    const blob = new Blob(['demo-frame'], { type: 'image/jpeg' });
-    await runAnalysis(blob, fallbackImg);
+    toast.error('Camera not available. Allow camera access or use "Upload frame".');
   };
 
   const handleUploadFrame = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -272,7 +269,7 @@ export function VisionPage() {
         person: {
           name,
           role: company ? `Confirmed · ${company}` : 'Confirmed via OSINT',
-          image_url: capturedUrl || SAMPLE_PORTRAITS.priya,
+          image_url: capturedUrl || '',
           additional_data: {
             organization: company,
             linkedin_url: result.linkedin_url,
@@ -499,15 +496,6 @@ export function VisionPage() {
                     <span>{scanning ? 'Analyzing…' : 'Capture & analyze'}</span>
                   </button>
 
-                  <label className="inline-flex items-center gap-2 text-xs text-[#676767] dark:text-[#9b9b9b] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={simulateUnmatched}
-                      onChange={(e) => setSimulateUnmatched(e.target.checked)}
-                      className="rounded accent-[#3b82f6]"
-                    />
-                    <span>Simulate unmatched person flow</span>
-                  </label>
                 </div>
 
                 {sceneResult && (

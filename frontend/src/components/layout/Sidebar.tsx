@@ -443,7 +443,7 @@ export function Sidebar() {
               {displayName}
             </p>
             <p className="text-xs text-[#676767] dark:text-[#9b9b9b] truncate">
-              {user?.role || 'Owner'} · {user?.plan || 'Personal OS'}
+              {[user?.role, user?.plan].filter(Boolean).join(' · ')}
             </p>
           </div>
         </button>

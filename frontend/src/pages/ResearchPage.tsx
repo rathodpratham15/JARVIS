@@ -154,9 +154,9 @@ export function ResearchPage() {
                     onChange={(e) => setSubject(e.target.value)}
                     placeholder={
                       kind === 'person'
-                        ? 'Full name (e.g. Elena Vance)'
+                        ? 'Full name'
                         : kind === 'company'
-                          ? 'Company name (e.g. Helios Robotics)'
+                          ? 'Company name'
                           : 'Topic (e.g. Sub-4-bit KV cache quantization)'
                     }
                     className={`px-4 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6] ${

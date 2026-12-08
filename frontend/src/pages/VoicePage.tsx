@@ -20,16 +20,6 @@ import { speakServer, transcribeAudio, voiceChat } from '../lib/apiChatExtras';
 import { formatRelativeTime } from '../lib/utils';
 import type { VoiceInteraction } from '../types';
 
-const INITIAL_INTERACTIONS: VoiceInteraction[] = [
-  {
-    id: 'vi_1',
-    userText: 'What is on my schedule this afternoon?',
-    assistantText:
-      'You have Design Review in 50 minutes on Google Meet, followed by the Helios Robotics sync in three hours.',
-    timestamp: new Date(Date.now() - 32 * 60_000).toISOString(),
-  },
-];
-
 type VoiceOpt = 'serverStt' | 'serverTts' | 'nonStream';
 const OPT_KEY = 'jarvis_voice_opts';
 
@@ -63,7 +53,7 @@ export function VoicePage() {
   const [liveAssistantText, setLiveAssistantText] = useState('');
   const [manualInput, setManualInput] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [interactions, setInteractions] = useState<VoiceInteraction[]>(INITIAL_INTERACTIONS);
+  const [interactions, setInteractions] = useState<VoiceInteraction[]>([]);
   const [opts, setOpts] = useState(loadOpts);
   const [optsOpen, setOptsOpen] = useState(false);
   const [transcribing, setTranscribing] = useState(false);

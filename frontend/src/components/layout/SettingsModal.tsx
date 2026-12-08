@@ -1112,11 +1112,13 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                 <div className="p-4 rounded-2xl border border-black/10 dark:border-white/10 flex items-center justify-between">
                   <div>
                     <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">Role</p>
-                    <p className="mt-1 text-sm font-medium">{user?.role || 'Owner'}</p>
+                    <p className="mt-1 text-sm font-medium capitalize">{user?.role || 'user'}</p>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#3b82f6]/15 text-[#3b82f6]">
-                    {user?.plan || 'Personal OS'}
-                  </span>
+                  {user?.plan && (
+                    <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#3b82f6]/15 text-[#3b82f6]">
+                      {user.plan}
+                    </span>
+                  )}
                 </div>
               </div>
 

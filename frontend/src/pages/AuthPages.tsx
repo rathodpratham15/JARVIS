@@ -4,7 +4,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppContext } from '../hooks/useAppContext';
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
-import { api, API_BASE, setAuthSession, USE_MOCKS } from '../lib/api';
+import { api, API_BASE, setAuthSession } from '../lib/api';
 
 const ENV_GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || '';
 
@@ -65,26 +65,7 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
     }
   };
 
-  const handleMockSso = async (provider: string) => {
-    setError(null);
-    setLoading(true);
-    try {
-      const res = await api.loginWithGoogle(`mock_${provider.toLowerCase()}_token`);
-      setUser(res.user);
-      toast.success(`Signed in with ${provider}.`);
-      navigate('/chat');
-    } catch {
-      setError(`Could not sign in with ${provider}.`);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleRedirectSso = (provider: 'Microsoft' | 'SAML SSO') => {
-    if (USE_MOCKS) {
-      void handleMockSso(provider);
-      return;
-    }
     setLoading(true);
     window.location.href =
       provider === 'Microsoft' ? `${API_BASE}/auth/microsoft/login` : `${API_BASE}/auth/saml/login`;
@@ -198,29 +179,19 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
               </div>
 
               <div className="space-y-2">
-                {authConfig?.google_enabled &&
-                  (USE_MOCKS || !googleClientId ? (
-                    <button
-                      type="button"
-                      disabled={loading || (!USE_MOCKS && !googleClientId)}
-                      onClick={() => handleMockSso('Google')}
-                      className="w-full py-2.5 px-4 rounded-full text-sm font-medium border border-black/15 dark:border-white/15 bg-white dark:bg-[#212121] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
-                    >
-                      Continue with Google
-                    </button>
-                  ) : (
-                    <div className="flex justify-center">
-                      <GoogleOAuthProvider clientId={googleClientId}>
-                        <GoogleLogin
-                          onSuccess={(r) => void handleGoogleCredential(r.credential)}
-                          onError={() => setError('Google sign-in failed. Please try again.')}
-                          text={mode === 'login' ? 'continue_with' : 'signup_with'}
-                          shape="pill"
-                          width="320"
-                        />
-                      </GoogleOAuthProvider>
-                    </div>
-                  ))}
+                {authConfig?.google_enabled && googleClientId && (
+                  <div className="flex justify-center">
+                    <GoogleOAuthProvider clientId={googleClientId}>
+                      <GoogleLogin
+                        onSuccess={(r) => void handleGoogleCredential(r.credential)}
+                        onError={() => setError('Google sign-in failed. Please try again.')}
+                        text={mode === 'login' ? 'continue_with' : 'signup_with'}
+                        shape="pill"
+                        width="320"
+                      />
+                    </GoogleOAuthProvider>
+                  </div>
+                )}
                 {authConfig?.microsoft_enabled && (
                   <button
                     type="button"

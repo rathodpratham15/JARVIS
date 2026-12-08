@@ -42,7 +42,7 @@ const SUGGESTIONS = [
   {
     icon: Search,
     label: 'Research a person or company',
-    prompt: 'Research Elena Vance at Helios Robotics and prepare a concise dossier.',
+    prompt: 'Research this person or company and prepare a concise dossier: ',
   },
   {
     icon: Calendar,

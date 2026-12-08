@@ -9,7 +9,7 @@ const QUICK_PRESETS = [
   'Scan top AI news today and save a concise summary note.',
   'Research recent breakthroughs in quantum computing error correction.',
   'Collect today’s top trending GitHub repositories and save a note.',
-  'Compile a company news report on Helios Robotics.',
+  'Compile a news report on a company (name it in your goal).',
 ];
 
 export function QuickTaskModal() {

@@ -1,7 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { api, clearAuthSession, getStoredUser, STORAGE_KEYS, USE_MOCKS } from '../lib/api';
-import { createMockUserJwt, mockState } from '../lib/mockStore';
+import { api, clearAuthSession, getStoredUser, SETTINGS_DEFAULTS, STORAGE_KEYS } from '../lib/api';
 import type {
   AppNotification,
   AuthConfig,
@@ -64,36 +63,6 @@ function groupHistoryIntoThreads(interactions: HistoryInteraction[]): ChatThread
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
   );
 }
-
-const INITIAL_NOTIFICATIONS: AppNotification[] = [
-  {
-    id: 'not_1',
-    type: 'success',
-    title: 'Morning Briefing completed',
-    body: '3 calendar events and 2 priority emails summarized.',
-    timestamp: new Date(Date.now() - 28 * 60_000).toISOString(),
-    read: false,
-    route: '/schedules',
-  },
-  {
-    id: 'not_2',
-    type: 'info',
-    title: 'Agent task running',
-    body: 'Quantum Error Correction Survey is synthesizing sources (60%).',
-    timestamp: new Date(Date.now() - 8 * 60_000).toISOString(),
-    read: false,
-    route: '/tasks',
-  },
-  {
-    id: 'not_3',
-    type: 'info',
-    title: 'Upcoming reminder',
-    body: 'Sync with Elena Vance (Helios Robotics) in 42 minutes.',
-    timestamp: new Date(Date.now() - 2 * 3_600_000).toISOString(),
-    read: true,
-    route: '/reminders',
-  },
-];
 
 export type SettingsTab =
   | 'general'
@@ -198,13 +167,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const [user, setUser] = useState<JarvisUser | null>(() => {
     const stored = getStoredUser();
-    if (stored) return stored;
-    if (USE_MOCKS) {
-      localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, createMockUserJwt(mockState.user));
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(mockState.user));
-      return mockState.user;
-    }
-    return null;
+    return stored || null;
   });
 
   const [authConfig, setAuthConfig] = useState<AuthConfig | null>(null);
@@ -214,7 +177,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const [settings, setSettings] = useState<JarvisSettings>(mockState.settings);
+  const [settings, setSettings] = useState<JarvisSettings>(SETTINGS_DEFAULTS);
   const [wearableMode, setWearableModeState] = useState<boolean>(
     () => localStorage.getItem(STORAGE_KEYS.WEARABLE_MODE) === 'true'
   );
@@ -225,14 +188,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [temporaryChat, setTemporaryChat] = useState(false);
   const [contextDrawerOpen, setContextDrawerOpen] = useState(false);
 
-  const [threads, setThreads] = useState<ChatThread[]>(() =>
-    USE_MOCKS ? groupHistoryIntoThreads(mockState.historyInteractions) : []
-  );
-  const [memoryCount, setMemoryCount] = useState<number>(USE_MOCKS ? mockState.memories.length : 0);
-  const [googleStatus, setGoogleStatus] = useState<GoogleStatus>(mockState.googleStatus);
+  const [threads, setThreads] = useState<ChatThread[]>([]);
+  const [memoryCount, setMemoryCount] = useState<number>(0);
+  const [googleStatus, setGoogleStatus] = useState<GoogleStatus>({ connected: false, gmail: false, calendar: false, drive: false, contacts: false });
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
-  const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [badges, setBadges] = useState<BadgeCounts>({
     runningTasks: 1,
     activeSchedules: 2,
