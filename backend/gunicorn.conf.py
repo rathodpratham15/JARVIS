@@ -1,11 +1,9 @@
 """Gunicorn settings, loaded automatically from the backend directory.
 
-macOS only: native libs (OpenCV, SciPy, Accelerate) initialise Objective-C classes in the
-master process, and a forked worker then aborts with
-"+[NSString initialize] may have been in progress in another thread when fork() was called",
-which gunicorn reports as an endless "Worker was sent SIGKILL" restart loop.
-This must be set in the master, before it forks, so wsgi.py is too late. No effect on Linux.
+macOS: gunicorn >= 27 starts a control-socket thread in the master. That thread touches
+Foundation (NSString) while the master forks workers, and every worker aborts with
+"+[NSString initialize] may have been in progress in another thread when fork() was called".
+Gunicorn then reports an endless "Worker was sent SIGKILL! Perhaps out of memory?" loop.
+We do not use the control socket, so turn it off.
 """
-import os
-
-os.environ.setdefault("OBJC_DISABLE_INITIALIZE_FORK_SAFETY", "YES")
+control_socket_disable = True
