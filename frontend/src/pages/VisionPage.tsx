@@ -24,6 +24,7 @@ import { SafeImage } from '../components/common/SafeImage';
 import { api } from '../lib/api';
 import { BLANK_FRAME_MESSAGE, isBlankImage } from '../lib/frameCheck';
 import { saveFaceDossier } from '../lib/apiOps';
+import { DossierLookup } from '../components/ops/DossierLookup';
 import { VisionInsights } from '../components/ops/VisionInsights';
 import { formatDateTime, formatRelativeTime } from '../lib/utils';
 import type {
@@ -36,7 +37,7 @@ import type {
   VisionSnapshot,
 } from '../types';
 
-type VisionTab = 'scan' | 'enrolled' | 'event-link' | 'activity';
+type VisionTab = 'scan' | 'enrolled' | 'event-link' | 'activity' | 'lookup';
 
 const DOSSIER_STEPS = [
   'Searching web sources',
@@ -426,6 +427,7 @@ export function VisionPage() {
               {(
                 [
                   { id: 'scan', label: 'Scan' },
+                  { id: 'lookup', label: 'Look up' },
                   { id: 'enrolled', label: `Enrolled (${enrolled.length})` },
                   { id: 'event-link', label: 'Event link' },
                   { id: 'activity', label: 'Activity' },
@@ -458,6 +460,8 @@ export function VisionPage() {
         </div>
 
         {tab === 'activity' && <VisionInsights />}
+
+        {tab === 'lookup' && <DossierLookup />}
 
         {tab === 'scan' && (
           <div className="space-y-8">

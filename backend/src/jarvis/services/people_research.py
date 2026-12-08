@@ -227,10 +227,15 @@ def research_person(
     sources = [r["url"] for r in all_results if r["url"]][:8]
 
     # Heuristically pick likely profile links
+    from jarvis.services.linkedin_match import is_relevant_link, pick_linkedin_profile
     public_links = [
         r["url"] for r in all_results
         if any(domain in r["url"] for domain in ("linkedin.com", "github.com", "twitter.com", "x.com", "scholar.google"))
+        and is_relevant_link(r, name, company)
     ][:5]
+    verified_li = pick_linkedin_profile(all_results, name, company)
+    if verified_li and verified_li not in public_links:
+        public_links.insert(0, verified_li)
 
     return PersonProfile(
         name=name,

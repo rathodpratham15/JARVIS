@@ -41,6 +41,7 @@ class ResearchProfile:
     sections: dict[str, str]           # e.g. {"Background": "...", "Role": "..."}
     sources: list[dict]                # raw search result dicts used
     raw_snippets: str                  # concatenated snippets passed to LLM
+    linkedin_url: str = ""             # verified profile for this person (persons only)
 
     def to_dict(self) -> dict:
         return {
@@ -49,6 +50,7 @@ class ResearchProfile:
             "summary": self.summary,
             "sections": self.sections,
             "sources": self.sources,
+            **({"linkedin_url": self.linkedin_url} if self.linkedin_url else {}),
         }
 
 
@@ -151,6 +153,7 @@ SEARCH SNIPPETS:
 class ResearchPipeline:
     def __init__(self, llm: "Optional[LLMCore]" = None) -> None:
         self.llm = llm
+        self._last_results: list[dict] = []
 
     def research_person(
         self,
@@ -179,7 +182,12 @@ class ResearchPipeline:
         else:
             prompt_template = _PERSON_SYNTHESIS_PROMPT
 
-        return self._run(name, "person", queries, prompt_template, results_per_query)
+        # Targeted query so the real profile surfaces among namesakes.
+        queries.append(f"site:linkedin.com/in {name} {company}".strip())
+        profile = self._run(name, "person", queries, prompt_template, results_per_query)
+        from jarvis.services.linkedin_match import pick_linkedin_profile
+        profile.linkedin_url = pick_linkedin_profile(self._last_results, name, company)
+        return profile
 
     def research_company(
         self,
@@ -226,6 +234,8 @@ class ResearchPipeline:
             t.start()
         for t in threads:
             t.join(timeout=10)
+
+        self._last_results = list(all_results)
 
         # Deduplicate by URL
         seen_urls: set[str] = set()
