@@ -1,13 +1,21 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Search, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, FileText, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { SafeImage } from '../components/common/SafeImage';
 import { api } from '../lib/api';
 import { faceImageUrl, resolveAssetUrl } from '../lib/apiOps';
+import { DossierCard } from '../components/ops/DossierCard';
 import { PeopleTools } from '../components/ops/PeopleTools';
 import { formatDateTime, formatRelativeTime } from '../lib/utils';
-import type { DiscoveriesResponse, DiscoveryPerson } from '../types';
+import type { DiscoveriesResponse, DiscoveryPerson, ResearchDossier } from '../types';
+
+interface DossierState {
+  open: boolean;
+  loading: boolean;
+  error: string | null;
+  data: ResearchDossier | null;
+}
 
 export function PeoplePage() {
   const [data, setData] = useState<DiscoveriesResponse>({
@@ -22,6 +30,33 @@ export function PeoplePage() {
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [savingNoteId, setSavingNoteId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DiscoveryPerson | null>(null);
+  const [dossiers, setDossiers] = useState<Record<string, DossierState>>({});
+
+  const compileDossier = async (person: DiscoveryPerson) => {
+    setDossiers((d) => ({ ...d, [person.id]: { open: true, loading: true, error: null, data: d[person.id]?.data ?? null } }));
+    try {
+      const data = await api.compileResearch({
+        subject: person.name,
+        kind: 'person',
+        company: person.organization || undefined,
+      });
+      setDossiers((d) => ({ ...d, [person.id]: { open: true, loading: false, error: null, data } }));
+    } catch (err) {
+      const message = err instanceof Error && err.message ? err.message : 'Research failed.';
+      setDossiers((d) => ({ ...d, [person.id]: { open: true, loading: false, error: message, data: null } }));
+    }
+  };
+
+  const toggleDossier = (person: DiscoveryPerson) => {
+    const cur = dossiers[person.id];
+    if (cur?.open) {
+      setDossiers((d) => ({ ...d, [person.id]: { ...cur, open: false } }));
+    } else if (cur?.data) {
+      setDossiers((d) => ({ ...d, [person.id]: { ...cur, open: true } }));
+    } else {
+      void compileDossier(person);
+    }
+  };
 
   const loadDiscoveries = useCallback(async () => {
     setLoading(true);
@@ -208,6 +243,15 @@ export function PeoplePage() {
                             </button>
                             <button
                               type="button"
+                              onClick={() => toggleDossier(person)}
+                              aria-label={`Dossier for ${person.name}`}
+                              className="px-3 py-2 rounded-xl text-xs font-medium border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/5 inline-flex items-center gap-1 whitespace-nowrap"
+                            >
+                              <FileText className="w-3.5 h-3.5" />
+                              <span>Dossier</span>
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => setDeleteTarget(person)}
                               aria-label={`Delete ${person.name}`}
                               className="p-2 rounded-xl text-[#676767] hover:text-red-500 hover:bg-red-500/10"
@@ -215,6 +259,17 @@ export function PeoplePage() {
                               <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
+                          {dossiers[person.id]?.open && (
+                            <div className="sm:basis-full w-full pt-1">
+                              <DossierCard
+                                subject={person.name}
+                                dossier={dossiers[person.id].data}
+                                loading={dossiers[person.id].loading}
+                                error={dossiers[person.id].error}
+                                onRetry={() => void compileDossier(person)}
+                              />
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>

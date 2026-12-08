@@ -67,6 +67,9 @@ export function VisionPage() {
   const [manualName, setManualName] = useState('');
   const [manualCompany, setManualCompany] = useState('');
   const [compilingDossier, setCompilingDossier] = useState(false);
+  const [dossierLoading, setDossierLoading] = useState(false);
+  const [dossierError, setDossierError] = useState<string | null>(null);
+  const [faceNotice, setFaceNotice] = useState<string | null>(null);
 
   const [existingEvents, setExistingEvents] = useState<string[]>([]);
   const [saveEventName, setSaveEventName] = useState('');
@@ -148,12 +151,34 @@ export function VisionPage() {
     loadEnrolled();
   }, [loadEnrolled]);
 
+  /** Research a person and cache the result on their enrolled profile. Failures stay local to the dossier. */
+  const compileDossierFor = async (subject: string, company?: string, cacheOnProfile = false) => {
+    setDossierLoading(true);
+    setDossierError(null);
+    try {
+      const compiled = await api.compileResearch({ subject, kind: 'person', company });
+      setDossier(compiled);
+      if (cacheOnProfile) {
+        // Repeat scans of this person are then instant.
+        saveFaceDossier(subject, compiled).catch(() => {
+          /* non-critical: the dossier is still shown */
+        });
+      }
+    } catch (err) {
+      setDossierError(err instanceof Error && err.message ? err.message : 'Research failed.');
+    } finally {
+      setDossierLoading(false);
+    }
+  };
+
   const runAnalysis = async (blob: Blob, previewUrl: string) => {
     setScanning(true);
     setLoadingStep(0);
     setIdentifyResult(null);
     setSceneResult(null);
     setDossier(null);
+    setDossierError(null);
+    setFaceNotice(null);
     setCandidates([]);
     setRejectedCandidates(false);
     setCapturedUrl(previewUrl);
@@ -163,30 +188,27 @@ export function VisionPage() {
     const stepTimer2 = setTimeout(() => setLoadingStep(2), 700);
 
     try {
-      const [idRes, scene] = await Promise.all([
+      // Face match and scene analysis are independent: one failing must not discard the other.
+      const [idSettled, sceneSettled] = await Promise.allSettled([
         api.identifyFace(blob),
         api.analyzeScene(blob),
       ]);
+
+      let idRes: FaceIdentifyResponse = { matched: false, saved_to_db: false };
+      if (idSettled.status === 'fulfilled') {
+        idRes = idSettled.value;
+      } else {
+        const reason = idSettled.reason instanceof Error ? idSettled.reason.message : 'unavailable';
+        setFaceNotice(`Face recognition is unavailable (${reason}). You can still look the person up below.`);
+      }
+      const scene = sceneSettled.status === 'fulfilled' ? sceneSettled.value : null;
+      if (!scene) toast.error('Scene analysis is unavailable right now.');
+
       setIdentifyResult(idRes);
       setSceneResult(scene);
+      setScanning(false);
 
       if (idRes.matched && idRes.person) {
-        const existingDossier = idRes.person.additional_data?.dossier || null;
-        if (existingDossier) {
-          setDossier(existingDossier);
-        } else {
-          const compiled = await api.compileResearch({
-            subject: idRes.person.name,
-            kind: 'person',
-            company: idRes.person.additional_data?.organization,
-          });
-          setDossier(compiled);
-          // Cache the dossier on the enrolled person so repeat scans are instant.
-          const enrolledName = idRes.person.name;
-          saveFaceDossier(enrolledName, compiled).catch(() => {
-            /* non-critical: dossier still shown locally */
-          });
-        }
         setSnapshots((prev) =>
           [
             {
@@ -195,14 +217,22 @@ export function VisionPage() {
               label: idRes.person?.name || 'Matched Subject',
               matched: true,
               timestamp: new Date().toISOString(),
-              scene_type: scene.scene_type,
+              scene_type: scene?.scene_type,
             },
             ...prev,
           ].slice(0, 12),
         );
+        const existingDossier = idRes.person.additional_data?.dossier || null;
+        if (existingDossier) {
+          setDossier(existingDossier);
+        } else {
+          await compileDossierFor(
+            idRes.person.name,
+            idRes.person.additional_data?.organization,
+            true,
+          );
+        }
       } else {
-        const rev = await api.reverseImageSearch(blob);
-        setCandidates(rev.available ? rev.candidates : []);
         setSnapshots((prev) =>
           [
             {
@@ -211,11 +241,17 @@ export function VisionPage() {
               label: 'Unmatched Subject',
               matched: false,
               timestamp: new Date().toISOString(),
-              scene_type: scene.scene_type,
+              scene_type: scene?.scene_type,
             },
             ...prev,
           ].slice(0, 12),
         );
+        try {
+          const rev = await api.reverseImageSearch(blob);
+          setCandidates(rev.available ? rev.candidates : []);
+        } catch {
+          setCandidates([]);
+        }
       }
     } catch {
       toast.error('Vision analysis failed. Please try again.');
@@ -630,7 +666,49 @@ export function VisionPage() {
                       />
                     </form>
 
-                    {dossier && (
+                    {dossierLoading && (
+                      <div className="flex items-center gap-2.5 pt-2 border-t border-black/10 dark:border-white/10 text-sm text-[#676767] dark:text-[#9b9b9b]">
+                        <Loader2 className="w-4 h-4 text-[#3b82f6] animate-spin" />
+                        <span>Researching public sources for {identifyResult.person.name}…</span>
+                      </div>
+                    )}
+                    {dossierError && !dossierLoading && (
+                      <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25 flex items-center justify-between gap-3">
+                        <p className="text-xs text-red-600 dark:text-red-400">
+                          Couldn’t compile a dossier: {dossierError}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            compileDossierFor(
+                              identifyResult.person!.name,
+                              identifyResult.person!.additional_data?.organization,
+                              true,
+                            )
+                          }
+                          className="px-3 py-1.5 text-xs font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white shrink-0"
+                        >
+                          Retry
+                        </button>
+                      </div>
+                    )}
+                    {!dossier && !dossierLoading && !dossierError && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          compileDossierFor(
+                            identifyResult.person!.name,
+                            identifyResult.person!.additional_data?.organization,
+                            true,
+                          )
+                        }
+                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-full border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/5"
+                      >
+                        <Search className="w-3.5 h-3.5" />
+                        <span>Compile dossier</span>
+                      </button>
+                    )}
+                    {dossier && !dossierLoading && (
                       <div className="space-y-4 pt-2 border-t border-black/10 dark:border-white/10">
                         <div className="flex items-center justify-between gap-2">
                           <h4 className="text-sm font-semibold">Dossier</h4>
@@ -715,6 +793,11 @@ export function VisionPage() {
                   </div>
                 ) : (
                   <div className="space-y-4">
+                    {faceNotice && (
+                      <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25 text-xs text-red-600 dark:text-red-400">
+                        {faceNotice}
+                      </div>
+                    )}
                     <div className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25">
                       <ShieldAlert className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                       <div>
