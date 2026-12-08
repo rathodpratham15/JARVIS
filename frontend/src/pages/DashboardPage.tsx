@@ -4,6 +4,8 @@ import {
   AlertTriangle,
   AudioLines,
   Bot,
+  Volume2,
+  VolumeX,
   CheckCircle2,
   Eye,
   Home,
@@ -20,7 +22,16 @@ import type { HealthResponse, HomeAssistantStatus, SpotifyStatus } from '../type
 
 export function DashboardPage() {
   const navigate = useNavigate();
-  const { user, threads, googleStatus, openSettingsModal } = useAppContext();
+  const {
+    user,
+    threads,
+    googleStatus,
+    openSettingsModal,
+    settings,
+    updateSettings,
+    setQuickResearchOpen,
+    setQuickTaskOpen,
+  } = useAppContext();
 
   const [stats, setStats] = useState({
     messages: 0,
@@ -209,6 +220,35 @@ export function DashboardPage() {
               {health?.version ? ` · v${health.version}` : ''}
             </span>
           </div>
+        </div>
+
+        {/* Quick actions */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setQuickResearchOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            <Search className="w-4 h-4" />
+            <span>Quick research</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setQuickTaskOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            <Bot className="w-4 h-4" />
+            <span>New agent task</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => updateSettings({ speak_replies: !settings.speak_replies })}
+            aria-pressed={settings.speak_replies}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            {settings.speak_replies ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            <span>Voice replies {settings.speak_replies ? 'on' : 'off'}</span>
+          </button>
         </div>
 
         {/* Stat cards */}

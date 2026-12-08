@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { useAppContext } from '../hooks/useAppContext';
 import { api } from '../lib/api';
 import { formatRelativeTime } from '../lib/utils';
 import type { NoteItem, PriorityLevel } from '../types';
@@ -45,6 +46,7 @@ export function NotesPage() {
   const [inlineTitle, setInlineTitle] = useState('');
   const [inlineContent, setInlineContent] = useState('');
 
+  const { syncVersion } = useAppContext();
   const loadNotes = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -61,6 +63,10 @@ export function NotesPage() {
   useEffect(() => {
     loadNotes();
   }, [loadNotes]);
+
+  useEffect(() => {
+    if (syncVersion.notes > 0) void loadNotes();
+  }, [syncVersion.notes, loadNotes]);
 
   const openCompose = (note?: NoteItem) => {
     if (note) {

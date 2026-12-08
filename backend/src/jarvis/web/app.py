@@ -1374,6 +1374,12 @@ def create_app() -> Flask:
             os.getenv("ELEVENLABS_VOICE_ID", "21m00Tcm4TlvDq8ikWAM"),
             os.getenv("ELEVENLABS_VOICE_ID_2", "yhf80q1381zd2JJQ4tM7"),
         ] if v.strip()]
+        # Per-user voice choice (Settings -> Voice): "Atlas (Natural)" -> env ELEVENLABS_VOICE_ATLAS.
+        _pick = (payload.get("voice") or "").strip().split(" ")[0].upper()
+        if _pick and _pick != "BROWSER":
+            _picked = (os.getenv(f"ELEVENLABS_VOICE_{_pick}") or "").strip()
+            if _picked:
+                voice_ids = [_picked] + [v for v in voice_ids if v != _picked]
         if api_key:
             from elevenlabs.client import ElevenLabs as _EL
             client = _EL(api_key=api_key)

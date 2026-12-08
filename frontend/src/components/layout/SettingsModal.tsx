@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PERSONALITIES, type SettingsTab, useAppContext } from '../../hooks/useAppContext';
+import { subscribeToPush } from '../../lib/push';
 import { api } from '../../lib/api';
 import {
   type SyncStatus,
@@ -253,12 +254,11 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
         await updateSettings({ web_push_enabled: false });
         toast.info('Web Push unregistered.');
       } else {
-        const { public_key } = await api.getVapidPublicKey();
-        await api.registerPush({
-          token: public_key,
-          platform: 'web',
-          subscription: { endpoint: window.location.origin, vapidKey: public_key },
-        });
+        const ok = await subscribeToPush();
+        if (!ok) {
+          toast.error('Push could not be enabled. Check browser permission and that the server has VAPID keys.');
+          return;
+        }
         await updateSettings({ web_push_enabled: true });
         toast.success('Web Push subscription registered.');
       }

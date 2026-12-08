@@ -24,7 +24,7 @@ function formatTimer(seconds: number): string {
 }
 
 export function RemindersPage() {
-  const { refreshBadges } = useAppContext();
+  const { refreshBadges, syncVersion } = useAppContext();
 
   const [tab, setTab] = useState<ReminderTab>('active');
   const [reminders, setReminders] = useState<ReminderItem[]>([]);
@@ -58,6 +58,10 @@ export function RemindersPage() {
       setLoading(false);
     }
   }, [refreshBadges]);
+
+  useEffect(() => {
+    if (syncVersion.reminders > 0) void loadAll();
+  }, [syncVersion.reminders, loadAll]);
 
   const loadServerFilters = useCallback(async () => {
     const [p, d] = await Promise.all([listReminderIds('pending'), listReminderIds('due')]);

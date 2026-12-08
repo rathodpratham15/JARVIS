@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  FileText,
   Mail,
   MessageCircle,
   Pencil,
@@ -11,6 +12,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { DossierCard } from '../components/ops/DossierCard';
+import { useDossier } from '../hooks/useDossier';
 import { api } from '../lib/api';
 import { searchContactsServer } from '../lib/apiChatExtras';
 import { getInitials } from '../lib/utils';
@@ -23,6 +26,31 @@ const EMPTY_FORM = {
   email: '',
   notes: '',
 };
+
+function ContactDossier({ contact }: { contact: AddressContact }) {
+  const { dossier, loading, error, compile } = useDossier();
+  const [started, setStarted] = useState(false);
+  const run = () => {
+    setStarted(true);
+    void compile({ subject: contact.name, kind: 'person' });
+  };
+  return (
+    <div className="space-y-2">
+      {!started ? (
+        <button
+          type="button"
+          onClick={run}
+          className="px-3 py-1.5 text-xs font-medium rounded-full border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/5 inline-flex items-center gap-1.5"
+        >
+          <FileText className="w-3.5 h-3.5" />
+          <span>Dossier</span>
+        </button>
+      ) : (
+        <DossierCard subject={contact.name} dossier={dossier} loading={loading} error={error} onRetry={run} />
+      )}
+    </div>
+  );
+}
 
 export function ContactsPage() {
   const [contacts, setContacts] = useState<AddressContact[]>([]);
@@ -336,6 +364,8 @@ export function ContactsPage() {
                     {c.notes}
                   </p>
                 )}
+
+                <ContactDossier contact={c} />
               </div>
             ))}
           </div>

@@ -929,10 +929,12 @@ export const api = {
     };
   },
 
-  async synthesizeTts(text: string): Promise<Blob | null> {
+  async synthesizeTts(text: string, voice?: string): Promise<Blob | null> {
+    // "Browser Default" means: use the browser's own speech synthesis, not the server.
+    if (voice && /^browser/i.test(voice)) return null;
     const res = await apiFetch('/api/tts', {
       method: 'POST',
-      body: JSON.stringify({ text: text.slice(0, 300) }),
+      body: JSON.stringify({ text: text.slice(0, 300), voice: voice || undefined }),
     });
     if (!res.ok) return null;
     return res.blob();

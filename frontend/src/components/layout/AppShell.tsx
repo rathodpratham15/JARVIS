@@ -4,11 +4,13 @@ import { toast } from 'sonner';
 import { useAppContext } from '../../hooks/useAppContext';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
+import { StatusBar } from './StatusBar';
 import { SearchChatsModal } from './SearchChatsModal';
 import { QuickResearchModal } from './QuickResearchModal';
 import { QuickTaskModal } from './QuickTaskModal';
 import { OnboardingModal } from './OnboardingModal';
 import { SettingsModal } from './SettingsModal';
+import { GlobalConfirmations } from '../ops/GlobalConfirmations';
 
 export function AppShell() {
   const navigate = useNavigate();
@@ -100,6 +102,7 @@ export function AppShell() {
         <main className="flex-1 min-h-0 overflow-hidden">
           <Outlet />
         </main>
+        <StatusBar />
       </div>
 
       <SearchChatsModal />
@@ -107,6 +110,7 @@ export function AppShell() {
       <QuickTaskModal />
       <OnboardingModal />
       <SettingsModal />
+      <GlobalConfirmations />
     </div>
   );
 }

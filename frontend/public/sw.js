@@ -45,3 +45,30 @@ self.addEventListener('fetch', (e) => {
   // Everything else — network
   e.respondWith(fetch(e.request).catch(() => new Response('Offline', { status: 503 })));
 });
+
+// ---- Web Push ----
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'JARVIS', {
+      body: data.body || '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      data: data.data || {},
+      vibrate: [200, 100, 200],
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (c.url.startsWith(self.location.origin) && 'focus' in c) return c.focus();
+      }
+      return self.clients.openWindow ? self.clients.openWindow('/') : undefined;
+    })
+  );
+});

@@ -18,6 +18,8 @@ import {
   Trash2,
   Volume2,
   X,
+  Download,
+  NotebookPen,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppContext } from '../hooks/useAppContext';
@@ -412,7 +414,7 @@ export function ChatPage() {
   const speakText = async (text: string) => {
     const truncated = text.replace(/[#*`_]/g, '').slice(0, 300);
     try {
-      const audioBlob = await api.synthesizeTts(truncated);
+      const audioBlob = await api.synthesizeTts(truncated, settings.tts_voice);
       if (audioBlob) {
         const url = URL.createObjectURL(audioBlob);
         const audio = new Audio(url);
@@ -443,6 +445,38 @@ export function ChatPage() {
     } catch {
       toast.error('Unable to save memory.');
     }
+  };
+
+  const handleSaveToNote = async (msg: ChatMessage) => {
+    try {
+      const first = msg.content.replace(/[#*`_]/g, '').split('\n').find((l) => l.trim()) || 'Chat note';
+      await api.createNote({
+        title: first.trim().slice(0, 60),
+        content: msg.content,
+        tags: ['chat'],
+      });
+      toast.success('Saved to Notes');
+    } catch {
+      toast.error('Unable to save note.');
+    }
+  };
+
+  const handleExportChat = () => {
+    if (messages.length === 0) {
+      toast.info('Nothing to export yet.');
+      return;
+    }
+    const title = activeThread?.title || 'JARVIS conversation';
+    const body = messages
+      .map((m) => `**${m.role === 'user' ? 'You' : 'JARVIS'}**\n\n${m.content}`)
+      .join('\n\n---\n\n');
+    const blob = new Blob([`# ${title}\n\n${body}\n`], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${title.replace(/[^\w-]+/g, '_').slice(0, 50) || 'chat'}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleCopy = (msg: ChatMessage) => {
@@ -538,6 +572,17 @@ export function ChatPage() {
                   >
                     <Brain className="w-4 h-4 text-[#676767] dark:text-[#9b9b9b]" />
                     <span>{contextDrawerOpen ? 'Hide context' : 'Show context'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChatMenuOpen(false);
+                      handleExportChat();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-left hover:bg-black/5 dark:hover:bg-white/10"
+                  >
+                    <Download className="w-4 h-4 text-[#676767] dark:text-[#9b9b9b]" />
+                    <span>Export chat</span>
                   </button>
                   <button
                     type="button"
@@ -823,6 +868,15 @@ export function ChatPage() {
                             className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#0d0d0d] dark:hover:text-[#ececec]"
                           >
                             <BookmarkPlus className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSaveToNote(msg)}
+                            aria-label="Save to notes"
+                            title="Save to notes"
+                            className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#0d0d0d] dark:hover:text-[#ececec]"
+                          >
+                            <NotebookPen className="w-4 h-4" />
                           </button>
                           <button
                             type="button"

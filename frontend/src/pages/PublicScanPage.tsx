@@ -15,6 +15,7 @@ export function PublicScanPage() {
 
   const [phase, setPhase] = useState<ScanPhase>('verifying');
   const [errorReason, setErrorReason] = useState<string>('');
+  const [scanError, setScanError] = useState<string | null>(null);
   const [eventName, setEventName] = useState(eventQuery || 'Event Scanner');
   const [result, setResult] = useState<FaceIdentifyResponse | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
@@ -69,22 +70,37 @@ export function PublicScanPage() {
     if (!token) return;
     setPhase('scanning');
     try {
-      let blob: Blob = new Blob(['frame'], { type: 'image/jpeg' });
-      if (videoRef.current && cameraReady && videoRef.current.videoWidth > 0) {
-        const canvas = document.createElement('canvas');
-        canvas.width = videoRef.current.videoWidth;
-        canvas.height = videoRef.current.videoHeight;
-        canvas.getContext('2d')?.drawImage(videoRef.current, 0, 0);
-        const captured = await new Promise<Blob | null>((resolve) =>
-          canvas.toBlob(resolve, 'image/jpeg', 0.9)
-        );
-        if (captured) blob = captured;
+      const video = videoRef.current;
+      if (!video || !cameraReady || video.videoWidth === 0) {
+        setScanError('Camera is not ready. Allow camera access and try again.');
+        setResult(null);
+        setPhase('result');
+        return;
       }
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d')?.drawImage(video, 0, 0);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.9)
+      );
+      if (!blob) {
+        setScanError('Failed to capture image. Please try again.');
+        setResult(null);
+        setPhase('result');
+        return;
+      }
+      setScanError(null);
       const res = await api.identifyFace(blob, { bearerToken: token });
       setResult(res);
       setPhase('result');
-    } catch {
-      setResult({ matched: false });
+    } catch (err) {
+      setScanError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Network error. Check your connection and try again.'
+      );
+      setResult(null);
       setPhase('result');
     }
   };
@@ -175,6 +191,12 @@ export function PublicScanPage() {
                   </p>
                 </div>
               </>
+            ) : scanError ? (
+              <div className="py-6 space-y-2">
+                <ShieldAlert className="w-8 h-8 text-red-500 mx-auto" />
+                <h1 className="text-lg font-semibold">Scan failed</h1>
+                <p className="text-sm text-white/60">{scanError}</p>
+              </div>
             ) : (
               <div className="py-6 space-y-2">
                 <h1 className="text-lg font-semibold">No match found</h1>
@@ -188,6 +210,7 @@ export function PublicScanPage() {
               type="button"
               onClick={() => {
                 setResult(null);
+                setScanError(null);
                 setPhase('ready');
               }}
               className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-full text-sm font-medium bg-white text-black hover:bg-white/90"

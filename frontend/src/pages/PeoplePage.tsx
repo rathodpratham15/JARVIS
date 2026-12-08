@@ -6,6 +6,7 @@ import { SafeImage } from '../components/common/SafeImage';
 import { api } from '../lib/api';
 import { faceImageUrl, resolveAssetUrl } from '../lib/apiOps';
 import { DossierCard } from '../components/ops/DossierCard';
+import { DossierLookup } from '../components/ops/DossierLookup';
 import { PeopleTools } from '../components/ops/PeopleTools';
 import { formatDateTime, formatRelativeTime } from '../lib/utils';
 import type { DiscoveriesResponse, DiscoveryPerson, ResearchDossier } from '../types';
@@ -118,6 +119,8 @@ export function PeoplePage() {
             People discovered and saved via Vision scans, grouped by event.
           </p>
         </div>
+
+        <DossierLookup />
 
         <PeopleTools onImported={loadDiscoveries} />
 

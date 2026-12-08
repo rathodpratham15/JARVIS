@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { VoiceOrb, type OrbState } from '../components/voice/VoiceOrb';
+import { useWakeWord } from '../hooks/useWakeWord';
 import { useAppContext } from '../hooks/useAppContext';
 import { api } from '../lib/api';
 import { speakServer, transcribeAudio, voiceChat } from '../lib/apiChatExtras';
@@ -133,7 +134,7 @@ export function VoicePage() {
 
       if (authConfig?.tts_backend_enabled) {
         try {
-          const blob = await api.synthesizeTts(truncated);
+          const blob = await api.synthesizeTts(truncated, settings.tts_voice);
           if (blob) {
             const url = URL.createObjectURL(blob);
             const audio = new Audio(url);
@@ -162,7 +163,7 @@ export function VoicePage() {
         setTimeout(() => setOrbState('idle'), 2000);
       }
     },
-    [authConfig?.tts_backend_enabled, settings.language]
+    [authConfig?.tts_backend_enabled, settings.language, settings.tts_voice]
   );
 
   const sendVoiceCommand = useCallback(
@@ -179,7 +180,7 @@ export function VoicePage() {
       let fullReply = '';
 
       const runNonStreaming = async () => {
-        const r = await voiceChat(clean, wearableMode || true);
+        const r = await voiceChat(clean, wearableMode);
         fullReply = r.response || '';
         setLiveAssistantText(fullReply);
       };
@@ -192,7 +193,7 @@ export function VoicePage() {
             await api.streamChat(
               {
                 message: clean,
-                wearable_mode: wearableMode || true,
+                wearable_mode: wearableMode,
                 personality: settings.personality,
                 signal: controller.signal,
               },
@@ -343,9 +344,18 @@ export function VoicePage() {
     }
   };
 
-  // Wake word continuous listener ("Hey Jarvis")
+  // Preferred: on-device Porcupine wake word (needs VITE_PICOVOICE_ACCESS_KEY).
+  const { porcupineActive } = useWakeWord({
+    enabled: settings.wake_word_enabled,
+    onDetected: () => {
+      toast.info('Wake word detected');
+      startListening();
+    },
+  });
+
+  // Fallback: Web Speech API continuous listener ("Hey Jarvis")
   useEffect(() => {
-    if (!settings.wake_word_enabled) return;
+    if (!settings.wake_word_enabled || porcupineActive) return;
     const SpeechRecognition =
       (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
         .SpeechRecognition ||
@@ -399,7 +409,7 @@ export function VoicePage() {
         // Ignore
       }
     };
-  }, [settings.wake_word_enabled, sendVoiceCommand, startListening]);
+  }, [settings.wake_word_enabled, porcupineActive, sendVoiceCommand, startListening]);
 
   useEffect(() => {
     return () => {

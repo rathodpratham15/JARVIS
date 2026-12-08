@@ -14,6 +14,8 @@ import type {
   ResearchDossier,
   ThemeMode,
 } from '../types';
+import { getSyncStatus } from '../lib/apiWorkspace';
+import { subscribeToPush } from '../lib/push';
 import { useTheme } from './useTheme';
 
 function groupHistoryIntoThreads(interactions: HistoryInteraction[]): ChatThread[] {
@@ -134,6 +136,8 @@ interface AppContextValue {
   markNotificationRead: (id: string) => void;
 
   badges: BadgeCounts;
+  /** Bumps when another device changes notes/reminders/memory (from /api/sync/status). */
+  syncVersion: { notes: number; reminders: number; memory: number };
   refreshBadges: () => Promise<void>;
 
   settingsModalOpen: boolean;
@@ -195,10 +199,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [badges, setBadges] = useState<BadgeCounts>({
-    runningTasks: 1,
-    activeSchedules: 2,
-    dueReminders: 2,
+    runningTasks: 0,
+    activeSchedules: 0,
+    dueReminders: 0,
   });
+  const [syncVersion, setSyncVersion] = useState({ notes: 0, reminders: 0, memory: 0 });
+  const alertedReminderIdsRef = useRef<Set<string> | null>(null);
+  const timerStateRef = useRef<Map<string, string> | null>(null);
+  const syncStampsRef = useRef<Record<string, string>>({});
 
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('general');
@@ -318,17 +326,54 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const refreshBadges = useCallback(async () => {
     try {
-      const [tasks, schedRes, reminders] = await Promise.all([
+      const [tasks, schedRes, reminders, timers] = await Promise.all([
         api.listTasks(),
         api.listSchedules(),
         api.listReminders(),
+        api.listTimers().catch(() => []),
       ]);
       const runningTasks = tasks.filter(
         (t) => t.status === 'running' || t.status === 'pending'
       ).length;
       const activeSchedules = schedRes.jobs.filter((j) => j.enabled).length;
-      const dueReminders = reminders.filter((r) => !r.dismissed).length;
-      setBadges({ runningTasks, activeSchedules, dueReminders });
+      const nowMs = Date.now();
+      const dueList = reminders.filter((r) => {
+        const t = Date.parse(r.target_time);
+        return !r.dismissed && !Number.isNaN(t) && t <= nowMs;
+      });
+      setBadges({ runningTasks, activeSchedules, dueReminders: dueList.length });
+
+      // Alert once per reminder that has come due (first load only seeds, so a stale
+      // backlog does not spam the user on every page refresh).
+      const seen = alertedReminderIdsRef.current;
+      if (seen === null) {
+        alertedReminderIdsRef.current = new Set(dueList.map((r) => r.id));
+      } else {
+        for (const r of dueList) {
+          if (seen.has(r.id)) continue;
+          seen.add(r.id);
+          const title = `Reminder: ${r.title}`;
+          addNotification({ type: 'info', title, body: 'This reminder is due now.', route: '/reminders' });
+          toast.warning(title);
+          fireBrowserNotification(title, 'This reminder is due now.');
+        }
+      }
+
+      // Alert when a running timer finishes.
+      const prevTimers = timerStateRef.current;
+      const nextTimers = new Map<string, string>();
+      for (const t of timers) nextTimers.set(t.id, t.status);
+      if (prevTimers) {
+        for (const t of timers) {
+          if (t.status === 'done' && prevTimers.get(t.id) === 'running') {
+            const title = `Timer finished: ${t.label}`;
+            addNotification({ type: 'info', title, body: 'Your timer has ended.', route: '/reminders' });
+            toast.warning(title);
+            fireBrowserNotification(title, 'Your timer has ended.');
+          }
+        }
+      }
+      timerStateRef.current = nextTimers;
 
       // Detect schedule running -> done/failed transitions
       const prevSchedMap = prevScheduleStatusesRef.current;
@@ -405,7 +450,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     refreshBadges();
 
     const interval = setInterval(refreshBadges, 30_000);
-    return () => clearInterval(interval);
+
+    // Re-register web push silently for returning users who already granted permission.
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      subscribeToPush().catch(() => {});
+    }
+
+    // Cross-device sync: poll timestamps and tell pages to reload what changed.
+    const syncTick = async () => {
+      try {
+        const st = await getSyncStatus();
+        const prev = syncStampsRef.current;
+        const bump: Partial<Record<'notes' | 'reminders' | 'memory', number>> = {};
+        for (const key of ['notes', 'reminders', 'memory'] as const) {
+          const stamp = st[key];
+          if (stamp && prev[key] && prev[key] !== stamp) bump[key] = 1;
+          if (stamp) prev[key] = stamp;
+        }
+        if (Object.keys(bump).length > 0) {
+          setSyncVersion((v) => ({
+            notes: v.notes + (bump.notes ?? 0),
+            reminders: v.reminders + (bump.reminders ?? 0),
+            memory: v.memory + (bump.memory ?? 0),
+          }));
+          if (bump.reminders) void refreshBadges();
+        }
+      } catch {
+        // sync is best-effort
+      }
+    };
+    void syncTick();
+    const syncInterval = setInterval(syncTick, 60_000);
+    return () => {
+      clearInterval(interval);
+      clearInterval(syncInterval);
+    };
   }, [userId, refreshBadges, refreshGoogleStatus, refreshHistory, refreshMemoryCount]);
 
   // Resume onboarding once per session for accounts that have not finished it.
@@ -614,6 +693,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         markAllNotificationsRead,
         markNotificationRead,
         badges,
+        syncVersion,
         refreshBadges,
         settingsModalOpen,
         settingsTab,

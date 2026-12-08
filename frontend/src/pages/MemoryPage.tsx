@@ -21,7 +21,7 @@ const CATEGORIES: ('All' | MemoryCategory)[] = [
 const IMPORTANCES: MemoryImportance[] = ['High', 'Medium', 'Low'];
 
 export function MemoryPage() {
-  const { refreshMemoryCount } = useAppContext();
+  const { refreshMemoryCount, syncVersion } = useAppContext();
 
   const [memories, setMemories] = useState<MemoryItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,6 +59,10 @@ export function MemoryPage() {
   useEffect(() => {
     loadMemories();
   }, [loadMemories]);
+
+  useEffect(() => {
+    if (syncVersion.memory > 0) void loadMemories();
+  }, [syncVersion.memory, loadMemories]);
 
   const handleSemanticSearch = async (e: React.FormEvent) => {
     e.preventDefault();
