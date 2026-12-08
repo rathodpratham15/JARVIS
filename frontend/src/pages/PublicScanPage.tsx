@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Camera, Loader2, RefreshCw, ShieldAlert } from 'lucide-react';
 import { SafeImage } from '../components/common/SafeImage';
 import { api } from '../lib/api';
+import { BLANK_FRAME_MESSAGE, isBlankImage } from '../lib/frameCheck';
 import { validateScannerJwt } from '../lib/utils';
 import type { FaceIdentifyResponse } from '../types';
 
@@ -86,6 +87,12 @@ export function PublicScanPage() {
       );
       if (!blob) {
         setScanError('Failed to capture image. Please try again.');
+        setResult(null);
+        setPhase('result');
+        return;
+      }
+      if (await isBlankImage(blob)) {
+        setScanError(BLANK_FRAME_MESSAGE);
         setResult(null);
         setPhase('result');
         return;

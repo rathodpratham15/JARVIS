@@ -2003,6 +2003,9 @@ class MyPlugin(BasePlugin):
         image = request.files.get("image")
         if image is None or not image.filename:
             return {"success": False, "error": "image file is required"}, 400
+        from jarvis.core.image_checks import BLANK_MESSAGE, upload_is_blank
+        if upload_is_blank(image):
+            return {"success": False, "matched": False, "blank_image": True, "error": BLANK_MESSAGE}, 422
         with _saved_upload(image) as path:
             result = _face_engine().recognize_face(path)
 
@@ -2304,6 +2307,9 @@ class MyPlugin(BasePlugin):
         image = request.files.get("image")
         if image is None or not image.filename:
             return {"error": "image file is required"}, 400
+        from jarvis.core.image_checks import BLANK_MESSAGE, upload_is_blank
+        if upload_is_blank(image):
+            return {"error": BLANK_MESSAGE, "blank_image": True}, 422
         # Persist a copy of the upload so /api/vision/history can show it.
         capture_name = f"{int(datetime.now(timezone.utc).timestamp())}_{secure_filename(image.filename)}"
         capture_path = _user_captures_dir() / capture_name
@@ -2381,6 +2387,9 @@ class MyPlugin(BasePlugin):
         if image is None:
             return {"error": "image file required"}, 400
         image_bytes = image.read()
+        from jarvis.core.image_checks import BLANK_MESSAGE, is_blank_image
+        if is_blank_image(image_bytes):
+            return {"error": BLANK_MESSAGE, "blank_image": True, "candidates": []}, 422
         from jarvis.services.reverse_image_search import reverse_search_image
         result = reverse_search_image(image_bytes)
         return result, 200

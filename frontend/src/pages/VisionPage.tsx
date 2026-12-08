@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { SafeImage } from '../components/common/SafeImage';
 import { api } from '../lib/api';
+import { BLANK_FRAME_MESSAGE, isBlankImage } from '../lib/frameCheck';
 import { saveFaceDossier } from '../lib/apiOps';
 import { VisionInsights } from '../components/ops/VisionInsights';
 import { formatDateTime, formatRelativeTime } from '../lib/utils';
@@ -172,6 +173,11 @@ export function VisionPage() {
   };
 
   const runAnalysis = async (blob: Blob, previewUrl: string) => {
+    if (await isBlankImage(blob)) {
+      URL.revokeObjectURL(previewUrl);
+      toast.error(BLANK_FRAME_MESSAGE);
+      return;
+    }
     setScanning(true);
     setLoadingStep(0);
     setIdentifyResult(null);
