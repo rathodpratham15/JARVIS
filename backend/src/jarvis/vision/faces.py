@@ -408,7 +408,14 @@ def _build_ort_providers() -> list:
         ))
         logger.info("ORT provider: CUDA (device %s)", os.getenv("CUDA_DEVICE_ID", "0"))
 
-    if "CoreMLExecutionProvider" in available and sys.platform == "darwin":
+    # CoreML drives Metal, whose compiler service aborts the whole process inside a forked
+    # gunicorn worker (SIGABRT, "Unable to reach MTLCompilerService"). The small buffalo_sc
+    # model is fast on CPU, so CoreML is opt-in: set JARVIS_ORT_COREML=1 to enable it.
+    if (
+        "CoreMLExecutionProvider" in available
+        and sys.platform == "darwin"
+        and os.getenv("JARVIS_ORT_COREML", "").lower() in ("1", "true", "yes")
+    ):
         providers.append("CoreMLExecutionProvider")
         logger.info("ORT provider: CoreML (Apple Neural Engine)")
 

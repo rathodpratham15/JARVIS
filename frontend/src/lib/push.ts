@@ -37,8 +37,20 @@ export async function subscribeToPush(): Promise<boolean> {
   }
   if (Notification.permission !== 'granted') return false;
 
-  const { public_key } = await api.getVapidPublicKey();
-  if (!public_key) return false;
+  // The server may have no VAPID keys configured (503). Remember that for this tab session
+  // so we do not hit the endpoint on every page load.
+  if (sessionStorage.getItem('jarvis_push_unavailable') === '1') return false;
+  let public_key = '';
+  try {
+    ({ public_key } = await api.getVapidPublicKey());
+  } catch {
+    sessionStorage.setItem('jarvis_push_unavailable', '1');
+    return false;
+  }
+  if (!public_key) {
+    sessionStorage.setItem('jarvis_push_unavailable', '1');
+    return false;
+  }
 
   await registerServiceWorker();
   const reg = await navigator.serviceWorker.ready;
