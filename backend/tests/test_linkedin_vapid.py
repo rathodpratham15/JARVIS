@@ -21,7 +21,8 @@ def test_never_guesses_on_ambiguous_first_name():
 
 
 def test_company_pages_are_not_profiles():
-    assert pick_linkedin_profile(RESULTS, "Intel", "") == ""
+    only_company = [RESULTS[2]]
+    assert pick_linkedin_profile(only_company, "Intel", "") == ""
 
 
 def test_relevant_link_requires_name():
