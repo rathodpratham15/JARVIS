@@ -46,3 +46,4 @@ torch>=2.0.0
 sentence-transformers>=2.7.0
 # Encryption of stored integration credentials
 cryptography>=42.0.0
+pywebpush>=2.0.0

@@ -2013,6 +2013,9 @@ class MyPlugin(BasePlugin):
         if result.matched and result.person and result.confidence >= 0.6:
             face_id = result.person.name
             cached = result.person.additional_data.get("dossier")
+            # Dossiers cached before LinkedIn verification existed may carry a namesake's link.
+            if cached and not cached.get("linkedin_checked"):
+                cached = None
             if not cached:
                 entry = vision_osint_store.get(face_id)
                 if not entry or entry["status"] == "error":
@@ -2020,10 +2023,18 @@ class MyPlugin(BasePlugin):
                     def _bg_research(name: str, fid: str) -> None:
                         try:
                             from jarvis.services.people_research import research_person
-                            profile = research_person(name, llm=llm)
+                            _ad = result.person.additional_data if result.person else {}
+                            profile = research_person(
+                                name,
+                                company=str(_ad.get("organization") or ""),
+                                role=str(getattr(result.person, "role", "") or ""),
+                                llm=llm,
+                            )
                             dossier = {
                                 "subject": name,
                                 "kind": "person",
+                                "linkedin_checked": True,
+                                **({"linkedin_url": profile.linkedin_url} if profile.linkedin_url else {}),
                                 "summary": profile.summary,
                                 "sections": {
                                     "Career": profile.current_role or profile.company or "",
@@ -3843,7 +3854,7 @@ class MyPlugin(BasePlugin):
 
     @app.get("/api/push/vapid-public-key")
     def push_vapid_key() -> tuple[dict, int]:
-        key = os.getenv("VAPID_PUBLIC_KEY", "")
+        key = push_service.vapid_public_key
         if not key:
             return {"error": "VAPID not configured"}, 503
         return {"publicKey": key}, 200

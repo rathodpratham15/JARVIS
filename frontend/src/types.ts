@@ -125,6 +125,8 @@ export interface ResearchDossier {
   company?: string;
   summary: string;
   linkedin_url?: string;
+  /** true when linkedin_url was verified against name/company (older cached dossiers lack this) */
+  linkedin_checked?: boolean;
   sections: Record<string, string | string[]>;
   sources: DossierSource[];
   created_at?: string;

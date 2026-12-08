@@ -230,7 +230,8 @@ export function VisionPage() {
           ].slice(0, 12),
         );
         const existingDossier = idRes.person.additional_data?.dossier || null;
-        if (existingDossier) {
+        // Cached dossiers from before LinkedIn verification may hold a namesake's link: rebuild those.
+        if (existingDossier && existingDossier.linkedin_checked) {
           setDossier(existingDossier);
         } else {
           await compileDossierFor(
@@ -611,6 +612,14 @@ export function VisionPage() {
                       Click “Capture & analyze” to identify a face, run OSINT cross-referencing, and
                       inspect the scene.
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => setTab('lookup')}
+                      className="mt-3 inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-full border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/5"
+                    >
+                      <Search className="w-3.5 h-3.5" />
+                      <span>No scan? Compile a dossier by name</span>
+                    </button>
                   </div>
                 ) : identifyResult.matched && identifyResult.person ? (
                   <div className="space-y-5">

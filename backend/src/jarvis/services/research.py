@@ -50,6 +50,8 @@ class ResearchProfile:
             "summary": self.summary,
             "sections": self.sections,
             "sources": self.sources,
+            # linkedin_checked marks dossiers built by the verified matcher (older cached ones lack it).
+            "linkedin_checked": True,
             **({"linkedin_url": self.linkedin_url} if self.linkedin_url else {}),
         }
 
