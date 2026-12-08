@@ -43,25 +43,6 @@ const DOSSIER_STEPS = [
   'Synthesising dossier',
 ];
 
-const INITIAL_SNAPSHOTS: VisionSnapshot[] = [
-  {
-    id: 'snap_1',
-    image_url: SAMPLE_PORTRAITS.elena,
-    label: 'Elena Vance',
-    matched: true,
-    timestamp: new Date(Date.now() - 2 * 3_600_000).toISOString(),
-    scene_type: 'Conference Room',
-  },
-  {
-    id: 'snap_2',
-    image_url: SAMPLE_PORTRAITS.marcus,
-    label: 'Marcus Chen',
-    matched: true,
-    timestamp: new Date(Date.now() - 5 * 3_600_000).toISOString(),
-    scene_type: 'Office Lounge',
-  },
-];
-
 export function VisionPage() {
   const navigate = useNavigate();
   const [tab, setTab] = useState<VisionTab>('scan');
@@ -93,7 +74,7 @@ export function VisionPage() {
   const [saveNotes, setSaveNotes] = useState('');
   const [savingContact, setSavingContact] = useState(false);
 
-  const [snapshots, setSnapshots] = useState<VisionSnapshot[]>(INITIAL_SNAPSHOTS);
+  const [snapshots, setSnapshots] = useState<VisionSnapshot[]>([]);
 
   const [enrolled, setEnrolled] = useState<FacePerson[]>([]);
   const [enrolledLoading, setEnrolledLoading] = useState(true);
@@ -858,6 +839,7 @@ export function VisionPage() {
               </div>
             </div>
 
+            {snapshots.length > 0 && (
             <div className="space-y-3">
               <h2 className="text-base font-semibold">Snapshot history</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
@@ -881,6 +863,7 @@ export function VisionPage() {
                 ))}
               </div>
             </div>
+            )}
           </div>
         )}
 
