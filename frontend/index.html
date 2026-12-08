@@ -1,30 +1,49 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-
-    <!-- PWA -->
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#EBEBEA" />
+    <meta name="theme-color" content="#212121" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="JARVIS" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-
-    <!-- App meta -->
-    <meta name="description" content="J.A.R.V.I.S — AI operating companion with agent loop, web search, desktop control, and more." />
-    <meta name="application-name" content="JARVIS" />
-
     <link rel="icon" type="image/png" href="/icons/icon-192.png" />
-    <title>J.A.R.V.I.S — Personal AI Assistant</title>
-
+    <title>JARVIS — Personal AI Operating System</title>
+    <meta
+      name="description"
+      content="Personal AI operating system with conversational chat, voice mode, computer vision, OSINT research, autonomous background agents, computer use, schedules, memory, and smart integrations."
+    />
+    <meta property="og:title" content="JARVIS — Personal AI Operating System" />
+    <meta
+      property="og:description"
+      content="Personal AI operating system with conversational chat, voice mode, computer vision, OSINT research, autonomous background agents, computer use, schedules, memory, and smart integrations."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('theme') || 'dark';
+          var isDark =
+            stored === 'dark' ||
+            (stored === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', isDark);
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
   </head>
-  <body>
+  <body class="bg-white text-[#0d0d0d] dark:bg-[#212121] dark:text-[#ececec] antialiased selection:bg-[#3b82f6]/25">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

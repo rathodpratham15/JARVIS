@@ -36,9 +36,16 @@ _DOMAIN_HINTS = {
 class HomeAssistantService:
     """Wraps the Home Assistant REST API."""
 
-    def __init__(self) -> None:
-        self._url = os.getenv("HOMEASSISTANT_URL", os.getenv("HA_URL", "")).rstrip("/")
-        self._token = os.getenv("HOMEASSISTANT_TOKEN", os.getenv("HA_TOKEN", ""))
+    def __init__(self, url: Optional[str] = None, token: Optional[str] = None) -> None:
+        """With no arguments, credentials come from the server environment
+        (single-user installs). Pass ``url``/``token`` — even empty strings —
+        to use a specific user's own Home Assistant instead; the environment
+        is then never consulted."""
+        if url is None and token is None:
+            url = os.getenv("HOMEASSISTANT_URL", os.getenv("HA_URL", ""))
+            token = os.getenv("HOMEASSISTANT_TOKEN", os.getenv("HA_TOKEN", ""))
+        self._url = (url or "").strip().rstrip("/")
+        self._token = (token or "").strip()
 
     @property
     def available(self) -> bool:
@@ -153,7 +160,12 @@ class HomeAssistantService:
 
     def status(self) -> dict:
         if not self.available:
-            return {"available": False, "entities_count": 0}
+            return {"available": False, "connected": False, "entities_count": 0,
+                    "entity_count": 0, "url": ""}
         states = self.get_states()
         domains = sorted({s["entity_id"].split(".")[0] for s in states})
-        return {"available": True, "entities_count": len(states), "domains": domains}
+        # Only expose the host, never credentials or paths embedded in the URL.
+        from urllib.parse import urlparse
+        host = urlparse(self._url).hostname or ""
+        return {"available": True, "connected": True, "entities_count": len(states),
+                "entity_count": len(states), "domains": domains, "url": host}

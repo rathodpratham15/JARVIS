@@ -411,7 +411,7 @@ class Scheduler:
         with self._lock:
             if not job.enabled:
                 return ""
-        task_id = self._tm.submit(job.goal, max_steps=self._max_steps)
+        task_id = self._tm.submit(job.goal, max_steps=self._max_steps, user_id=job.user_id)
         now = datetime.now(timezone.utc).isoformat()
         with self._lock:
             job.last_run = now

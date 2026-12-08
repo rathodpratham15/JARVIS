@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import threading
 import uuid
@@ -25,7 +26,46 @@ _MIGRATIONS = [
     ("user_id", "TEXT"),
     ("category", "TEXT"),
     ("importance", "TEXT"),
+    ("priority", "TEXT"),
+    ("tags", "TEXT"),
+    ("completed", "INTEGER"),
+    # 'note' | 'memory'. Legacy rows keep NULL and are visible to both views.
+    ("kind", "TEXT"),
 ]
+
+_PRIORITIES = {"routine": "Routine", "high": "High", "critical": "Critical"}
+
+
+def _norm_priority(value: Optional[str]) -> str:
+    return _PRIORITIES.get(str(value or "").strip().lower(), "Routine")
+
+
+def _norm_tags(value) -> list[str]:
+    if isinstance(value, str):
+        value = [t for t in (x.strip() for x in value.split(",")) if t]
+    if not isinstance(value, (list, tuple)):
+        return []
+    return [str(t).strip() for t in value if str(t).strip()]
+
+
+def _row_to_dict(row) -> dict:
+    d = dict(row)
+    try:
+        tags = json.loads(d.get("tags") or "[]")
+    except (TypeError, ValueError):
+        tags = []
+    d["tags"] = tags if isinstance(tags, list) else []
+    d["priority"] = _norm_priority(d.get("priority"))
+    d["completed"] = bool(d.get("completed"))
+    return d
+
+
+def _kind_clause(kind: Optional[str]) -> str:
+    if kind == "note":
+        return " AND (kind IS NULL OR kind = 'note')"
+    if kind == "memory":
+        return " AND (kind IS NULL OR kind = 'memory')"
+    return ""
 
 
 class NotesStore:
@@ -52,34 +92,45 @@ class NotesStore:
             conn.close()
 
     def add(self, content: str, title: Optional[str] = None, user_id: Optional[str] = None,
-            category: Optional[str] = None, importance: Optional[str] = None) -> dict:
+            category: Optional[str] = None, importance: Optional[str] = None,
+            priority: Optional[str] = None, tags=None, completed: bool = False,
+            kind: str = "note") -> dict:
         note_id = str(uuid.uuid4())
         now = datetime.now(timezone.utc).isoformat()
+        tag_list = _norm_tags(tags)
         with self._lock, self._connect() as conn:
             conn.execute(
-                "INSERT INTO notes (id, content, title, created_at, updated_at, user_id, category, importance) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO notes (id, content, title, created_at, updated_at, user_id, category, importance, "
+                "priority, tags, completed, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (note_id, content, title, now, now, user_id,
-                 category or "Personal", importance or "Medium"),
+                 category or "Personal", importance or "Medium",
+                 _norm_priority(priority), json.dumps(tag_list), 1 if completed else 0, kind),
             )
             conn.commit()
         return {"id": note_id, "content": content, "title": title,
                 "created_at": now, "updated_at": now, "user_id": user_id,
-                "category": category or "Personal", "importance": importance or "Medium"}
+                "category": category or "Personal", "importance": importance or "Medium",
+                "priority": _norm_priority(priority), "tags": tag_list,
+                "completed": bool(completed), "kind": kind}
 
-    def list(self, user_id: Optional[str] = None) -> list[dict]:
+    def list(self, user_id: Optional[str] = None, kind: Optional[str] = None) -> list[dict]:
+        clause = _kind_clause(kind)
         with self._lock, self._connect() as conn:
             if user_id is not None:
                 rows = conn.execute(
-                    "SELECT * FROM notes WHERE user_id = ? ORDER BY created_at DESC",
+                    f"SELECT * FROM notes WHERE user_id = ?{clause} ORDER BY created_at DESC",
                     (user_id,),
                 ).fetchall()
             else:
-                rows = conn.execute("SELECT * FROM notes ORDER BY created_at DESC").fetchall()
-        return [dict(r) for r in rows]
+                rows = conn.execute(
+                    f"SELECT * FROM notes WHERE 1=1{clause} ORDER BY created_at DESC"
+                ).fetchall()
+        return [_row_to_dict(r) for r in rows]
 
     def update(self, note_id: str, title: Optional[str] = None,
-               content: Optional[str] = None, user_id: Optional[str] = None) -> Optional[dict]:
+               content: Optional[str] = None, user_id: Optional[str] = None,
+               priority: Optional[str] = None, tags=None,
+               completed: Optional[bool] = None) -> Optional[dict]:
         now = datetime.now(timezone.utc).isoformat()
         with self._lock, self._connect() as conn:
             if user_id is not None:
@@ -90,15 +141,23 @@ class NotesStore:
                 row = conn.execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
             if row is None:
                 return None
+            cur = _row_to_dict(row)
             new_title = title if title is not None else row["title"]
             new_content = content if content is not None else row["content"]
+            new_priority = _norm_priority(priority) if priority is not None else cur["priority"]
+            new_tags = _norm_tags(tags) if tags is not None else cur["tags"]
+            new_completed = bool(completed) if completed is not None else cur["completed"]
             conn.execute(
-                "UPDATE notes SET title = ?, content = ?, updated_at = ? WHERE id = ?",
-                (new_title, new_content, now, note_id),
+                "UPDATE notes SET title = ?, content = ?, updated_at = ?, priority = ?, tags = ?, completed = ? "
+                "WHERE id = ?",
+                (new_title, new_content, now, new_priority, json.dumps(new_tags),
+                 1 if new_completed else 0, note_id),
             )
             conn.commit()
         return {"id": note_id, "title": new_title, "content": new_content,
-                "created_at": row["created_at"], "updated_at": now}
+                "created_at": row["created_at"], "updated_at": now,
+                "category": cur.get("category"), "importance": cur.get("importance"),
+                "priority": new_priority, "tags": new_tags, "completed": new_completed}
 
     def delete(self, note_id: str, user_id: Optional[str] = None) -> bool:
         with self._lock, self._connect() as conn:

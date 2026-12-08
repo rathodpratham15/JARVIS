@@ -58,6 +58,7 @@ class Task:
     result: "Optional[AgentResult]" = None
     error: Optional[str] = None
     label: Optional[str] = None
+    user_id: Optional[str] = None
     live_steps: list = field(default_factory=list)
     _cancel_event: threading.Event = field(default_factory=threading.Event, repr=False)
 
@@ -65,7 +66,7 @@ class Task:
         d: dict = {
             "id": self.id,
             "goal": self.goal,
-            "label": self.label,
+            "label": self.label or (self.goal if len(self.goal) <= 48 else self.goal[:48] + "…"),
             "status": self.status.value,
             "created_at": self.created_at,
             "started_at": self.started_at,
@@ -81,10 +82,21 @@ class Task:
             ]
             d["stopped_early"] = self.result.stopped_early
         else:
-            d["final_answer"] = None
+            d["final_answer"] = ""
             d["steps"] = list(self.live_steps)  # snapshot of in-progress steps
             d["stopped_early"] = False
+        d["final_answer"] = d["final_answer"] or ""
+        d["progress"] = self._progress(len(d["steps"]))
+        d["updated_at"] = self.finished_at or self.started_at or self.created_at
         return d
+
+    def _progress(self, step_count: int) -> int:
+        """Rough 0-100 completion estimate for UI progress bars."""
+        if self.status in (TaskStatus.DONE, TaskStatus.FAILED, TaskStatus.CANCELLED):
+            return 100
+        if self.status == TaskStatus.RUNNING:
+            return int(min(90, 10 + step_count / max(1, self.max_steps) * 80))
+        return 5
 
     def cancel(self) -> None:
         self._cancel_event.set()
@@ -109,7 +121,7 @@ class TaskManager:
 
     # ── public API ─────────────────────────────────────────────────────────
 
-    def submit(self, goal: str, max_steps: int = 8) -> str:
+    def submit(self, goal: str, max_steps: int = 8, user_id: Optional[str] = None) -> str:
         """Enqueue a goal and return its task_id immediately."""
         task_id = str(uuid.uuid4())
         task = Task(
@@ -118,6 +130,7 @@ class TaskManager:
             status=TaskStatus.PENDING,
             created_at=datetime.now(timezone.utc).isoformat(),
             max_steps=max_steps,
+            user_id=user_id,
         )
         with self._lock:
             self._tasks[task_id] = task
@@ -132,13 +145,18 @@ class TaskManager:
         logger.info("Task %s submitted: %r", task_id, goal[:60])
         return task_id
 
-    def get(self, task_id: str) -> Optional[Task]:
+    def get(self, task_id: str, user_id: Optional[str] = None) -> Optional[Task]:
+        """Return the task; when ``user_id`` is given, only if owned by that user."""
         with self._lock:
-            return self._tasks.get(task_id)
+            task = self._tasks.get(task_id)
+        if task is not None and user_id is not None and task.user_id != user_id:
+            return None
+        return task
 
-    def list_all(self) -> list[dict]:
+    def list_all(self, user_id: Optional[str] = None) -> list[dict]:
         with self._lock:
-            return [t.to_dict() for t in sorted(self._tasks.values(), key=lambda t: t.created_at, reverse=True)]
+            return [t.to_dict() for t in sorted(self._tasks.values(), key=lambda t: t.created_at, reverse=True)
+                    if user_id is None or t.user_id == user_id]
 
     def cancel(self, task_id: str) -> bool:
         with self._lock:
@@ -152,9 +170,11 @@ class TaskManager:
                 task.finished_at = datetime.now(timezone.utc).isoformat()
         return True
 
-    def delete(self, task_id: str) -> bool:
+    def delete(self, task_id: str, user_id: Optional[str] = None) -> bool:
         with self._lock:
             if task_id not in self._tasks:
+                return False
+            if user_id is not None and self._tasks[task_id].user_id != user_id:
                 return False
             self._tasks[task_id].cancel()
             del self._tasks[task_id]

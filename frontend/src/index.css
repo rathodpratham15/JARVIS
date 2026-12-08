@@ -1,53 +1,62 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Plus+Jakarta+Sans:wght@500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-@layer base {
-  :root {
-    --bg-workspace: #FFFFFF;
-    --bg-sidebar: #F9F9F9;
-    --bg-surface: #F4F4F4;
-    --bg-composer: #F4F4F4;
-    --text-primary: #171717;
-    --text-secondary: #717171;
-    --border-subtle: #E5E5E5;
-    --accent: #6366f1;
-    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  }
-
-  .dark {
-    --bg-workspace: #212121;
-    --bg-sidebar: #171717;
-    --bg-surface: #2A2A2A;
-    --bg-composer: #303030;
-    --text-primary: #F5F5F5;
-    --text-secondary: #A1A1AA;
-    --border-subtle: rgba(255, 255, 255, 0.10);
-    --accent: #6366f1;
-  }
-
-  h1, h2, h3, h4, .font-display {
-    font-family: "Plus Jakarta Sans", "DM Sans", sans-serif;
-  }
-
-  code, pre, kbd, .font-mono {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  }
-
-  body {
-    background-color: var(--bg-workspace);
-    color: var(--text-primary);
-    margin: 0;
-    overflow: hidden;
-  }
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* Add dark class to html by default */
 :root {
-  color-scheme: dark light;
+  --bg-main: #ffffff;
+  --bg-sidebar: #f9f9f9;
+  --bg-surface: #f4f4f4;
+  --bg-surface-elevated: #ffffff;
+  --bg-hover: #ececec;
+  --border-subtle: rgba(0, 0, 0, 0.09);
+  --text-primary: #0d0d0d;
+  --text-muted: #676767;
+  --accent: #3b82f6;
 }
 
-/* Custom sleek scrollbars */
+.dark {
+  --bg-main: #212121;
+  --bg-sidebar: #171717;
+  --bg-surface: #2f2f2f;
+  --bg-surface-elevated: #2a2a2a;
+  --bg-hover: #2a2a2a;
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --text-primary: #ececec;
+  --text-muted: #9b9b9b;
+  --accent: #3b82f6;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    transition-property: color, background-color, border-color, opacity, transform;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  :focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+  }
+}
+
+/* Subtle ChatGPT-style scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -56,80 +65,94 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.25);
+  background: rgba(155, 155, 155, 0.28);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(156, 163, 175, 0.45);
+  background: rgba(155, 155, 155, 0.45);
 }
 
-/* Markdown document styling */
+/* Streaming caret animation */
+@keyframes caret-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+.animate-caret {
+  animation: caret-blink 0.9s infinite;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Markdown prose inside assistant replies */
 .jarvis-markdown {
-  line-height: 1.65;
-  font-size: 0.96875rem;
-  word-wrap: break-word;
+  font-size: 0.95rem;
+  line-height: 1.68;
+  word-break: break-word;
 }
-.jarvis-markdown p {
-  margin-top: 0.75em;
-  margin-bottom: 0.75em;
-}
-.jarvis-markdown p:first-child {
+.jarvis-markdown > *:first-child {
   margin-top: 0;
 }
-.jarvis-markdown p:last-child {
+.jarvis-markdown > *:last-child {
   margin-bottom: 0;
+}
+.jarvis-markdown p {
+  margin: 0.65rem 0;
 }
 .jarvis-markdown h1,
 .jarvis-markdown h2,
 .jarvis-markdown h3,
 .jarvis-markdown h4 {
-  font-family: "Plus Jakarta Sans", "DM Sans", sans-serif;
   font-weight: 600;
-  margin-top: 1.35em;
-  margin-bottom: 0.5em;
-  line-height: 1.3;
+  line-height: 1.35;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
 }
-.jarvis-markdown h1 { font-size: 1.35rem; }
-.jarvis-markdown h2 { font-size: 1.18rem; }
-.jarvis-markdown h3 { font-size: 1.05rem; }
-.jarvis-markdown ul,
-.jarvis-markdown ol {
-  margin-top: 0.5em;
-  margin-bottom: 0.75em;
-  padding-left: 1.5em;
+.jarvis-markdown h1 {
+  font-size: 1.35rem;
+}
+.jarvis-markdown h2 {
+  font-size: 1.15rem;
+}
+.jarvis-markdown h3 {
+  font-size: 1.02rem;
 }
 .jarvis-markdown ul {
   list-style-type: disc;
+  padding-left: 1.4rem;
+  margin: 0.65rem 0;
 }
 .jarvis-markdown ol {
   list-style-type: decimal;
+  padding-left: 1.4rem;
+  margin: 0.65rem 0;
 }
 .jarvis-markdown li {
-  margin-top: 0.25em;
-  margin-bottom: 0.25em;
+  margin: 0.25rem 0;
 }
 .jarvis-markdown blockquote {
-  margin: 0.85em 0;
-  padding: 0.5em 1em;
-  border-radius: 0.5rem;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-}
-.jarvis-markdown a {
-  color: #6366f1;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.jarvis-markdown a:hover {
-  opacity: 0.85;
+  border-left: 2px solid rgba(155, 155, 155, 0.4);
+  padding-left: 0.9rem;
+  color: var(--text-muted);
+  margin: 0.75rem 0;
 }
 .jarvis-markdown table {
   width: 100%;
   border-collapse: collapse;
-  margin: 1em 0;
+  margin: 0.85rem 0;
   font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
 }
 .jarvis-markdown th,
 .jarvis-markdown td {
@@ -141,142 +164,19 @@
   background: var(--bg-surface);
   font-weight: 600;
 }
+.jarvis-markdown a {
+  color: #3b82f6;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.jarvis-markdown :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--bg-surface);
+  padding: 0.12rem 0.38rem;
+  border-radius: 0.375rem;
+}
 .jarvis-markdown hr {
-  border: none;
-  border-top: 1px solid var(--border-subtle);
-  margin: 1.25em 0;
+  border-color: var(--border-subtle);
+  margin: 1rem 0;
 }
-.jarvis-markdown img {
-  max-width: 100%;
-  border-radius: 0.75rem;
-  margin: 0.75em 0;
-}
-
-/* Streaming cursor & loading dots */
-@keyframes dotBounce {
-  0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
-  40% { transform: translateY(-4px); opacity: 1; }
-}
-.animate-dot-1 { animation: dotBounce 1.2s infinite ease-in-out 0s; }
-.animate-dot-2 { animation: dotBounce 1.2s infinite ease-in-out 0.18s; }
-.animate-dot-3 { animation: dotBounce 1.2s infinite ease-in-out 0.36s; }
-
-@keyframes streamPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.25; }
-}
-.streaming-cursor {
-  display: inline-block;
-  width: 7px;
-  height: 15px;
-  margin-left: 3px;
-  vertical-align: -2px;
-  border-radius: 2px;
-  background-color: #6366f1;
-  animation: streamPulse 0.9s infinite ease-in-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-dot-1, .animate-dot-2, .animate-dot-3, .streaming-cursor {
-    animation: none;
-  }
-}
-
-/* ── Legacy dark-UI classes used by LoginView + PrivacyPolicy ──────────────
-   These were defined in main's index.css. Kept here so those pages render
-   correctly without touching the components themselves.                    */
-.editorial-panel {
-  background-color: #111318;
-  border: 1px solid #27272a;
-  border-radius: 2px;
-  padding: 24px;
-}
-@media (min-width: 640px) {
-  .editorial-panel { padding: 32px; }
-}
-
-.editorial-input {
-  border: 1px solid #27272a;
-  background-color: #0d0f12;
-  border-radius: 0;
-  font-family: "JetBrains Mono", "Space Mono", monospace;
-  font-size: 12px;
-  padding: 10px 14px;
-  color: #ffffff;
-  width: 100%;
-  box-sizing: border-box;
-}
-.editorial-input:focus {
-  outline: none;
-  box-shadow: 0 0 0 1px #ffffff;
-}
-.editorial-input::placeholder { color: #52525b; }
-
-.editorial-btn-primary {
-  background-color: #ffffff;
-  color: #000000;
-  font-family: "JetBrains Mono", "Space Mono", monospace;
-  font-weight: 700;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 10px 20px;
-  border-radius: 0;
-  border: 1px solid #27272a;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: filter 0.15s ease;
-  cursor: pointer;
-}
-.editorial-btn-primary:hover:not(:disabled) { filter: brightness(0.94); }
-.editorial-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
-
-.editorial-btn-outline {
-  background-color: transparent;
-  color: #e4e4e7;
-  font-family: "JetBrains Mono", "Space Mono", monospace;
-  font-weight: 700;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 10px 18px;
-  border-radius: 0;
-  border: 1px solid #27272a;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: background-color 0.15s ease;
-  cursor: pointer;
-}
-.editorial-btn-outline:hover:not(:disabled) { background-color: rgba(255,255,255,0.06); }
-.editorial-btn-outline:disabled { opacity: 0.4; cursor: not-allowed; }
-
-.overline-cyan {
-  font-family: "JetBrains Mono", "Space Mono", monospace;
-  font-size: 10.5px;
-  text-transform: uppercase;
-  color: #71717a;
-  letter-spacing: 0.14em;
-  font-weight: 700;
-}
-
-.label-secondary {
-  font-family: "JetBrains Mono", "Space Mono", monospace;
-  font-size: 10.5px;
-  text-transform: uppercase;
-  color: #71717a;
-  letter-spacing: 0.08em;
-  font-weight: 600;
-  display: block;
-  margin-bottom: 4px;
-}
-
-.font-serif {
-  font-family: "Instrument Serif", "Playfair Display", Georgia, serif !important;
-}
-
-.bg-base { background-color: #0d0f12; }
-.bg-surface { background-color: #111318; }

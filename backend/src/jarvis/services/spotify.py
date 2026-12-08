@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import base64
 import json
+import re
+import threading
 import logging
 import os
 import time
@@ -17,6 +19,8 @@ from pathlib import Path
 from typing import Optional
 
 import requests
+
+from jarvis.core import secret_box
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +42,22 @@ class SpotifyService:
         self._client_secret = os.getenv("SPOTIFY_CLIENT_SECRET", "")
         self._token_path = Path(token_path)
         self._tokens: dict = self._load_tokens()
+        self._user_services: dict[str, "SpotifyService"] = {}
+        self._user_lock = threading.Lock()
+
+    def for_user(self, user_id: Optional[str]) -> "SpotifyService":
+        """Return a service bound to one user's own tokens (own file, own
+        playback). With no user id (auth disabled) this is the shared service."""
+        if not user_id:
+            return self
+        safe = re.sub(r"[^A-Za-z0-9_-]", "_", str(user_id))[:64]
+        with self._user_lock:
+            svc = self._user_services.get(safe)
+            if svc is None:
+                path = self._token_path.parent / "spotify_users" / f"{safe}.json"
+                svc = SpotifyService(token_path=str(path))
+                self._user_services[safe] = svc
+            return svc
 
     @property
     def configured(self) -> bool:
@@ -49,14 +69,23 @@ class SpotifyService:
 
     def _load_tokens(self) -> dict:
         try:
-            return json.loads(self._token_path.read_text()) if self._token_path.exists() else {}
+            if not self._token_path.exists():
+                return {}
+            raw = self._token_path.read_text().strip()
+            legacy = not secret_box.is_encrypted(raw)
+            tokens = json.loads(secret_box.decrypt(raw) or "{}")
+            if legacy and tokens:
+                # Upgrade plaintext token files in place.
+                self._tokens = tokens
+                self._save_tokens()
+            return tokens
         except Exception:
             return {}
 
     def _save_tokens(self) -> None:
         try:
             self._token_path.parent.mkdir(parents=True, exist_ok=True)
-            self._token_path.write_text(json.dumps(self._tokens))
+            self._token_path.write_text(secret_box.encrypt(json.dumps(self._tokens)))
         except Exception as exc:
             logger.warning("Could not save Spotify tokens: %s", exc)
 
@@ -166,6 +195,27 @@ class SpotifyService:
         is_playing = data.get("is_playing", False)
         state = "Playing" if is_playing else "Paused"
         return f"{state}: {name} by {artists}."
+
+    def current_track_info(self) -> Optional[dict]:
+        """Structured now-playing info {title, artist, album, playing}, or None."""
+        if not (self.configured and self.connected):
+            return None
+        r = self._api("GET", "/me/player/currently-playing")
+        if r is None or r.status_code != 200:
+            return None
+        try:
+            data = r.json()
+            item = data.get("item") or {}
+            if not item:
+                return None
+            return {
+                "title": item.get("name", ""),
+                "artist": ", ".join(a.get("name", "") for a in item.get("artists", [])),
+                "album": (item.get("album") or {}).get("name", ""),
+                "playing": bool(data.get("is_playing", False)),
+            }
+        except Exception:
+            return None
 
     def play(self, uri: Optional[str] = None) -> str:
         if not self.configured:

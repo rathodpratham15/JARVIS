@@ -1,26 +1,19 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
-import { GoogleOAuthProvider } from '@react-oauth/google'
-import './index.css'
-import App from './App.tsx'
+import { createRoot } from 'react-dom/client';
+import { GoogleOAuthProvider } from '@react-oauth/google';
+import App from './App.tsx';
+import './index.css';
+import { registerServiceWorker } from './lib/push';
 
-// Client ID is injected at build time via VITE_GOOGLE_CLIENT_ID env var.
-// If not set, Google login button simply won't render (password fallback shown).
-const GOOGLE_CLIENT_ID = (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID ?? ""
+const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || '';
+void registerServiceWorker();
+const root = createRoot(document.getElementById('root')!);
 
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
-  });
-}
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+root.render(
+  googleClientId ? (
+    <GoogleOAuthProvider clientId={googleClientId}>
+      <App />
     </GoogleOAuthProvider>
-  </StrictMode>,
-)
+  ) : (
+    <App />
+  )
+);

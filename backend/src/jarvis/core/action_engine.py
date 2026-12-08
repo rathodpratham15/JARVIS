@@ -259,7 +259,7 @@ class ActionEngine:
             "search_google_contacts": self._search_google_contacts,
         }
 
-    def _require(self, perm_name: str, label: str) -> Optional[str]:
+    def _require(self, perm_name: str, label: str, intent: Optional[dict] = None) -> Optional[str]:
         """Return an error string if `perm_name` is denied, else None."""
         if self._permissions is None:
             return None
@@ -268,7 +268,12 @@ class ActionEngine:
             perm = Permission(perm_name)
         except ValueError:
             return None
-        if not self._permissions.is_granted(perm):
+        uid = (intent or {}).get("_user_id")
+        granted = self._permissions.is_granted(perm, user_id=uid)
+        record = getattr(self._permissions, "record", None)
+        if callable(record):
+            record(f"{label} check", "allowed" if granted else "blocked", user_id=uid)
+        if not granted:
             return f"Permission denied: {label} is not enabled. Enable it in the Permissions settings."
         return None
 
@@ -365,7 +370,7 @@ class ActionEngine:
         return random.choice(JOKES)
 
     def _reminder(self, intent: dict) -> str:
-        err = self._require("reminders", "Reminders & Calendar")
+        err = self._require("reminders", "Reminders & Calendar", intent)
         if err:
             return err
         text = (intent.get("reminder_text") or "").strip()
@@ -379,7 +384,7 @@ class ActionEngine:
         return f"Reminder saved: '{text}'."
 
     def _note(self, intent: dict) -> str:
-        err = self._require("file_access", "File & Data Access")
+        err = self._require("file_access", "File & Data Access", intent)
         if err:
             return err
         text = (intent.get("note_text") or "").strip()
@@ -420,9 +425,9 @@ class ActionEngine:
         if not device:
             return "Which device would you like to control?"
         action = intent.get("smart_home_action", "toggle")
-        if self._ha is not None:
+        if intent.get("_user_id") or self._ha is not None:
             temperature = intent.get("temperature")
-            return self._ha.control(device, action, temperature=temperature)
+            return self._ha_for(intent).control(device, action, temperature=temperature)
         extra = {"temperature": intent["temperature"]} if "temperature" in intent else None
         ha_url = self._settings.get("ha_url", "")
         ha_token = self._settings.get("ha_token", "")
@@ -503,7 +508,7 @@ class ActionEngine:
         )
 
     def _research_person(self, intent: dict) -> str:
-        err = self._require("web_access", "Web & Research")
+        err = self._require("web_access", "Web & Research", intent)
         if err:
             return err
         name = (intent.get("name") or "").strip()
@@ -524,7 +529,7 @@ class ActionEngine:
         return profile.summary
 
     def _research_company(self, intent: dict) -> str:
-        err = self._require("web_access", "Web & Research")
+        err = self._require("web_access", "Web & Research", intent)
         if err:
             return err
         name = (intent.get("name") or "").strip()
@@ -542,14 +547,14 @@ class ActionEngine:
         return profile.summary
 
     def _control_app(self, intent: dict) -> str:
-        err = self._require("system_control", "System Control")
+        err = self._require("system_control", "System Control", intent)
         if err:
             return err
         from jarvis.services.app_control import handle_control_app
         return handle_control_app(intent)
 
     def _os_control(self, intent: dict) -> str:
-        err = self._require("computer_use", "Computer Use")
+        err = self._require("computer_use", "Computer Use", intent)
         if err:
             return err
         from jarvis.services.os_control import perform_action, screenshot_b64
@@ -568,7 +573,7 @@ class ActionEngine:
         return perform_action(action, **kwargs)
 
     def _web_search(self, intent: dict) -> str:
-        err = self._require("web_access", "Web & Research")
+        err = self._require("web_access", "Web & Research", intent)
         if err:
             return err
         query = (intent.get("query") or "").strip()
@@ -578,7 +583,7 @@ class ActionEngine:
         return _web_search(query, llm=self._llm, limit=limit)
 
     def _create_schedule(self, intent: dict) -> str:
-        err = self._require("scheduler", "Autonomous Scheduler")
+        err = self._require("scheduler", "Autonomous Scheduler", intent)
         if err:
             return err
         if self._scheduler is None:
@@ -595,7 +600,7 @@ class ActionEngine:
             return f"Invalid schedule expression: {exc}"
 
     def _list_schedules(self, intent: dict) -> str:
-        err = self._require("scheduler", "Autonomous Scheduler")
+        err = self._require("scheduler", "Autonomous Scheduler", intent)
         if err:
             return err
         if self._scheduler is None:
@@ -611,7 +616,7 @@ class ActionEngine:
         return "\n".join(lines)
 
     def _delete_schedule(self, intent: dict) -> str:
-        err = self._require("scheduler", "Autonomous Scheduler")
+        err = self._require("scheduler", "Autonomous Scheduler", intent)
         if err:
             return err
         if self._scheduler is None:
@@ -850,7 +855,7 @@ class ActionEngine:
         except ValueError as exc:
             return str(exc)
         from jarvis.services.twilio_service import send_sms
-        return send_sms(to=to, message=message)
+        return send_sms(to=to, message=message, creds=self._twilio_creds(intent))
 
     def _send_whatsapp(self, intent: dict) -> str:
         to = intent.get("to", "").strip()
@@ -864,41 +869,68 @@ class ActionEngine:
         except ValueError as exc:
             return str(exc)
         from jarvis.services.twilio_service import send_whatsapp
-        return send_whatsapp(to=to, message=message)
+        return send_whatsapp(to=to, message=message, creds=self._twilio_creds(intent))
 
-    def _control_spotify(self, intent: dict) -> str:
+    def _twilio_creds(self, intent: dict) -> Optional[dict]:
+        """The requesting user's own Twilio credentials (None → server env, only
+        used when there is no signed-in user)."""
+        uid = intent.get("_user_id")
+        if not uid:
+            return None
+        g = lambda k: self._settings.get(k, "", user_id=uid)  # noqa: E731
+        return {"sid": g("twilio_account_sid"), "token": g("twilio_auth_token"),
+                "sms_from": g("twilio_sms_from"), "whatsapp_from": g("twilio_whatsapp_from")}
+
+    def _spotify_for(self, intent: dict):
         if self._spotify is None:
             from jarvis.services.spotify import SpotifyService
             self._spotify = SpotifyService()
+        return self._spotify.for_user(intent.get("_user_id"))
+
+    def _ha_for(self, intent: dict):
+        """Home Assistant client for the requesting user. When a user id is
+        present only that user's own saved URL/token are used (never the
+        server environment); without one the legacy shared service is used."""
+        uid = intent.get("_user_id")
+        if uid:
+            from jarvis.services.home_assistant import HomeAssistantService
+            return HomeAssistantService(
+                url=self._settings.get("ha_url", "", user_id=uid),
+                token=self._settings.get("ha_token", "", user_id=uid),
+            )
+        if self._ha is None:
+            from jarvis.services.home_assistant import HomeAssistantService
+            self._ha = HomeAssistantService()
+        return self._ha
+
+    def _control_spotify(self, intent: dict) -> str:
+        spotify = self._spotify_for(intent)
         action = (intent.get("spotify_action") or intent.get("action") or "").lower()
         query = (intent.get("query") or intent.get("song") or "").strip()
         volume = intent.get("volume")
         if action in ("play", "resume"):
             if query:
-                return self._spotify.search_and_play(query)
-            return self._spotify.play()
+                return spotify.search_and_play(query)
+            return spotify.play()
         if action == "pause":
-            return self._spotify.pause()
+            return spotify.pause()
         if action in ("next", "skip"):
-            return self._spotify.skip_next()
+            return spotify.skip_next()
         if action in ("previous", "prev", "back"):
-            return self._spotify.skip_prev()
+            return spotify.skip_prev()
         if action in ("volume", "set_volume"):
             if volume is None:
                 return "What volume level would you like (0–100)?"
-            return self._spotify.set_volume(int(volume))
+            return spotify.set_volume(int(volume))
         if action in ("current", "what", "now_playing"):
-            return self._spotify.current_track()
+            return spotify.current_track()
         if query:
-            return self._spotify.search_and_play(query)
-        return self._spotify.current_track()
+            return spotify.search_and_play(query)
+        return spotify.current_track()
 
     def _list_ha_devices(self, intent: dict) -> str:
-        if self._ha is None:
-            from jarvis.services.home_assistant import HomeAssistantService
-            self._ha = HomeAssistantService()
         domain = (intent.get("domain") or "").strip() or None
-        return self._ha.list_devices(domain=domain)
+        return self._ha_for(intent).list_devices(domain=domain)
 
     def get_reminders(self) -> list[dict]:
         return self._reminders.list_pending()

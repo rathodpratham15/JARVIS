@@ -39,6 +39,7 @@ class PersonProfile:
     education: list[str] = field(default_factory=list)
     notable_work: list[str] = field(default_factory=list)
     public_links: list[str] = field(default_factory=list)
+    linkedin_url: str = ""                # verified against name (+company); empty if unsure
     sources: list[str] = field(default_factory=list)
     raw_snippets: list[dict] = field(default_factory=list)
 
@@ -51,6 +52,7 @@ class PersonProfile:
             "education": self.education,
             "notable_work": self.notable_work,
             "public_links": self.public_links,
+            "linkedin_url": self.linkedin_url,
             "sources": self.sources,
         }
 
@@ -227,10 +229,15 @@ def research_person(
     sources = [r["url"] for r in all_results if r["url"]][:8]
 
     # Heuristically pick likely profile links
+    from jarvis.services.linkedin_match import is_relevant_link, pick_linkedin_profile
+    verified_li = pick_linkedin_profile(all_results, name, company)
     public_links = [
         r["url"] for r in all_results
-        if any(domain in r["url"] for domain in ("linkedin.com", "github.com", "twitter.com", "x.com", "scholar.google"))
+        if any(domain in r["url"] for domain in ("github.com", "twitter.com", "x.com", "scholar.google"))
+        and is_relevant_link(r, name, company)
     ][:5]
+    if verified_li:
+        public_links.insert(0, verified_li)
 
     return PersonProfile(
         name=name,
@@ -238,6 +245,7 @@ def research_person(
         company=company,
         sources=sources,
         public_links=public_links,
+        linkedin_url=verified_li,
         raw_snippets=all_results[:10],
     )
 

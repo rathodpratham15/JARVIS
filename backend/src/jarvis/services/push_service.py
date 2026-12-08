@@ -31,8 +31,8 @@ class PushService:
     def __init__(self, token_store: "PushTokenStore") -> None:
         self._store = token_store
         self._fcm_project_id: Optional[str] = None
-        self._vapid_private = os.getenv("VAPID_PRIVATE_KEY", "")
-        self._vapid_public = os.getenv("VAPID_PUBLIC_KEY", "")
+        from jarvis.core.vapid_keys import load_or_create
+        self._vapid_private, self._vapid_public = load_or_create()
         self._vapid_email = os.getenv("VAPID_CLAIMS_EMAIL", "mailto:admin@example.com")
 
         sa_json = os.getenv("FCM_SERVICE_ACCOUNT_JSON", "")
@@ -49,8 +49,7 @@ class PushService:
             self._fcm_sa = None
             logger.info("FCM_SERVICE_ACCOUNT_JSON not set — FCM push disabled")
 
-        if not self._vapid_private:
-            logger.info("VAPID_PRIVATE_KEY not set — web push disabled")
+        logger.info("Web push enabled (VAPID public key ready)")
 
     def _get_fcm_token(self) -> Optional[str]:
         if not self._fcm_sa:
@@ -67,6 +66,10 @@ class PushService:
         except Exception as e:
             logger.error("Failed to get FCM access token: %s", e)
             return None
+
+    @property
+    def vapid_public_key(self) -> str:
+        return self._vapid_public
 
     def send_fcm(self, token: str, title: str, body: str, data: Optional[dict] = None) -> bool:
         if not self._fcm_project_id:

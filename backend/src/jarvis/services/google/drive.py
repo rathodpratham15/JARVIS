@@ -29,7 +29,8 @@ class DriveService:
         if svc is None:
             return NOT_CONNECTED
         try:
-            q = f"name contains '{query}' and trashed=false" if query else "trashed=false"
+            safe_query = query.replace("\\", "\\\\").replace("'", "\\'")
+            q = f"name contains '{safe_query}' and trashed=false" if query else "trashed=false"
             resp = svc.files().list(
                 q=q,
                 pageSize=max_results,
@@ -41,7 +42,9 @@ class DriveService:
                     "id": f["id"],
                     "name": f["name"],
                     "type": f.get("mimeType", ""),
+                    "mimeType": f.get("mimeType", ""),
                     "modified": f.get("modifiedTime", ""),
+                    "modifiedTime": f.get("modifiedTime", ""),
                     "size": f.get("size", ""),
                     "link": f.get("webViewLink", ""),
                 }

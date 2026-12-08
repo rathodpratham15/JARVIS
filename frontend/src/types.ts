@@ -1,219 +1,508 @@
-export type PageId =
-  | "chat"
-  | "tasks"
-  | "schedules"
-  | "permissions"
-  | "computer"
-  | "notes"
-  | "reminders"
-  | "settings"
-  | "dashboard"
-  | "voice"
-  | "vision"
-  | "memory"
-  | "plugins"
-  | "research"
-  | "contacts"
-  | "discoveries";
+export type ThemeMode = 'dark' | 'light' | 'system';
 
-export interface Contact {
-  id: string;
-  name: string;
-  phone?: string;
-  whatsapp?: string;
+export type Personality = 'Standard' | 'Tactical' | 'Formal' | 'Concise';
+
+export interface JwtUserPayload {
+  sub?: string;
+  username?: string;
   email?: string;
-  notes?: string;
-  created_at: string;
-  updated_at: string;
+  role?: string;
+  display_name?: string;
+  onboarding_complete?: boolean;
+  use_case?: string;
+  onboarding_step?: number;
+  exp?: number;
 }
 
-export type PersonalityMode = "Standard" | "Tactical" | "Formal" | "Concise";
-
-export interface AppNotification {
+export interface JarvisUser {
   id: string;
-  title: string;
-  body: string;
-  type: "success" | "error" | "info";
-  timestamp: string;
-  read: boolean;
-  page?: PageId;
+  username: string;
+  display_name?: string;
+  email?: string;
+  role: string;
+  plan?: string;
+  onboarding_complete?: boolean;
+  onboarding_step?: number;
+  use_case?: string;
 }
 
-export type ThemeAccent = "cyan" | "gold" | "crimson" | "emerald" | "cobalt" | "purple" | "light" | "brutalist";
+export interface AuthConfig {
+  auth_enabled: boolean;
+  google_enabled: boolean;
+  google_client_id: string;
+  password_enabled: boolean;
+  microsoft_enabled: boolean;
+  saml_enabled: boolean;
+  tts_backend_enabled: boolean;
+}
 
-export type RiskLevel = "LOW" | "MEDIUM" | "HIGH";
+export interface AuthResponse {
+  access_token: string;
+  refresh_token: string;
+  user: JarvisUser;
+}
 
-export interface ServiceHealth {
+export interface ChatAttachment {
   id: string;
   name: string;
-  status: "online" | "degraded" | "offline";
-  latencyMs: number;
-  loadPercent: number;
-  details: string;
-  iconName: string;
+  type: 'image' | 'file';
+  url: string;
+  size?: number;
 }
 
 export interface ChatMessage {
   id: string;
-  sender: "user" | "jarvis";
-  text: string;
-  timestamp: string;
-  memoryUsed?: boolean;
-  imageAttachment?: string;
-  isStreaming?: boolean;
+  role: 'user' | 'assistant';
+  content: string;
+  createdAt: string;
+  tool_used?: string;
+  memory_recalled?: boolean;
+  intent?: string;
+  attachments?: ChatAttachment[];
+  feedback?: 'up' | 'down' | null;
+  error?: boolean;
+  awaitingConfirmation?: boolean;
 }
 
-export interface MemoryEntry {
+export interface ChatThread {
   id: string;
+  conversation_id?: string;
   title: string;
-  content: string;
-  category: "Personal" | "Project" | "Security" | "Work" | "System";
-  importance: "High" | "Medium" | "Low";
-  tags: string[];
-  createdAt: string;
+  pinned?: boolean;
   updatedAt: string;
+  messages: ChatMessage[];
 }
 
-export interface NoteEntry {
+export interface HistoryInteraction {
   id: string;
-  title: string;
-  content: string;
-  priority: "Critical" | "High" | "Routine";
-  isReminder: boolean;
-  reminderTime?: string;
-  completed: boolean;
-  tags: string[];
-  createdAt: string;
+  conversation_id: string;
+  user_input: string;
+  response: string;
+  timestamp: string;
+  intent_type?: string;
+  tool_used?: string;
 }
 
-export interface PluginItem {
-  id: string;
-  name: string;
+export interface ToolConfirmationRequest {
+  action_id: string;
+  tool: string;
   description: string;
-  category: string;
-  version: string;
-  enabled: boolean;
-  status: "Active" | "Idle" | "Error";
-  iconName: string;
-  configKey?: string;
-  author?: string;
-  keywords?: string[];
-  priority?: number;
+  messageId?: string;
+  threadId?: string;
 }
 
-export interface DetectedFace {
+export interface StreamEvent {
+  token?: string;
+  confirm?: boolean;
+  action_id?: string;
+  tool?: string;
+  description?: string;
+  done?: boolean;
+  intent?: string;
+  id?: string;
+  tool_used?: string;
+  memory_recalled?: boolean;
+  conversation_id?: string;
+}
+
+export interface VoiceInteraction {
   id: string;
+  userText: string;
+  assistantText: string;
+  timestamp: string;
+}
+
+export interface DossierSource {
+  title: string;
+  url: string;
+  snippet: string;
+}
+
+export interface ResearchDossier {
+  id?: string;
+  subject: string;
+  kind: 'person' | 'company' | 'topic';
+  company?: string;
+  summary: string;
+  linkedin_url?: string;
+  /** true when linkedin_url was verified against name/company (older cached dossiers lack this) */
+  linkedin_checked?: boolean;
+  sections: Record<string, string | string[]>;
+  sources: DossierSource[];
+  created_at?: string;
+}
+
+export interface FacePerson {
+  id?: string;
   name: string;
   role: string;
-  confidence: number;
-  clearanceLevel: number;
-  status: "Authorized" | "Guest" | "Restricted" | "Unknown";
-  lastSeen: string;
-  avatarUrl?: string;
+  image_url: string;
+  age?: number;
+  additional_data?: {
+    organization?: string;
+    linkedin_url?: string;
+    dossier?: ResearchDossier;
+  };
+}
+
+export interface FaceIdentifyResponse {
+  matched: boolean;
+  person?: FacePerson;
+  confidence?: number;
+  saved_to_db?: boolean;
+}
+
+export interface VisionSceneAnalysis {
+  description: string;
+  scene_type: string;
+  environment: string;
+  threat_level: 'low' | 'moderate' | 'elevated';
+  objects?: string[];
+}
+
+export interface ReverseSearchCandidate {
+  name: string;
+  score: number;
+  company?: string;
+  role?: string;
+  source?: string;
+}
+
+export interface ReverseSearchResponse {
+  available: boolean;
+  candidates: ReverseSearchCandidate[];
+}
+
+export interface ScannerTokenResponse {
+  token: string;
+  scan_url: string;
+  expires_at: string;
 }
 
 export interface VisionSnapshot {
   id: string;
+  image_url: string;
+  label: string;
+  matched: boolean;
   timestamp: string;
-  imageUrl: string;
-  sceneDescription: string;
-  facesCount: number;
-  threatLevel: string;
+  scene_type?: string;
 }
 
-export interface ActivityLog {
+export interface DiscoveryPerson {
   id: string;
-  timestamp: string;
-  type: "CHAT" | "VISION" | "VOICE" | "MEMORY" | "PLUGIN" | "AGENT" | "SYSTEM" | "SCHEDULE" | "COMPUTER" | "SECURITY";
-  title: string;
-  details: string;
-  severity: "info" | "success" | "warning" | "danger";
+  name: string;
+  profession: string;
+  organization?: string;
+  event_name: string;
+  image_url: string;
+  photo_url?: string;
+  scanned_at: string;
+  notes: string;
+  confidence?: number;
 }
 
-export interface ResearchDossier {
-  subject: string;
-  kind: "person" | "company" | "topic";
-  summary: string;
-  sections: Record<string, string>;
-  sources: { title: string; url: string; snippet: string }[];
+export interface DiscoveriesResponse {
+  grouped: Record<string, DiscoveryPerson[]>;
+  events: string[];
+  total: number;
 }
 
-export interface AgentStep {
+export interface AddressContact {
+  id: string;
+  name: string;
+  phone_sms: string;
+  whatsapp: string;
+  email: string;
+  notes: string;
+  updated_at?: string;
+}
+
+export type TaskStatus = 'pending' | 'running' | 'done' | 'failed' | 'cancelled';
+
+export interface AgentTaskStep {
   step: number;
-  title: string;
-  status: "pending" | "running" | "done" | "error";
-  log: string;
-  args?: Record<string, any>;
-  timestamp?: string;
+  tool: string;
+  args: Record<string, unknown>;
+  result: string;
 }
 
 export interface AgentTask {
   id: string;
-  title: string;
-  status: "idle" | "running" | "completed" | "failed";
-  progressPercent: number;
-  steps: AgentStep[];
-  output?: string;
-  createdAt: string;
-  priority?: "High" | "Medium" | "Low";
-  category?: string;
-  duration?: string;
+  label: string;
+  goal: string;
+  status: TaskStatus;
+  progress?: number;
+  max_steps?: number;
+  steps: AgentTaskStep[];
+  final_answer: string;
+  created_at: string;
+  updated_at?: string;
 }
 
-export interface ScheduleJob {
+export interface ScheduledJob {
   id: string;
-  title: string;
-  description: string;
-  cronExpression: string;
-  targetModule: "Security" | "Intelligence" | "Research" | "Communications" | "Backups" | "Diagnostics";
-  enabled: boolean;
-  lastRun?: string;
-  lastResult?: string;
-  runCount?: number;
-  nextRun: string;
-  nextRunAt?: string;
-  status: "idle" | "running" | "success" | "failed";
-}
-
-export interface CapabilityPermission {
-  id: string;
-  key: "system_control" | "file_access" | "web_access" | "camera_vision" | "scheduler" | "computer_use" | "reminders";
   name: string;
-  description: string;
-  risk: RiskLevel;
+  goal: string;
+  schedule_expr: string;
   enabled: boolean;
-  iconName: string;
-  lastAudited: string;
-  callsCount24h: number;
-  auditLog: Array<{
-    id: string;
-    timestamp: string;
-    action: string;
-    status: "allowed" | "blocked" | "revoked";
-  }>;
+  status: 'running' | 'done' | 'failed' | 'idle';
+  last_run?: string | null;
+  next_run?: string | null;
+  last_result?: string;
 }
+
+export type RiskLevel = 'low' | 'medium' | 'high';
+
+export interface PermissionItem {
+  id: string;
+  label: string;
+  desc: string;
+  risk: RiskLevel;
+  granted: boolean;
+}
+
+export interface PermissionLedgerEntry {
+  id: string;
+  permission_id: string;
+  action: string;
+  decision: 'allowed' | 'denied';
+  timestamp: string;
+}
+
+export type ComputerUseStatus =
+  | 'pending'
+  | 'running'
+  | 'awaiting_confirmation'
+  | 'done'
+  | 'failed'
+  | 'cancelled';
+
+export type ComputerUseActionType =
+  | 'click'
+  | 'double_click'
+  | 'type'
+  | 'key'
+  | 'hotkey'
+  | 'scroll'
+  | 'screenshot'
+  | 'done'
+  | 'fail';
+
+export interface ComputerUseActionPayload {
+  action: ComputerUseActionType;
+  x?: number;
+  y?: number;
+  text?: string;
+  key?: string;
+  keys?: string[];
+  direction?: 'up' | 'down' | 'left' | 'right';
+  reason?: string;
+  result?: string;
+}
+
+export interface ComputerUseStep {
+  step: number;
+  action: ComputerUseActionPayload;
+  result?: string;
+  screenshot?: string;
+  timestamp?: string;
+}
+
+export interface ComputerUsePendingConfirmation {
+  action: string;
+  reason: string;
+  x?: number;
+  y?: number;
+  text?: string;
+  keys?: string[];
+  expires_in_seconds?: number;
+  requested_at?: string;
+}
+
+export interface ComputerUseAction {
+  step: number;
+  type: ComputerUseActionType;
+  detail: string;
+  result?: string;
+  reason?: string;
+  timestamp: string;
+}
+
+export interface ComputerUseTask {
+  id: string;
+  goal: string;
+  status: ComputerUseStatus;
+  step_count: number;
+  screenshot_url?: string;
+  steps?: ComputerUseStep[];
+  actions: ComputerUseAction[];
+  pending_confirmation?: ComputerUsePendingConfirmation | null;
+  final_result?: string;
+  error?: string | null;
+  created_at: string;
+}
+
+export type PriorityLevel = 'low' | 'medium' | 'high' | 'critical';
+
+export interface NoteItem {
+  id: string;
+  title: string;
+  content: string;
+  priority: PriorityLevel;
+  tags: string[];
+  completed: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KnowledgeEntry {
+  id: string;
+  title: string;
+  source: string;
+  summary: string;
+  chunks: number;
+  created_at: string;
+}
+
+export type ChimeSound = 'Default' | 'Siren' | 'Pulse';
 
 export interface ReminderItem {
   id: string;
   title: string;
-  description?: string;
-  dueTime?: string;
-  targetTime: string;
-  priority: "CRITICAL" | "HIGH" | "ROUTINE" | "Critical" | "High" | "Routine";
-  status?: "upcoming" | "due" | "snoozed" | "completed";
-  category?: "Stark Tech" | "Personal" | "Security" | "Operations" | string;
-  soundAlert?: string;
-  isDismissed?: boolean;
-  isTriggered?: boolean;
-  createdAt?: string;
+  target_time: string;
+  priority: PriorityLevel;
+  chime: ChimeSound;
+  dismissed: boolean;
+  created_at: string;
 }
 
-export interface ComputerActionStep {
+export interface TimerItem {
   id: string;
+  label: string;
+  remaining_seconds: number;
+  total_seconds: number;
+  status: 'running' | 'paused' | 'done';
+}
+
+export type MemoryCategory = 'Personal' | 'Work' | 'Project' | 'Health' | 'System' | 'Security';
+
+export type MemoryImportance = 'High' | 'Medium' | 'Low';
+
+export interface MemoryItem {
+  id: string;
+  title: string;
+  content: string;
+  category: MemoryCategory;
+  importance: MemoryImportance;
+  tags?: string[];
+  createdAt: string;
+  created_at?: string;
+  score?: number;
+}
+
+export interface PluginItem {
+  name: string;
+  version: string;
+  author: string;
+  description: string;
+  keywords: string[];
+  priority: number;
+  enabled: boolean;
+}
+
+export interface JarvisSettings {
+  model: string;
+  llm_model?: string;
+  language: string;
+  personality: Personality;
+  speak_replies: boolean;
+  tts_voice: string;
+  wake_word_enabled: boolean;
+  semantic_memory_enabled: boolean;
+  accent: string;
+  browser_notifications: boolean;
+  web_push_enabled?: boolean;
+}
+
+export interface GoogleStatus {
+  connected: boolean;
+  gmail: boolean;
+  calendar: boolean;
+  drive: boolean;
+  contacts: boolean;
+  email?: string;
+  scopes?: string[];
+}
+
+export interface SpotifyStatus {
+  connected: boolean;
+  account?: string;
+  current_track?: {
+    title: string;
+    artist: string;
+    album: string;
+    playing: boolean;
+  } | null;
+}
+
+export interface HomeAssistantDevice {
+  id: string;
+  name: string;
+  state: string;
+  domain: string;
+}
+
+export interface HomeAssistantStatus {
+  connected: boolean;
+  url?: string;
+  entity_count: number;
+  devices?: HomeAssistantDevice[];
+}
+
+export interface HealthSubsystem {
+  name: string;
+  status: 'ok' | 'degraded' | 'down';
+  detail?: string;
+  latency_ms?: number;
+}
+
+export interface HealthResponse {
+  status: 'ok' | 'degraded';
+  version?: string;
+  uptime_seconds?: number;
+  subsystems: HealthSubsystem[];
+}
+
+export interface AppNotification {
+  id: string;
+  type: 'success' | 'error' | 'info';
+  title: string;
+  body: string;
   timestamp: string;
-  actionType: "screenshot" | "click" | "type" | "key" | "scroll" | "wait";
-  coordinates?: { x: number; y: number };
-  inputPayload?: string;
-  details: string;
-  status: "running" | "success" | "failed";
+  read: boolean;
+  route?: string;
+}
+
+export interface GmailMessage {
+  id: string;
+  from: string;
+  subject: string;
+  snippet: string;
+  date: string;
+  unread: boolean;
+}
+
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  location?: string;
+}
+
+export interface DriveFile {
+  id: string;
+  name: string;
+  mimeType: string;
+  modifiedTime: string;
 }

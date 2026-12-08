@@ -39,6 +39,7 @@ from jarvis.core.reminders import RemindersStore
 from jarvis.core.contacts import ContactStore
 from jarvis.core.semantic_memory import SemanticMemory
 from jarvis.dashboard import NotesStore, SettingsStore
+from jarvis.dashboard.settings import SERVER_WIDE_KEYS
 from jarvis.core.permissions import Permission, PermissionsManager
 from jarvis.plugins import PluginManager
 
@@ -99,6 +100,7 @@ def create_app() -> Flask:
     os.makedirs("data", exist_ok=True)
 
     app = Flask(__name__)
+    _app_started_at = time.time()
     _default_origins = (
         "http://localhost:5173,http://localhost:3000,"
         "https://jarvis.pratham.click,"
@@ -117,6 +119,8 @@ def create_app() -> Flask:
         db_path=os.getenv("JARVIS_AUTH_DB", "data/auth.db"),
         secret=os.getenv("JARVIS_AUTH_SECRET", ""),
     )
+    from jarvis.core import signing as _signing
+    _signing.configure(_auth_mgr._secret)
     _google_client_id = os.getenv("GOOGLE_CLIENT_ID", "")
     _allowed_emails_raw = os.getenv("JARVIS_ALLOWED_EMAILS", "")
     _allowed_emails: set[str] = {
@@ -143,6 +147,42 @@ def create_app() -> Flask:
         user = getattr(request, "current_user", {}) if _auth_enabled else {}
         return (user.get("display_name") or user.get("username") or "").strip()
 
+    def _is_admin() -> bool:
+        """True when auth is off (single-user install) or the caller is an admin."""
+        if not _auth_enabled:
+            return True
+        return getattr(request, "current_user", {}).get("role") == "admin"
+
+    def _admin_only():
+        """Error response for host-level features (server desktop, plugin code)."""
+        if _is_admin():
+            return None
+        return {"error": "This action controls the host server and requires an admin account."}, 403
+
+    def _prompt_with_capabilities() -> str:
+        """Base system prompt with the *current user's* capability summary."""
+        base = llm.system_prompt.split("\n\n## Your active capabilities")[0]
+        return base + "\n\n" + permissions.capability_summary(user_id=_uid())
+
+    def _spotify_for_request():
+        """Spotify service bound to the current user's own tokens."""
+        return _spotify_svc.for_user(_uid())
+
+    def _ha_for_request():
+        """Home Assistant client for the current user.
+
+        With auth enabled only the user's own saved URL/token are used, never
+        the server environment, so one account can't reach another's home.
+        """
+        from jarvis.services.home_assistant import HomeAssistantService
+        uid = _uid()
+        if uid:
+            return HomeAssistantService(
+                url=settings.get("ha_url", "", user_id=uid),
+                token=settings.get("ha_token", "", user_id=uid),
+            )
+        return _ha_svc
+
     # ── Google OAuth integration ──────────────────────────────────────────
     _google_client_id_oauth = os.getenv("GOOGLE_CLIENT_ID", "")
     _google_client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "")
@@ -164,7 +204,7 @@ def create_app() -> Flask:
     import secrets as _secrets_mod
     import time as _time_mod
     _oauth_states: dict[str, tuple[str, float]] = {}  # state → (user_id, expiry)
-    _spotify_oauth_states: dict[str, float] = {}  # state → expiry
+    _spotify_oauth_states: dict[str, tuple[float, str | None]] = {}  # state → (expiry, user id)
 
     _GOOGLE_SCOPES = [
         "openid",
@@ -206,6 +246,12 @@ def create_app() -> Flask:
             return  # SCIM routes enforce their own Bearer token
         auth_header = request.headers.get("Authorization", "")
         if not auth_header.startswith("Bearer "):
+            # <img src> cannot send headers: allow ?token=<access token> for captures only.
+            qtoken = request.args.get("token", "") if request.path.startswith("/api/captures/") else ""
+            qpayload = _auth_mgr.decode_access_token(qtoken) if qtoken else None
+            if qpayload is not None and qpayload.get("type") == "access":
+                request.current_user = qpayload  # type: ignore[attr-defined]
+                return
             return {"error": "unauthorized"}, 401
         token = auth_header[7:]
         payload = _auth_mgr.decode_access_token(token)
@@ -226,6 +272,7 @@ def create_app() -> Flask:
                 "role": live_user["role"],
                 "display_name": live_user.get("display_name") or payload.get("display_name"),
                 "onboarding_complete": bool(live_user.get("onboarding_complete", False)),
+                "use_case": live_user.get("use_case"),
             }
         request.current_user = payload  # type: ignore[attr-defined]
 
@@ -382,6 +429,16 @@ def create_app() -> Flask:
     captures_dir = Path(os.getenv("JARVIS_CAPTURES_DIR", "data/captures"))
     captures_dir.mkdir(parents=True, exist_ok=True)
 
+    def _capture_owner() -> str:
+        """Folder name for the caller's captures (their user id, or 'anonymous')."""
+        import re as _re_cap
+        return _re_cap.sub(r"[^A-Za-z0-9_-]", "_", str(_uid() or "anonymous"))[:64]
+
+    def _user_captures_dir() -> Path:
+        d = captures_dir / _capture_owner()
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
     from jarvis.core.vision_osint_store import VisionOsintStore
     vision_osint_store = VisionOsintStore(db_path=os.getenv("JARVIS_VISION_OSINT_DB", "data/vision_osint.db"))
 
@@ -537,7 +594,16 @@ def create_app() -> Flask:
         user = getattr(request, "current_user", None)
         if user is None:
             return {"error": "not authenticated"}, 401
-        return {"user": user}, 200
+        out = dict(user)
+        uid = out.get("sub") or out.get("id")
+        out["id"] = uid
+        if _auth_mgr is not None and uid and out.get("type") != "scanner":
+            live = _auth_mgr.get_user_by_id(uid)
+            if live:
+                out.update({k: live.get(k) for k in (
+                    "username", "email", "role", "display_name", "use_case",
+                    "onboarding_complete", "onboarding_step")})
+        return {"user": out}, 200
 
     @app.patch("/api/user/profile")
     def update_user_profile() -> tuple[dict, int]:
@@ -548,15 +614,39 @@ def create_app() -> Flask:
         if _auth_mgr is None:
             return {"error": "auth not configured"}, 500
         body = request.get_json(silent=True) or {}
+        uid = user.get("sub") or user.get("id")
+        existing = _auth_mgr.get_user_by_id(uid)
+        if existing is None:
+            return {"error": "user not found"}, 404
         first = (body.get("first_name") or "").strip()
         last = (body.get("last_name") or "").strip()
         display_name = (body.get("display_name") or "").strip()
-        use_case = (body.get("use_case") or "").strip()
         if not display_name:
             display_name = " ".join(filter(None, [first, last]))
-        if not display_name:
-            return {"error": "display_name is required"}, 400
-        updated = _auth_mgr.complete_onboarding(user.get("sub") or user.get("id"), display_name, use_case)
+        use_case = body.get("use_case")
+        use_case = use_case.strip() if isinstance(use_case, str) else None
+        step = body.get("onboarding_step")
+        try:
+            step = int(step) if step is not None else None
+        except (TypeError, ValueError):
+            step = None
+        complete = body.get("onboarding_complete")
+        if complete is not None:
+            complete = bool(complete)
+        # Legacy behaviour: a call carrying a display name (and nothing else
+        # saying otherwise) completes onboarding.
+        if complete is None and display_name:
+            complete = True
+        # Fall back to username so skipping before entering a name never 400s
+        if complete and not (display_name or existing.get("display_name")):
+            display_name = existing.get("username") or ""
+        updated = _auth_mgr.update_profile(
+            uid,
+            display_name=display_name or None,
+            use_case=use_case,
+            onboarding_step=step,
+            onboarding_complete=complete,
+        )
         if updated is None:
             return {"error": "user not found"}, 404
         tokens = _auth_mgr.create_tokens(updated)
@@ -581,7 +671,8 @@ def create_app() -> Flask:
         if updated is None:
             return {"error": "user not found"}, 404
         tokens = _auth_mgr.create_tokens(updated)
-        return {"user": updated, **tokens}, 200
+        return {"ok": True, "onboarding_step": updated.get("onboarding_step", step),
+                "user": updated, **tokens}, 200
 
     @app.get("/api/auth/config")
     def auth_config() -> tuple[dict, int]:
@@ -843,7 +934,7 @@ def create_app() -> Flask:
 
     @app.get("/api/permissions")
     def get_permissions() -> tuple[dict, int]:
-        return {"permissions": permissions.to_api()}, 200
+        return {"permissions": permissions.to_api(user_id=_uid()), "ledger": permissions.ledger(user_id=_uid())}, 200
 
     @app.patch("/api/permissions")
     def update_permission() -> tuple[dict, int]:
@@ -856,26 +947,62 @@ def create_app() -> Flask:
             perm = Permission(perm_id)
         except ValueError:
             return {"error": f"Unknown permission: {perm_id}"}, 400
-        permissions.set(perm, bool(granted))
-        # Refresh capability summary in system prompt
-        llm.system_prompt = llm.system_prompt.split("\n\n## Your active capabilities")[0] + "\n\n" + permissions.capability_summary()
-        return {"permissions": permissions.to_api()}, 200
+        permissions.set(perm, bool(granted), user_id=_uid())
+        return {"permissions": permissions.to_api(user_id=_uid())}, 200
 
     @app.post("/api/permissions/grant-all")
     def grant_all_permissions() -> tuple[dict, int]:
-        permissions.grant_all()
-        llm.system_prompt = llm.system_prompt.split("\n\n## Your active capabilities")[0] + "\n\n" + permissions.capability_summary()
-        return {"permissions": permissions.to_api()}, 200
+        permissions.grant_all(user_id=_uid())
+        return {"permissions": permissions.to_api(user_id=_uid())}, 200
 
     @app.post("/api/permissions/revoke-all")
     def revoke_all_permissions() -> tuple[dict, int]:
-        permissions.revoke_all()
-        llm.system_prompt = llm.system_prompt.split("\n\n## Your active capabilities")[0] + "\n\n" + permissions.capability_summary()
-        return {"permissions": permissions.to_api()}, 200
+        permissions.revoke_all(user_id=_uid())
+        return {"permissions": permissions.to_api(user_id=_uid())}, 200
 
     @app.get("/api/health")
     def health() -> tuple[dict, int]:
-        return {"status": "ok", "interactions": memory.count()}, 200
+        def _sub(name: str, ok: bool, detail: str) -> dict:
+            return {"name": name, "status": "ok" if ok else "degraded", "detail": detail}
+
+        subsystems: list[dict] = []
+        try:
+            _has_llm = bool(getattr(llm, "client", None))
+            subsystems.append(_sub("llm", _has_llm, f"{llm.provider.name}:{llm.model}" if _has_llm else "no provider configured"))
+        except Exception as exc:  # noqa: BLE001
+            subsystems.append(_sub("llm", False, str(exc)[:80]))
+        try:
+            subsystems.append(_sub("memory", True, f"{memory.count()} interactions"))
+        except Exception as exc:  # noqa: BLE001
+            subsystems.append(_sub("memory", False, str(exc)[:80]))
+        subsystems.append(_sub("semantic memory", bool(sem_memory.available),
+                               "embeddings loaded" if sem_memory.available else "embedding model unavailable"))
+        subsystems.append(_sub("face recognition", bool(_face_available),
+                               "InsightFace available" if _face_available else "not installed"))
+        subsystems.append(_sub("vision", bool(_scene_available and _vision_chain),
+                               "vision provider ready" if (_scene_available and _vision_chain) else "no vision provider"))
+        subsystems.append(_sub("google", _google_svc is not None,
+                               "configured" if _google_svc else "GOOGLE_CLIENT_ID/SECRET not set"))
+        subsystems.append(_sub("speech", bool(_speech_available),
+                               "available" if _speech_available else "speech stack not installed"))
+        subsystems.append(_sub("scheduler", bool(getattr(sched, "_running", False)),
+                               "running" if getattr(sched, "_running", False) else "stopped"))
+        try:
+            subsystems.append(_sub("plugins", True, f"{len(plugins.list())} loaded"))
+        except Exception as exc:  # noqa: BLE001
+            subsystems.append(_sub("plugins", False, str(exc)[:80]))
+        try:
+            from importlib.metadata import version as _pkg_version
+            _version = _pkg_version("jarvis")
+        except Exception:
+            _version = "0.2.0"
+        return {
+            "status": "ok",
+            "interactions": memory.count(),
+            "subsystems": subsystems,
+            "version": _version,
+            "uptime_seconds": int(time.time() - _app_started_at),
+        }, 200
 
     _WEARABLE_SYSTEM_PROMPT_SUFFIX = (
         " Respond in 1-2 short sentences only. No markdown, no bullet points, no headers. "
@@ -889,7 +1016,7 @@ def create_app() -> Flask:
     }
 
     def _language_suffix() -> str:
-        lang = settings.get("preferred_language", "auto")
+        lang = settings.get("preferred_language", "auto", user_id=_uid())
         if lang and lang != "auto" and lang in _LANGUAGE_NAMES:
             return f" Always respond in {_LANGUAGE_NAMES[lang]}, regardless of the language the user writes in."
         return ""
@@ -980,6 +1107,76 @@ def create_app() -> Flask:
         "User: {user_input}\nAssistant: {response}"
     )
 
+    _PERSONALITY_PROMPTS: dict[str, str] = {
+        "tactical": " Adopt a tactical briefing style: terse, mission-focused, lead with status and next action.",
+        "formal": " Use a formal, professional tone. Avoid slang and contractions.",
+        "concise": " Be as concise as possible. Prefer one or two short sentences unless detail is requested.",
+    }
+
+    def _personality_suffix(payload: dict) -> str:
+        mode = str(payload.get("personality_mode") or payload.get("personality")
+                   or settings.get("personality_mode", "", user_id=_uid()) or "").strip().lower()
+        return _PERSONALITY_PROMPTS.get(mode, "")
+
+    _FOCUS_PROMPTS: tuple[tuple[str, str], ...] = (
+        ("productivity", " The user's primary focus is personal productivity and daily briefings: lead with schedule, priorities and next actions."),
+        ("software", " The user's primary focus is software engineering and DevOps: favour technical depth, precise terminology and code or command examples."),
+        ("research", " The user's primary focus is executive research and networking: favour sourced, structured summaries and relationship context."),
+        ("smart home", " The user's primary focus is smart home and desktop automation: favour concrete actions and device or automation steps."),
+    )
+
+    def _focus_suffix() -> str:
+        """Prompt hint derived from the onboarding 'primary focus' (users.use_case)."""
+        user = getattr(request, "current_user", {}) if _auth_enabled else {}
+        focus = str(user.get("use_case") or "").strip().lower()
+        for key, hint in _FOCUS_PROMPTS:
+            if focus and key in focus:
+                return hint
+        return ""
+
+    def _attachments_context(payload: dict) -> str:
+        """Best-effort description of image attachments ([{name, mime_type, data_url}])."""
+        atts = payload.get("attachments")
+        if not isinstance(atts, list) or not atts:
+            return ""
+        import base64 as _b64
+        import tempfile as _tmp
+        try:
+            analyzer = scene_analyzer  # defined later in create_app
+        except NameError:
+            analyzer = None
+        if analyzer is None:
+            return ""
+        parts: list[str] = []
+        for att in atts[:3]:
+            try:
+                if not isinstance(att, dict):
+                    continue
+                mime = str(att.get("mime_type") or "")
+                data_url = str(att.get("data_url") or "")
+                if not mime.startswith("image/") or "," not in data_url:
+                    continue
+                raw = _b64.b64decode(data_url.split(",", 1)[1], validate=False)
+                if not raw or len(raw) > 8 * 1024 * 1024:
+                    continue
+                suffix = "." + (mime.split("/", 1)[1].split("+")[0] or "png")
+                with _tmp.NamedTemporaryFile(suffix=suffix, delete=False) as fh:
+                    fh.write(raw)
+                    tmp_path = fh.name
+                try:
+                    scene = analyzer.describe_scene(tmp_path)
+                finally:
+                    try:
+                        os.unlink(tmp_path)
+                    except OSError:
+                        pass
+                desc = getattr(scene, "description", "") or ""
+                if desc:
+                    parts.append(f"[Attached image '{str(att.get('name') or 'image')[:60]}': {desc}]")
+            except Exception:
+                continue  # best effort
+        return "\n".join(parts)
+
     def _auto_extract_memory(user_input: str, response: str, uid: str) -> None:
         """Background: ask LLM to extract memorable facts, save as notes."""
         try:
@@ -1009,6 +1206,7 @@ def create_app() -> Flask:
                     user_id=uid,
                     category=fact.get("category") or "Personal",
                     importance="Medium",
+                    kind="memory",
                 )
         except Exception:
             pass  # auto-extraction is best-effort
@@ -1033,7 +1231,7 @@ def create_app() -> Flask:
         wearable_mode = bool(payload.get("wearable_mode", False))
         _tz_name = (payload.get("timezone") or "UTC").strip()
         lang_suffix = _language_suffix()
-        base = llm.system_prompt + lang_suffix + _datetime_context(_tz_name) + _user_context()
+        base = _prompt_with_capabilities() + lang_suffix + _personality_suffix(payload) + _datetime_context(_tz_name) + _user_context() + _focus_suffix()
         sys_override = (base + _WEARABLE_SYSTEM_PROMPT_SUFFIX) if wearable_mode else (base or None)
 
         intent = parser.parse_intent(user_input)
@@ -1176,6 +1374,12 @@ def create_app() -> Flask:
             os.getenv("ELEVENLABS_VOICE_ID", "21m00Tcm4TlvDq8ikWAM"),
             os.getenv("ELEVENLABS_VOICE_ID_2", "yhf80q1381zd2JJQ4tM7"),
         ] if v.strip()]
+        # Per-user voice choice (Settings -> Voice): "Atlas (Natural)" -> env ELEVENLABS_VOICE_ATLAS.
+        _pick = (payload.get("voice") or "").strip().split(" ")[0].upper()
+        if _pick and _pick != "BROWSER":
+            _picked = (os.getenv(f"ELEVENLABS_VOICE_{_pick}") or "").strip()
+            if _picked:
+                voice_ids = [_picked] + [v for v in voice_ids if v != _picked]
         if api_key:
             from elevenlabs.client import ElevenLabs as _EL
             client = _EL(api_key=api_key)
@@ -1275,23 +1479,23 @@ def create_app() -> Flask:
         if not goal:
             return {"error": "goal is required"}, 400
         max_steps = min(max(1, int(payload.get("max_steps", 8))), 15)
-        task_id = task_mgr.submit(goal, max_steps=max_steps)
+        task_id = task_mgr.submit(goal, max_steps=max_steps, user_id=_uid())
         return {"task_id": task_id, "status": "pending", "goal": goal}, 202
 
     @app.get("/api/tasks")
     def list_tasks() -> tuple[dict, int]:
-        return {"tasks": task_mgr.list_all()}, 200
+        return {"tasks": task_mgr.list_all(user_id=_uid())}, 200
 
     @app.get("/api/tasks/<task_id>")
     def get_task(task_id: str) -> tuple[dict, int]:
-        task = task_mgr.get(task_id)
+        task = task_mgr.get(task_id, user_id=_uid())
         if task is None:
             return {"error": "task not found"}, 404
         return task.to_dict(), 200
 
     @app.delete("/api/tasks/<task_id>")
     def delete_task(task_id: str) -> tuple[dict, int]:
-        if task_mgr.delete(task_id):
+        if task_mgr.delete(task_id, user_id=_uid()):
             return {"deleted": True, "task_id": task_id}, 200
         return {"error": "task not found"}, 404
 
@@ -1301,7 +1505,7 @@ def create_app() -> Flask:
         label = (payload.get("label") or "").strip()
         if not label:
             return {"error": "label is required"}, 400
-        task = task_mgr.get(task_id)
+        task = task_mgr.get(task_id, user_id=_uid())
         if task is None:
             return {"error": "task not found"}, 404
         task.label = label
@@ -1312,6 +1516,16 @@ def create_app() -> Flask:
 
     # Deferred tool actions waiting for user confirmation {action_id -> payload}
     _pending_tool_actions: dict = {}
+    _PENDING_TTL_SECONDS = 600
+    _PENDING_MAX = 200
+
+    def _purge_pending_actions() -> None:
+        now = time.time()
+        for _k in [k for k, v in _pending_tool_actions.items()
+                   if now - v.get("created", now) > _PENDING_TTL_SECONDS]:
+            _pending_tool_actions.pop(_k, None)
+        while len(_pending_tool_actions) > _PENDING_MAX:
+            _pending_tool_actions.pop(next(iter(_pending_tool_actions)), None)
 
     def _describe_tool_action(tool_name: str, args: dict) -> str:
         if tool_name == "gmail_send":
@@ -1383,10 +1597,16 @@ def create_app() -> Flask:
         # LLM path: check for tool calls first, then stream response
         ctx = _build_context(memory, user_id=uid)
         _tz_name = (payload.get("timezone") or "UTC").strip()
-        stream_sys = (llm.system_prompt + _language_suffix() + _datetime_context(_tz_name) + _user_context()) or None
+        stream_sys = (_prompt_with_capabilities() + _language_suffix() + _personality_suffix(payload)
+                      + _datetime_context(_tz_name) + _user_context() + _focus_suffix())
+        if bool(payload.get("wearable_mode", False)):
+            stream_sys += _WEARABLE_SYSTEM_PROMPT_SUFFIX
+        stream_sys = stream_sys or None
+        _att_ctx = _attachments_context(payload)
+        llm_input = f"{user_input}\n\n{_att_ctx}" if _att_ctx else user_input
 
         text, tool_name, tool_args = llm.query_with_tools(
-            user_input, tools=TOOLS, memory=ctx, system_prompt_override=stream_sys,
+            llm_input, tools=TOOLS, memory=ctx, system_prompt_override=stream_sys,
         )
 
         if tool_name:
@@ -1396,7 +1616,9 @@ def create_app() -> Flask:
             if tool_name in _CONFIRM_TOOLS:
                 # Needs confirmation — park the action and ask the user
                 action_id = str(_uuid.uuid4())
+                _purge_pending_actions()
                 _pending_tool_actions[action_id] = {
+                    "created": time.time(),
                     "user_input": user_input,
                     "tool_name": tool_name,
                     "tool_args": tool_args or {},
@@ -1405,6 +1627,7 @@ def create_app() -> Flask:
                     "intent": intent,
                     "ctx": ctx,
                     "stream_sys": stream_sys,
+                    "llm_input": llm_input,
                 }
                 placeholder = "I need your confirmation before proceeding."
                 description = _describe_tool_action(tool_name, tool_args or {})
@@ -1435,7 +1658,7 @@ def create_app() -> Flask:
                 return actions.execute_action(t_intent)
 
             response_text, last_tool = llm.run_tool_loop(
-                user_input,
+                llm_input,
                 tools=TOOLS,
                 execute_tool=_execute_tool,
                 memory=ctx,
@@ -1467,7 +1690,7 @@ def create_app() -> Flask:
         # Direct LLM answer — stream it via stream_llm for real token-by-token output
         def _stream():
             full: list[str] = []
-            for token in llm.stream_llm(user_input, memory=ctx, system_prompt_override=stream_sys):
+            for token in llm.stream_llm(llm_input, memory=ctx, system_prompt_override=stream_sys):
                 full.append(token)
                 yield f"data: {_json.dumps({'token': token})}\n\n"
             full_text = "".join(full)
@@ -1496,7 +1719,12 @@ def create_app() -> Flask:
         confirmed = bool(payload.get("confirmed"))
         if not action_id:
             return {"error": "action_id is required"}, 400
-        pending = _pending_tool_actions.pop(action_id, None)
+        _purge_pending_actions()
+        pending = _pending_tool_actions.get(action_id)
+        if pending is not None and _auth_enabled and pending.get("uid") != _uid():
+            pending = None
+        elif pending is not None:
+            _pending_tool_actions.pop(action_id, None)
         if not pending:
             return {"error": "Action not found or already resolved."}, 404
         if not confirmed:
@@ -1507,7 +1735,7 @@ def create_app() -> Flask:
             return actions.execute_action(t_intent)
 
         response_text, last_tool = llm.run_tool_loop(
-            pending["user_input"],
+            pending.get("llm_input") or pending["user_input"],
             tools=TOOLS,
             execute_tool=_exec_confirm,
             memory=pending["ctx"],
@@ -1629,17 +1857,48 @@ def create_app() -> Flask:
 
     @app.get("/api/search/semantic")
     def semantic_search() -> tuple[dict, int]:
-        """Dedicated semantic search endpoint — never falls back to substring."""
+        """Semantic search over memory. Degrades to substring search over notes/memories
+        when the embedding model is unavailable."""
         query = (request.args.get("q") or "").strip()
         if not query:
             return {"error": "q is required"}, 400
-        if not sem_memory.available:
-            return {"error": "Semantic search unavailable — sentence-transformers not loaded."}, 503
         try:
             limit = int(request.args.get("limit", 10))
         except ValueError:
             return {"error": "limit must be an integer"}, 400
-        return {"results": sem_memory.search(query, limit=min(limit, 50), user_id=_uid()), "mode": "semantic"}, 200
+        limit = min(limit, 50)
+        uid = _uid()
+        results: list[dict] = []
+        mode = "semantic"
+        if sem_memory.available:
+            for row in sem_memory.search(query, limit=limit, user_id=uid):
+                text = row.get("user_input") or ""
+                results.append({
+                    **row,
+                    "title": text[:60],
+                    "content": row.get("response") or text,
+                    "category": row.get("intent_type") or "conversation",
+                    "importance": "Medium",
+                    "score": row.get("similarity", 0.0),
+                })
+        else:
+            mode = "fallback"
+            q = query.lower()
+            for n in notes.list(user_id=uid):
+                hay = f"{n.get('title') or ''} {n.get('content') or ''}".lower()
+                if q in hay:
+                    results.append({
+                        "id": n["id"],
+                        "title": n.get("title") or (n.get("content") or "")[:40],
+                        "content": n.get("content") or "",
+                        "category": n.get("category") or "Personal",
+                        "importance": n.get("importance") or "Medium",
+                        "score": 0.5,
+                    })
+                if len(results) >= limit:
+                    break
+        summary = f"{len(results)} result{'s' if len(results) != 1 else ''} for '{query}'." if results else ""
+        return {"results": results, "mode": mode, "summary": summary}, 200
 
     @app.get("/api/plugins")
     def list_plugins() -> tuple[dict, int]:
@@ -1647,6 +1906,9 @@ def create_app() -> Flask:
 
     @app.post("/api/plugins/<name>/toggle")
     def toggle_plugin(name: str) -> tuple[dict, int]:
+        denied = _admin_only()
+        if denied:
+            return denied
         payload = request.get_json(silent=True) or {}
         enabled = bool(payload.get("enabled", True))
         if not plugins.set_enabled(name, enabled):
@@ -1655,6 +1917,9 @@ def create_app() -> Flask:
 
     @app.post("/api/plugins/install")
     def install_plugin() -> tuple[dict, int]:
+        denied = _admin_only()
+        if denied:
+            return denied
         """Upload a .py file and hot-load it as a new plugin."""
         file = request.files.get("file")
         if file is None or not file.filename:
@@ -1669,11 +1934,15 @@ def create_app() -> Flask:
         before = set(plugins.plugins)
         plugins._load_file(dest)
         new_names = list(set(plugins.plugins) - before)
-        return {"installed": new_names, "plugins": plugins.list()}, 201
+        return {"installed": new_names, "plugins": plugins.list(),
+                "message": f"Installed {', '.join(new_names)}" if new_names else f"Loaded {filename}; no new plugins registered"}, 201
 
     @app.delete("/api/plugins/<name>")
     def delete_plugin(name: str) -> tuple[dict, int]:
         """Unload and delete a plugin's source file."""
+        denied = _admin_only()
+        if denied:
+            return denied
         plugin = plugins.get(name)
         if plugin is None:
             return {"error": f"plugin {name!r} not found"}, 404
@@ -1695,8 +1964,12 @@ def create_app() -> Flask:
     @app.post("/api/plugins/reload")
     def reload_plugins() -> tuple[dict, int]:
         """Re-scan the plugins directory and hot-load any new files."""
+        denied = _admin_only()
+        if denied:
+            return denied
         plugins.discover()
-        return {"plugins": plugins.list()}, 200
+        _pl = plugins.list()
+        return {"plugins": _pl, "count": len(_pl)}, 200
 
     @app.get("/api/plugins/template")
     def plugin_template() -> tuple[dict, int]:
@@ -1730,6 +2003,9 @@ class MyPlugin(BasePlugin):
         image = request.files.get("image")
         if image is None or not image.filename:
             return {"success": False, "error": "image file is required"}, 400
+        from jarvis.core.image_checks import BLANK_MESSAGE, upload_is_blank
+        if upload_is_blank(image):
+            return {"success": False, "matched": False, "blank_image": True, "error": BLANK_MESSAGE}, 422
         with _saved_upload(image) as path:
             result = _face_engine().recognize_face(path)
 
@@ -1737,6 +2013,9 @@ class MyPlugin(BasePlugin):
         if result.matched and result.person and result.confidence >= 0.6:
             face_id = result.person.name
             cached = result.person.additional_data.get("dossier")
+            # Dossiers cached before LinkedIn verification existed may carry a namesake's link.
+            if cached and not cached.get("linkedin_checked"):
+                cached = None
             if not cached:
                 entry = vision_osint_store.get(face_id)
                 if not entry or entry["status"] == "error":
@@ -1744,10 +2023,18 @@ class MyPlugin(BasePlugin):
                     def _bg_research(name: str, fid: str) -> None:
                         try:
                             from jarvis.services.people_research import research_person
-                            profile = research_person(name, llm=llm)
+                            _ad = result.person.additional_data if result.person else {}
+                            profile = research_person(
+                                name,
+                                company=str(_ad.get("organization") or ""),
+                                role=str(getattr(result.person, "role", "") or ""),
+                                llm=llm,
+                            )
                             dossier = {
                                 "subject": name,
                                 "kind": "person",
+                                "linkedin_checked": True,
+                                **({"linkedin_url": profile.linkedin_url} if profile.linkedin_url else {}),
                                 "summary": profile.summary,
                                 "sections": {
                                     "Career": profile.current_role or profile.company or "",
@@ -1777,6 +2064,7 @@ class MyPlugin(BasePlugin):
             "formatted_result": format_recognition_result(result),
             "error": result.error_message,
             "face_id": face_id,
+            "saved_to_db": bool(result.matched),
         }, 200
 
     # Frontend dashboard expects this name; we keep the route as an alias.
@@ -1785,9 +2073,14 @@ class MyPlugin(BasePlugin):
     def _require_organizer():
         """Return a 403 response tuple if the caller lacks organizer/admin role."""
         user = getattr(request, "current_user", {})
-        # Scanner tokens and plain 'user' role cannot modify the face DB.
-        if user.get("type") == "scanner" or user.get("role") not in ("admin", "organizer"):
+        # Scanner tokens may never modify the face DB or mint tokens.
+        if user.get("type") == "scanner":
             return {"error": "organizer or admin role required"}, 403
+        # Role enforcement is opt-in (JARVIS_FACE_ADMIN_ONLY=true); by default any
+        # authenticated user manages their own per-user face namespace.
+        if os.getenv("JARVIS_FACE_ADMIN_ONLY", "false").lower() in ("1", "true", "yes"):
+            if user.get("role") not in ("admin", "organizer"):
+                return {"error": "organizer or admin role required"}, 403
         return None
 
     # ── Scanner token management ──────────────────────────────────────────
@@ -1811,6 +2104,15 @@ class MyPlugin(BasePlugin):
         duration_hours = max(1, min(72, int(body.get("duration_hours", 8))))
         organizer_id = getattr(request, "current_user", {}).get("sub", "unknown")
         token = _auth_mgr.create_scanner_token(organizer_id, event_name, duration_hours)
+        _base = os.getenv("FRONTEND_URL", "").strip().rstrip("/")
+        if not _base:
+            for _hdr in ("Origin", "Referer"):
+                _pu = urllib.parse.urlparse(request.headers.get(_hdr, ""))
+                if _pu.scheme in ("http", "https") and _pu.netloc:
+                    _base = f"{_pu.scheme}://{_pu.netloc}"
+                    break
+        if not _base:
+            _base = request.host_url.rstrip("/")
         from datetime import datetime, timedelta, timezone
         expires_at = (datetime.now(timezone.utc) + timedelta(hours=duration_hours)).isoformat()
         return {
@@ -1818,7 +2120,7 @@ class MyPlugin(BasePlugin):
             "event_name": event_name,
             "duration_hours": duration_hours,
             "expires_at": expires_at,
-            "scan_url": f"{os.getenv('FRONTEND_URL', '')}/scan?token={token}",
+            "scan_url": f"{_base}/scan?token={urllib.parse.quote(token)}&event={urllib.parse.quote(event_name)}",
         }, 201
 
     @app.post("/api/face/add-person")
@@ -1875,11 +2177,16 @@ class MyPlugin(BasePlugin):
                     "error": "No face detected in the uploaded image. Make sure the face is clearly visible, well-lit, and looking roughly toward the camera.",
                 }, 422
 
+            person_dict = _person_to_dict(person, _current_namespace())
             return {
                 "success": True,
                 "name": person.name,
                 "images_added": len(saved_paths),
                 "statistics": _face_engine().get_statistics(),
+                "person": person_dict,
+                "id": person.name,
+                "role": person_dict["role"],
+                "image_url": person_dict["image_url"],
             }, 200
         finally:
             # Only clean up any remaining temp files (already replaced above)
@@ -1892,6 +2199,11 @@ class MyPlugin(BasePlugin):
 
     @app.post("/api/face/process-excel")
     def face_process_excel() -> tuple[dict, int]:
+        err = _require_organizer()
+        if err:
+            return err
+        if _face_engine() is None:
+            return {"success": False, "error": "Face recognition unavailable"}, 503
         excel = request.files.get("excel_file")
         if excel is None or not excel.filename:
             return {"success": False, "error": "excel_file is required"}, 400
@@ -1915,6 +2227,8 @@ class MyPlugin(BasePlugin):
 
     @app.get("/api/face/statistics")
     def face_statistics() -> tuple[dict, int]:
+        if _face_engine() is None:
+            return {"statistics": {"total_people": 0}, "error": "Face recognition unavailable"}, 503
         return {"statistics": _face_engine().get_statistics()}, 200
 
     @app.get("/api/face/image")
@@ -1929,7 +2243,20 @@ class MyPlugin(BasePlugin):
         if not name:
             return {"error": "name is required"}, 400
 
-        ns = request.args.get("ns", "").strip() or _current_namespace()
+        # This route is public (so <img> works), so access is decided here:
+        # a valid signed link, or — when auth is on — a valid bearer token for
+        # the same account. A bare ?ns=<user id> is not enough.
+        ns = request.args.get("ns", "").strip()
+        if ns and _signing.verify("face", ns, name, request.args.get("exp", ""), request.args.get("sig", "")):
+            pass
+        elif not _auth_enabled:
+            ns = ns or _current_namespace()
+        else:
+            hdr = request.headers.get("Authorization", "")
+            payload = _auth_mgr.decode_access_token(hdr[7:]) if hdr.startswith("Bearer ") else None
+            if payload is None or not payload.get("sub"):
+                return {"error": "forbidden"}, 403
+            ns = payload["sub"]
         engine = _get_face_engine(ns)
         if engine is None:
             return {"error": "person or image not found"}, 404
@@ -1961,6 +2288,29 @@ class MyPlugin(BasePlugin):
         mime = "image/png" if img_path.suffix.lower() == ".png" else "image/jpeg"
         return send_file(str(img_path.resolve()), mimetype=mime)
 
+    def _vision_top_level(results: dict) -> dict:
+        """Flat convenience fields mirrored from `results` for UI consumption."""
+        desc = results.get("description") or results.get("scene_description") or ""
+        objects = results.get("objects") or results.get("objects_detected") or []
+        scene_type = results.get("scene_type") or ""
+        mood = results.get("mood") or ""
+        env_bits = [b for b in (scene_type, mood) if b and str(b).lower() != "unknown"]
+        if not env_bits and results.get("colors"):
+            env_bits = [", ".join(str(c) for c in results["colors"][:3])]
+        hay = (desc + " " + " ".join(str(o) for o in objects)).lower()
+        threat = "low"
+        if any(k in hay for k in ("weapon", "gun", "knife", "firearm", "explosion", "fire ", "blood", "violence")):
+            threat = "high"
+        elif any(k in hay for k in ("crowd", "smoke", "intruder", "mask", "broken", "damage", "fight", "suspicious")):
+            threat = "medium"
+        return {
+            "description": desc,
+            "scene_type": scene_type,
+            "objects": objects,
+            "environment": ", ".join(env_bits),
+            "threat_level": threat,
+        }
+
     @app.post("/api/vision/analyze")
     def vision_analyze() -> tuple[dict, int]:
         if scene_analyzer is None:
@@ -1968,9 +2318,12 @@ class MyPlugin(BasePlugin):
         image = request.files.get("image")
         if image is None or not image.filename:
             return {"error": "image file is required"}, 400
+        from jarvis.core.image_checks import BLANK_MESSAGE, upload_is_blank
+        if upload_is_blank(image):
+            return {"error": BLANK_MESSAGE, "blank_image": True}, 422
         # Persist a copy of the upload so /api/vision/history can show it.
         capture_name = f"{int(datetime.now(timezone.utc).timestamp())}_{secure_filename(image.filename)}"
-        capture_path = captures_dir / capture_name
+        capture_path = _user_captures_dir() / capture_name
         image.save(capture_path)
         scene = scene_analyzer.describe_scene(str(capture_path))
         results = {
@@ -1986,12 +2339,14 @@ class MyPlugin(BasePlugin):
         }
         entry_id = scene_history.record(
             {**results, "model_used": scene.model_used},
-            image_url=f"/api/captures/{capture_name}",
+            image_url=f"/api/captures/{_capture_owner()}/{capture_name}",
+            user_id=_uid(),
         ) if scene_history else None
         return {
+            **_vision_top_level(results),
             "id": entry_id,
             "timestamp": datetime.now(timezone.utc).isoformat(),
-            "image_url": f"/api/captures/{capture_name}",
+            "image_url": f"/api/captures/{_capture_owner()}/{capture_name}",
             "results": results,
             "model_used": scene.model_used,
             "processing_time": scene.processing_time,
@@ -2006,7 +2361,7 @@ class MyPlugin(BasePlugin):
         if image is None or not image.filename:
             return {"error": "image or photo file is required"}, 400
         capture_name = f"{int(datetime.now(timezone.utc).timestamp())}_{secure_filename(image.filename)}"
-        capture_path = captures_dir / capture_name
+        capture_path = _user_captures_dir() / capture_name
         image.save(capture_path)
         scene = scene_analyzer.describe_scene(str(capture_path))
         results = {
@@ -2022,12 +2377,14 @@ class MyPlugin(BasePlugin):
         }
         entry_id = scene_history.record(
             {**results, "model_used": scene.model_used},
-            image_url=f"/api/captures/{capture_name}",
+            image_url=f"/api/captures/{_capture_owner()}/{capture_name}",
+            user_id=_uid(),
         ) if scene_history else None
         return {
+            **_vision_top_level(results),
             "id": entry_id,
             "timestamp": datetime.now(timezone.utc).isoformat(),
-            "image_url": f"/api/captures/{capture_name}",
+            "image_url": f"/api/captures/{_capture_owner()}/{capture_name}",
             "results": results,
             "source": "glasses",
             "model_used": scene.model_used,
@@ -2041,6 +2398,9 @@ class MyPlugin(BasePlugin):
         if image is None:
             return {"error": "image file required"}, 400
         image_bytes = image.read()
+        from jarvis.core.image_checks import BLANK_MESSAGE, is_blank_image
+        if is_blank_image(image_bytes):
+            return {"error": BLANK_MESSAGE, "blank_image": True, "candidates": []}, 422
         from jarvis.services.reverse_image_search import reverse_search_image
         result = reverse_search_image(image_bytes)
         return result, 200
@@ -2051,17 +2411,21 @@ class MyPlugin(BasePlugin):
             limit = max(1, min(int(request.args.get("limit", 50)), 200))
         except ValueError:
             return {"error": "limit must be an integer"}, 400
-        return {"history": scene_history.recent(limit=limit)}, 200
+        return {"history": scene_history.recent(limit=limit, user_id=_uid())}, 200
 
     @app.get("/api/vision/stats")
     def vision_stats() -> tuple[dict, int]:
-        return {"stats": scene_history.stats()}, 200
+        return {"stats": scene_history.stats(user_id=_uid())}, 200
 
     @app.get("/api/captures/<path:filename>")
     def serve_capture(filename: str):
         from flask import send_from_directory
 
-        return send_from_directory(captures_dir.resolve(), filename)
+        # Captures live in <captures>/<owner>/<file>; only the owner may read them.
+        owner, _, rest = filename.partition("/")
+        if not rest or owner != _capture_owner():
+            return {"error": "not found"}, 404
+        return send_from_directory((captures_dir / owner).resolve(), rest)
 
     @app.get("/api/face/list")
     def face_list() -> tuple[dict, int]:
@@ -2120,11 +2484,13 @@ class MyPlugin(BasePlugin):
         _face_engine().save()
         ok = [r for r in results if r["encodings"] > 0]
         failed = [r for r in results if r["encodings"] == 0]
-        return {"reencoded": len(ok), "failed": len(failed), "details": results}, 200
+        return {"reencoded": len(ok), "count": len(ok), "failed": len(failed), "details": results}, 200
 
     @app.post("/api/face/export")
     def face_export() -> tuple[dict, int]:
         """Dump the known-faces metadata (no encodings) to disk."""
+        if _face_engine() is None:
+            return {"success": False, "error": "Face recognition unavailable"}, 503
         export_path = captures_dir.parent / "faces_export.json"
         payload = {
             "exported_at": datetime.now(timezone.utc).isoformat(),
@@ -2171,6 +2537,7 @@ class MyPlugin(BasePlugin):
             event_name=(body.get("event_name") or "General").strip(),
             notes=body.get("notes"),
             source_namespace=body.get("source_namespace"),
+            organization=(body.get("organization") or None),
         )
         return discovery, 201
 
@@ -2200,11 +2567,17 @@ class MyPlugin(BasePlugin):
     def discovery_update(discovery_id: str) -> tuple[dict, int]:
         """Update the notes on a saved discovery."""
         body = request.get_json(silent=True) or {}
-        notes = body.get("notes", "")
-        ok = _discovery_store().update_notes(discovery_id, notes)
+        store = _discovery_store()
+        if "notes" in body or "organization" not in body:
+            ok = store.update_notes(discovery_id, body.get("notes", "") or "")
+        else:
+            ok = store.get(discovery_id) is not None
+        if ok and "organization" in body:
+            store.update_organization(discovery_id, body.get("organization") or "")
         if not ok:
             return {"error": "discovery not found"}, 404
-        return {"success": True}, 200
+        item = store.get(discovery_id) or {}
+        return {**item, "success": True, "discovery": item}, 200
 
     @app.delete("/api/discoveries/<discovery_id>")
     def discovery_delete(discovery_id: str) -> tuple[dict, int]:
@@ -2373,7 +2746,7 @@ class MyPlugin(BasePlugin):
     def dashboard_notes() -> tuple[dict, int]:
         uid = _uid()
         if request.method == "GET":
-            return {"notes": notes.list(user_id=uid)}, 200
+            return {"notes": notes.list(user_id=uid, kind="note")}, 200
         if request.method == "DELETE":
             note_id = request.args.get("id")
             if not note_id:
@@ -2383,7 +2756,11 @@ class MyPlugin(BasePlugin):
         content = (payload.get("content") or "").strip()
         if not content:
             return {"error": "content is required"}, 400
-        return {"note": notes.add(content=content, title=payload.get("title"), user_id=uid)}, 201
+        return {"note": notes.add(
+            content=content, title=payload.get("title"), user_id=uid,
+            priority=payload.get("priority"), tags=payload.get("tags"),
+            completed=bool(payload.get("completed", False)), kind="note",
+        )}, 201
 
     # Alias for frontend which calls /api/notes directly
     app.add_url_rule("/api/notes", view_func=dashboard_notes, methods=["GET", "POST", "DELETE"])
@@ -2396,11 +2773,12 @@ class MyPlugin(BasePlugin):
             "category": n.get("category") or "Personal",
             "importance": n.get("importance") or "Medium",
             "createdAt": n.get("created_at", ""),
+            "tags": n.get("tags") or [],
         }
 
     @app.get("/api/memories")
     def list_memories() -> tuple[dict, int]:
-        return [_note_to_memory(n) for n in notes.list(user_id=_uid())], 200
+        return [_note_to_memory(n) for n in notes.list(user_id=_uid(), kind="memory")], 200
 
     @app.post("/api/memories")
     def create_memory() -> tuple[dict, int]:
@@ -2415,6 +2793,8 @@ class MyPlugin(BasePlugin):
             user_id=uid,
             category=payload.get("category") or "Personal",
             importance=payload.get("importance") or "Medium",
+            tags=payload.get("tags"),
+            kind="memory",
         )
         return _note_to_memory(note), 201
 
@@ -2425,7 +2805,7 @@ class MyPlugin(BasePlugin):
     @app.delete("/api/memories")
     def clear_memories() -> tuple[dict, int]:
         uid = _uid()
-        all_notes = notes.list(user_id=uid)
+        all_notes = notes.list(user_id=uid, kind="memory")
         for n in all_notes:
             notes.delete(n["id"], user_id=uid)
         return {"ok": True, "deleted": len(all_notes)}, 200
@@ -2433,7 +2813,11 @@ class MyPlugin(BasePlugin):
     @app.patch("/api/notes/<note_id>")
     def update_note(note_id: str) -> tuple[dict, int]:
         payload = request.get_json(silent=True) or {}
-        updated = notes.update(note_id, title=payload.get("title"), content=payload.get("content"), user_id=_uid())
+        updated = notes.update(
+            note_id, title=payload.get("title"), content=payload.get("content"), user_id=_uid(),
+            priority=payload.get("priority"), tags=payload.get("tags"),
+            completed=payload.get("completed"),
+        )
         if updated is None:
             return {"error": "note not found"}, 404
         return {"note": updated}, 200
@@ -2442,20 +2826,66 @@ class MyPlugin(BasePlugin):
     def delete_note_by_path(note_id: str) -> tuple[dict, int]:
         return ({"deleted": True}, 200) if notes.delete(note_id, user_id=_uid()) else ({"error": "not found"}, 404)
 
+    _SETTING_WRITE_MAP = {
+        "language": "preferred_language",
+        "speak_replies": "auto_speak_responses",
+        "personality": "personality_mode",
+        "model": "llm_model",
+    }
+
+    def _settings_view(data: dict) -> dict:
+        """Mask secrets and add the UI's alias keys (additive; originals are kept)."""
+        out = dict(data)
+        token = out.get("ha_token") or ""
+        out["ha_token_set"] = bool(token)
+        out["ha_token"] = "***" if token else ""
+        tw_token = out.get("twilio_auth_token") or ""
+        out["twilio_token_set"] = bool(tw_token)
+        out["twilio_auth_token"] = "***" if tw_token else ""
+        out.pop("permissions", None)  # managed via /api/permissions only
+        out.setdefault("llm_model", llm.model)
+        out["model"] = out.get("llm_model") or llm.model
+        out["language"] = out.get("preferred_language", "auto")
+        out["speak_replies"] = bool(out.get("auto_speak_responses", False))
+        out["personality"] = out.get("personality_mode") or "Standard"
+        out.setdefault("personality_mode", out["personality"])
+        return out
+
+    def _settings_write(payload: dict) -> dict:
+        values = {k: v for k, v in payload.items() if k != "permissions"}
+        for fe_key, be_key in _SETTING_WRITE_MAP.items():
+            if fe_key in values:
+                values[be_key] = values[fe_key]
+        # The UI echoes the masked token back; never overwrite the stored one with it.
+        if values.get("ha_token") == "***":
+            values.pop("ha_token")
+        if values.get("twilio_auth_token") == "***":
+            values.pop("twilio_auth_token")
+        # Model and Home Assistant settings are shared by every user of this
+        # server, so only an admin may change them when auth is enabled.
+        if _auth_enabled:
+            role = getattr(request, "current_user", {}).get("role")
+            if role != "admin":
+                for k in SERVER_WIDE_KEYS:
+                    values.pop(k, None)
+        saved = settings.update(user_id=_uid(), **values)
+        if values.get("llm_model"):
+            llm.model = values["llm_model"]
+        return saved
+
     @app.route("/api/dashboard/settings", methods=["GET", "POST"])
     def dashboard_settings() -> tuple[dict, int]:
         if request.method == "GET":
-            return {"settings": settings.get_all()}, 200
+            return {"settings": _settings_view(settings.get_all(user_id=_uid()))}, 200
         payload = request.get_json(silent=True) or {}
         if not isinstance(payload, dict):
             return {"error": "settings payload must be an object"}, 400
-        return {"settings": settings.update(**payload)}, 200
+        return {"settings": _settings_view(_settings_write(payload))}, 200
 
     @app.route("/api/settings", methods=["GET", "POST"])
     def api_settings() -> tuple[dict, int]:
         if request.method == "GET":
-            data = settings.get_all()
-            data.setdefault("llm_model", llm.model)
+            data = _settings_view(settings.get_all(user_id=_uid()))
             data["llm_provider"] = llm.provider.name
             from jarvis.core.providers import PROVIDERS
             data["available_providers"] = [
@@ -2466,10 +2896,7 @@ class MyPlugin(BasePlugin):
         payload = request.get_json(silent=True) or {}
         if not isinstance(payload, dict):
             return {"error": "settings payload must be an object"}, 400
-        saved = settings.update(**payload)
-        if "llm_model" in payload and payload["llm_model"]:
-            llm.model = payload["llm_model"]
-        return {"settings": saved}, 200
+        return {"settings": _settings_view(_settings_write(payload))}, 200
 
     @app.post("/api/dashboard/quick-commands")
     def dashboard_quick_commands() -> tuple[dict, int]:
@@ -2513,6 +2940,20 @@ class MyPlugin(BasePlugin):
         results = knowledge.list_all(limit=limit, user_id=uid) if not query else knowledge.search(query, limit=limit, user_id=uid)
         return {"results": results}, 200
 
+    @app.get("/api/knowledge")
+    def knowledge_list() -> tuple[dict, int]:
+        try:
+            limit = int(request.args.get("limit", 200))
+        except ValueError:
+            return {"error": "limit must be an integer"}, 400
+        return {"entries": knowledge.list_all(limit=min(max(limit, 1), 1000), user_id=_uid())}, 200
+
+    @app.delete("/api/knowledge/<entry_id>")
+    def knowledge_delete(entry_id: str) -> tuple[dict, int]:
+        if knowledge.delete(entry_id, user_id=_uid()):
+            return {"deleted": True}, 200
+        return {"error": "not found"}, 404
+
     # ── emotion analysis ─────────────────────────────────────────────
 
     @app.post("/api/analyze-emotion")
@@ -2531,9 +2972,57 @@ class MyPlugin(BasePlugin):
 
     # ── reminders ────────────────────────────────────────────────────
 
+    def _parse_when(value):
+        """Parse an ISO-8601 timestamp (or epoch seconds) into an aware datetime; None if invalid."""
+        if value is None or value == "":
+            return None
+        try:
+            if isinstance(value, (int, float)):
+                return datetime.fromtimestamp(float(value), tz=timezone.utc)
+            dt = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+            return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+        except (ValueError, OverflowError, OSError):
+            return None
+
     @app.get("/api/reminders")
     def list_reminders() -> tuple[dict, int]:
-        return {"reminders": reminders.list_all(user_id=_uid())}, 200
+        return {"reminders": reminders.list_all(user_id=_uid(), exclude_kind="timer")}, 200
+
+    @app.post("/api/reminders")
+    def create_reminder() -> tuple[dict, int]:
+        payload = request.get_json(silent=True) or {}
+        title = (payload.get("title") or payload.get("text") or "").strip()
+        if not title:
+            return {"error": "title is required"}, 400
+        raw_when = payload.get("target_time", payload.get("due_at"))
+        due = _parse_when(raw_when)
+        if raw_when not in (None, "") and due is None:
+            return {"error": "target_time must be an ISO-8601 timestamp"}, 400
+        item = reminders.add(
+            title, due_at=due, kind="reminder", user_id=_uid(),
+            priority=payload.get("priority"), chime=payload.get("chime"),
+        )
+        return {"reminder": item, **item}, 201
+
+    @app.patch("/api/reminders/<reminder_id>")
+    def update_reminder(reminder_id: str) -> tuple[dict, int]:
+        payload = request.get_json(silent=True) or {}
+        due = None
+        if "target_time" in payload or "due_at" in payload:
+            raw_when = payload.get("target_time", payload.get("due_at"))
+            due = _parse_when(raw_when)
+            if due is None:
+                return {"error": "target_time must be an ISO-8601 timestamp"}, 400
+        dismissed = payload.get("dismissed")
+        item = reminders.update(
+            reminder_id, user_id=_uid(),
+            dismissed=None if dismissed is None else bool(dismissed),
+            due_at=due, priority=payload.get("priority"), chime=payload.get("chime"),
+            text=(payload.get("title") or payload.get("text") or None),
+        )
+        if item is None:
+            return {"error": "not found"}, 404
+        return {"reminder": item, **item}, 200
 
     @app.get("/api/reminders/pending")
     def pending_reminders() -> tuple[dict, int]:
@@ -2548,6 +3037,23 @@ class MyPlugin(BasePlugin):
             due = [r for r in due if r.get("user_id") == uid]
         return {"reminders": due}, 200
 
+    def _timer_dict(r: dict) -> dict:
+        now = datetime.now(timezone.utc)
+        due = _parse_when(r.get("due_at"))
+        created = _parse_when(r.get("created_at"))
+        remaining = max(0, int((due - now).total_seconds())) if due else 0
+        total = max(0, int((due - created).total_seconds())) if (due and created) else remaining
+        label = r.get("text") or ""
+        if label.lower().startswith("timer: "):
+            label = label[7:]
+        return {
+            **r,
+            "label": label or (r.get("text") or ""),
+            "total_seconds": total,
+            "remaining_seconds": 0 if r.get("fired") else remaining,
+            "status": "done" if (r.get("fired") or remaining <= 0) else "running",
+        }
+
     @app.get("/api/timers")
     def list_timers() -> tuple[dict, int]:
         uid = _uid()
@@ -2561,7 +3067,7 @@ class MyPlugin(BasePlugin):
                 rows = conn.execute(
                     "SELECT * FROM reminders WHERE kind='timer' ORDER BY created_at DESC"
                 ).fetchall()
-        return {"timers": [reminders._to_dict(r) for r in rows]}, 200
+        return {"timers": [_timer_dict(reminders._to_dict(r)) for r in rows]}, 200
 
     @app.get("/api/timers/pending")
     def pending_timers() -> tuple[dict, int]:
@@ -2576,7 +3082,7 @@ class MyPlugin(BasePlugin):
                 rows = conn.execute(
                     "SELECT * FROM reminders WHERE kind='timer' AND fired=0 ORDER BY due_at ASC"
                 ).fetchall()
-        return {"timers": [reminders._to_dict(r) for r in rows]}, 200
+        return {"timers": [_timer_dict(reminders._to_dict(r)) for r in rows]}, 200
 
     @app.delete("/api/reminders/<reminder_id>")
     def delete_reminder(reminder_id: str) -> tuple[dict, int]:
@@ -2586,13 +3092,27 @@ class MyPlugin(BasePlugin):
 
     # ── contacts ──────────────────────────────────────────────────────
 
+    def _contact_out(c: dict) -> dict:
+        out = dict(c)
+        for key in ("phone", "whatsapp", "email", "notes"):
+            out[key] = out.get(key) or ""
+        out["phone_sms"] = out["phone"]
+        return out
+
+    def _contact_in(payload: dict) -> dict:
+        """Map phone_sms -> phone; keep only known fields."""
+        data = dict(payload)
+        if not data.get("phone") and data.get("phone_sms"):
+            data["phone"] = data["phone_sms"]
+        return {k: data[k] for k in ("name", "phone", "whatsapp", "email", "notes") if k in data}
+
     @app.get("/api/contacts")
     def list_contacts() -> tuple[dict, int]:
-        return {"contacts": contacts.list_all(user_id=_uid())}, 200
+        return {"contacts": [_contact_out(c) for c in contacts.list_all(user_id=_uid())]}, 200
 
     @app.post("/api/contacts")
     def create_contact() -> tuple[dict, int]:
-        payload = request.get_json(silent=True) or {}
+        payload = _contact_in(request.get_json(silent=True) or {})
         name = (payload.get("name") or "").strip()
         if not name:
             return {"error": "name is required"}, 400
@@ -2604,29 +3124,29 @@ class MyPlugin(BasePlugin):
             email=payload.get("email") or None,
             notes=payload.get("notes") or None,
         )
-        return {"contact": c}, 201
+        return {"contact": _contact_out(c)}, 201
 
     @app.get("/api/contacts/search")
     def search_contacts() -> tuple[dict, int]:
         q = request.args.get("q", "").strip()
         if not q:
             return {"contacts": []}, 200
-        return {"contacts": contacts.find_by_name(q, user_id=_uid())}, 200
+        return {"contacts": [_contact_out(c) for c in contacts.find_by_name(q, user_id=_uid())]}, 200
 
     @app.get("/api/contacts/<contact_id>")
     def get_contact(contact_id: str) -> tuple[dict, int]:
         c = contacts.get(contact_id, user_id=_uid())
         if not c:
             return {"error": "not found"}, 404
-        return {"contact": c}, 200
+        return {"contact": _contact_out(c)}, 200
 
     @app.put("/api/contacts/<contact_id>")
     def update_contact(contact_id: str) -> tuple[dict, int]:
-        payload = request.get_json(silent=True) or {}
+        payload = _contact_in(request.get_json(silent=True) or {})
         c = contacts.update(contact_id, user_id=_uid(), **payload)
         if not c:
             return {"error": "not found"}, 404
-        return {"contact": c}, 200
+        return {"contact": _contact_out(c)}, 200
 
     @app.delete("/api/contacts/<contact_id>")
     def delete_contact(contact_id: str) -> tuple[dict, int]:
@@ -2636,9 +3156,15 @@ class MyPlugin(BasePlugin):
 
     # ── autonomous scheduling ─────────────────────────────────────────
 
+    def _job_out(d: dict) -> dict:
+        out = dict(d)
+        out["status"] = out.get("last_status") or "idle"
+        out["next_run"] = out.get("next_run_at")
+        return out
+
     @app.get("/api/schedules")
     def list_schedules() -> tuple[dict, int]:
-        return {"jobs": sched.list_all(user_id=_uid())}, 200
+        return {"jobs": [_job_out(j) for j in sched.list_all(user_id=_uid())]}, 200
 
     @app.post("/api/schedules")
     def create_schedule() -> tuple[dict, int]:
@@ -2658,14 +3184,14 @@ class MyPlugin(BasePlugin):
             job_id = sched.add(name=name, goal=goal, schedule_expr=expr, enabled=enabled, user_id=uid)
         except ValueError as exc:
             return {"error": str(exc)}, 400
-        return {"job": sched.get(job_id, user_id=uid).to_dict()}, 201
+        return {"job": _job_out(sched.get(job_id, user_id=uid).to_dict())}, 201
 
     @app.get("/api/schedules/<job_id>")
     def get_schedule(job_id: str) -> tuple[dict, int]:
         job = sched.get(job_id, user_id=_uid())
         if job is None:
             return {"error": "job not found"}, 404
-        return job.to_dict(), 200
+        return _job_out(job.to_dict()), 200
 
     @app.delete("/api/schedules/<job_id>")
     def delete_schedule(job_id: str) -> tuple[dict, int]:
@@ -2682,7 +3208,7 @@ class MyPlugin(BasePlugin):
         if not sched.set_enabled(job_id, bool(payload["enabled"]), user_id=uid):
             return {"error": "job not found"}, 404
         job = sched.get(job_id, user_id=uid)
-        return job.to_dict(), 200
+        return _job_out(job.to_dict()), 200
 
     @app.post("/api/schedules/<job_id>/run")
     def run_schedule_now(job_id: str) -> tuple[dict, int]:
@@ -2697,6 +3223,9 @@ class MyPlugin(BasePlugin):
     @app.get("/api/os/screenshot")
     def os_screenshot() -> tuple[dict, int]:
         """Capture the full screen and return as base64 PNG."""
+        denied = _admin_only()
+        if denied:
+            return denied
         from jarvis.services.os_control import screenshot_b64
         result = screenshot_b64()
         if "error" in result:
@@ -2714,6 +3243,11 @@ class MyPlugin(BasePlugin):
 
         Body: { "action": str, ...action-specific params }
         """
+        denied = _admin_only()
+        if denied:
+            return denied
+        if not permissions.is_granted(Permission.SYSTEM_CONTROL, user_id=_uid()):
+            return {"error": "Permission denied: System Control is not enabled."}, 403
         from jarvis.services.os_control import perform_action
         payload = request.get_json(silent=True) or {}
         action = (payload.get("action") or "").strip()
@@ -2729,22 +3263,29 @@ class MyPlugin(BasePlugin):
     @app.post("/api/computer-use")
     def cu_start() -> tuple[dict, int]:
         """Start a computer use task. Returns task_id immediately."""
+        denied = _admin_only()
+        if denied:
+            return denied
+        if not permissions.is_granted(Permission.COMPUTER_USE, user_id=_uid()):
+            return {"error": "Permission denied: Computer Use is not enabled."}, 403
         payload = request.get_json(silent=True) or {}
         goal = (payload.get("goal") or "").strip()
         if not goal:
             return {"error": "goal is required"}, 400
-        task_id = cu_mgr.submit(goal)
-        return {"task_id": task_id, "status": "pending"}, 202
+        task_id = cu_mgr.submit(goal, user_id=_uid())
+        task = cu_mgr.get(task_id)
+        body = task.to_dict(include_screenshots=False) if task else {}
+        return {**body, "task_id": task_id, "status": "pending"}, 202
 
     @app.get("/api/computer-use")
     def cu_list() -> tuple[dict, int]:
         """List all computer use tasks (without screenshot data)."""
-        return {"tasks": cu_mgr.list_all()}, 200
+        return {"tasks": cu_mgr.list_all(user_id=_uid())}, 200
 
     @app.get("/api/computer-use/<task_id>")
     def cu_get(task_id: str) -> tuple[dict, int]:
         """Get full task status + steps. Latest step includes screenshot."""
-        task = cu_mgr.get(task_id)
+        task = cu_mgr.get(task_id, user_id=_uid())
         if task is None:
             return {"error": "task not found"}, 404
         # Return all steps but only include screenshot for the latest one
@@ -2757,8 +3298,12 @@ class MyPlugin(BasePlugin):
 
     @app.delete("/api/computer-use/<task_id>")
     def cu_cancel(task_id: str) -> tuple[dict, int]:
-        """Cancel a running computer use task."""
-        if cu_mgr.cancel(task_id):
+        """Cancel a running computer use task. ``?purge=1`` also removes it from the list."""
+        if request.args.get("purge", "").lower() in ("1", "true", "yes"):
+            if cu_mgr.purge(task_id, user_id=_uid()):
+                return {"status": "deleted", "purged": True}, 200
+            return {"error": "task not found"}, 404
+        if cu_mgr.cancel(task_id, user_id=_uid()):
             return {"status": "cancelled"}, 200
         return {"error": "task not found"}, 404
 
@@ -2767,8 +3312,15 @@ class MyPlugin(BasePlugin):
         """Approve or deny a pending confirmation gate."""
         payload = request.get_json(silent=True) or {}
         approved = bool(payload.get("approved", False))
-        if cu_mgr.confirm(task_id, approved):
-            return {"status": "approved" if approved else "denied"}, 200
+        if cu_mgr.confirm(task_id, approved, user_id=_uid()):
+            task = cu_mgr.get(task_id)
+            body = task.to_dict(include_screenshots=False) if task else {}
+            return {
+                **body,
+                "status": "approved" if approved else "denied",
+                "task_status": body.get("status"),
+                "task": body,
+            }, 200
         return {"error": "task not found or not awaiting confirmation"}, 404
 
     # ── Google integration endpoints ──────────────────────────────────────
@@ -2786,18 +3338,24 @@ class MyPlugin(BasePlugin):
         calendar = any("calendar" in s for s in granted)
         drive = any("drive" in s for s in granted)
         contacts = any("contacts" in s for s in granted)
-        email = None
-        try:
-            import requests as _req
-            r = _req.get(
-                "https://www.googleapis.com/oauth2/v3/userinfo",
-                headers={"Authorization": f"Bearer {creds.token}"},
-                timeout=5,
-            )
-            if r.ok:
-                email = r.json().get("email")
-        except Exception:
-            pass
+        # The connected account can differ from the JARVIS login, so report the
+        # email captured at OAuth time and only ask Google if it's missing.
+        email = _google_svc.token_store.get_connected_email(uid)
+        if not email:
+            try:
+                import requests as _req
+                r = _req.get(
+                    "https://www.googleapis.com/oauth2/v3/userinfo",
+                    headers={"Authorization": f"Bearer {creds.token}"},
+                    timeout=5,
+                )
+                if r.ok:
+                    info = r.json()
+                    email = info.get("email")
+                    if email:
+                        _google_svc.token_store.store_connected_email(uid, email, info.get("name") or None)
+            except Exception:
+                pass
         return {"connected": True, "gmail": gmail, "calendar": calendar, "drive": drive, "contacts": contacts, "email": email}, 200
 
     @app.get("/api/google/connect")
@@ -2927,14 +3485,21 @@ class MyPlugin(BasePlugin):
 
     @app.get("/api/spotify/status")
     def spotify_status() -> tuple[dict, int]:
-        status = _spotify_svc.status()
+        spotify = _spotify_for_request()
+        status = spotify.status()
         current = None
         if status["connected"]:
             try:
-                current = _spotify_svc.current_track()
+                current = spotify.current_track()
             except Exception:
                 pass
-        return {**status, "current_track": current}, 200
+        track = None
+        if status["connected"]:
+            try:
+                track = spotify.current_track_info()
+            except Exception:
+                pass
+        return {**status, "current_track": current, "track": track, "account": {"connected": bool(status["connected"])}}, 200
 
     @app.get("/api/spotify/connect")
     def spotify_connect():
@@ -2942,10 +3507,15 @@ class MyPlugin(BasePlugin):
         if not _spotify_svc.configured:
             return {"error": "Spotify not configured (set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET)"}, 503
         state = _secrets_mod.token_urlsafe(24)
-        _spotify_oauth_states[state] = _time_mod.time() + 600
+        # Remember who started the flow; the callback has no auth header.
+        _spotify_oauth_states[state] = (_time_mod.time() + 600, _uid())
         redirect_uri = f"{_backend_url}/api/spotify/callback"
         try:
             auth_url = _spotify_svc.get_auth_url(redirect_uri=redirect_uri, state=state)
+            wants_json = (request.args.get("format") == "json"
+                          or "application/json" in request.headers.get("Accept", ""))
+            if wants_json:
+                return {"url": auth_url}, 200
             return _flask_redirect(auth_url)
         except Exception as exc:
             return {"error": str(exc)}, 500
@@ -2960,36 +3530,55 @@ class MyPlugin(BasePlugin):
             return _flask_redirect(f"{_frontend_url}/settings?spotify=error&reason={error}")
         if not code or state not in _spotify_oauth_states:
             return _flask_redirect(f"{_frontend_url}/settings?spotify=error&reason=invalid_state")
-        expiry = _spotify_oauth_states.pop(state)
+        expiry, state_uid = _spotify_oauth_states.pop(state)
         if _time_mod.time() > expiry:
             return _flask_redirect(f"{_frontend_url}/settings?spotify=error&reason=state_expired")
         redirect_uri = f"{_backend_url}/api/spotify/callback"
-        ok = _spotify_svc.exchange_code(code=code, redirect_uri=redirect_uri)
+        ok = _spotify_svc.for_user(state_uid).exchange_code(code=code, redirect_uri=redirect_uri)
         if ok:
             return _flask_redirect(f"{_frontend_url}/settings?spotify=connected")
         return _flask_redirect(f"{_frontend_url}/settings?spotify=error&reason=token_exchange_failed")
 
     @app.delete("/api/spotify/disconnect")
     def spotify_disconnect() -> tuple[dict, int]:
-        _spotify_svc.disconnect()
+        _spotify_for_request().disconnect()
         return {"disconnected": True}, 200
+
+    @app.get("/api/twilio/status")
+    def twilio_status() -> tuple[dict, int]:
+        """Whether the *current user* has Twilio set up (never returns secrets).
+        Signed-in users are judged only on their own saved credentials; the
+        server environment is used only when auth is disabled."""
+        uid = _uid()
+        if uid:
+            sid = str(settings.get("twilio_account_sid", "", user_id=uid)).strip()
+            token = str(settings.get("twilio_auth_token", "", user_id=uid)).strip()
+            sms_from = str(settings.get("twilio_sms_from", "", user_id=uid)).strip()
+        else:
+            sid = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
+            token = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+            sms_from = os.getenv("TWILIO_SMS_FROM", "").strip()
+        have = bool(sid and token)
+        return {"configured": have, "sms": have and bool(sms_from), "whatsapp": have,
+                "account_sid_hint": (sid[:4] + "…" + sid[-4:]) if len(sid) > 8 else ""}, 200
 
     # ── Home Assistant integration ────────────────────────────────────────
 
     @app.get("/api/ha/status")
     def ha_status() -> tuple[dict, int]:
-        return _ha_svc.status(), 200
+        return _ha_for_request().status(), 200
 
     @app.get("/api/ha/devices")
     def ha_devices() -> tuple[dict, int]:
         domain = request.args.get("domain") or None
-        states = _ha_svc.get_states(domain=domain)
+        states = _ha_for_request().get_states(domain=domain)
         devices = [
             {
                 "entity_id": s["entity_id"],
                 "name": s.get("attributes", {}).get("friendly_name") or s["entity_id"],
                 "state": s.get("state"),
                 "domain": s["entity_id"].split(".")[0],
+                "id": s["entity_id"],
             }
             for s in states
         ]
@@ -3231,9 +3820,15 @@ class MyPlugin(BasePlugin):
     def push_register() -> tuple[dict, int]:
         uid = _uid()
         payload = request.get_json(silent=True) or {}
-        token = (payload.get("token") or "").strip()
         platform = (payload.get("platform") or "").strip()
+        if platform == "web":
+            platform = "webpush"
         subscription = payload.get("subscription")
+        if subscription is None and isinstance(payload.get("endpoint"), str):
+            subscription = {k: payload[k] for k in ("endpoint", "keys", "expirationTime") if k in payload}
+        token = (payload.get("token") or "").strip()
+        if not token and isinstance(subscription, dict):
+            token = str(subscription.get("endpoint") or "").strip()
         if not token or platform not in ("fcm", "webpush"):
             return {"error": "token and platform ('fcm' or 'webpush') required"}, 400
         sub_str = subscription if isinstance(subscription, str) else (
@@ -3244,16 +3839,22 @@ class MyPlugin(BasePlugin):
 
     @app.delete("/api/push/unregister")
     def push_unregister() -> tuple[dict, int]:
+        uid = _uid()
         payload = request.get_json(silent=True) or {}
-        token = (payload.get("token") or "").strip()
+        token = (payload.get("token") or payload.get("endpoint") or "").strip()
         if not token:
-            return {"error": "token required"}, 400
-        push_store.unregister(token)
-        return {"unregistered": True}, 200
+            sub = payload.get("subscription")
+            if isinstance(sub, dict):
+                token = str(sub.get("endpoint") or "").strip()
+        if token:
+            push_store.unregister(token, user_id=uid)
+            return {"unregistered": True}, 200
+        removed = push_store.unregister_all_for_user(uid or "anonymous")
+        return {"unregistered": True, "removed": removed}, 200
 
     @app.get("/api/push/vapid-public-key")
     def push_vapid_key() -> tuple[dict, int]:
-        key = os.getenv("VAPID_PUBLIC_KEY", "")
+        key = push_service.vapid_public_key
         if not key:
             return {"error": "VAPID not configured"}, 503
         return {"publicKey": key}, 200
@@ -3308,7 +3909,13 @@ def _start_reminder_poller(reminders_store: RemindersStore, interval: int = 30, 
 def _person_to_dict(person, namespace: str = "") -> dict:
     if person.primary_image_path:
         ns_param = f"&ns={urllib.parse.quote(namespace)}" if namespace else ""
-        image_url = f"/api/face/image?name={urllib.parse.quote(person.name)}{ns_param}"
+        from jarvis.core import signing as _sg
+        signed = _sg.sign("face", namespace, person.name) if namespace else None
+        sig_param = f"&exp={signed['exp']}&sig={signed['sig']}" if signed else ""
+        image_url = f"/api/face/image?name={urllib.parse.quote(person.name)}{ns_param}{sig_param}"
+        _public_backend = os.getenv("BACKEND_URL", "").rstrip("/")
+        if _public_backend:
+            image_url = _public_backend + image_url
     else:
         image_url = None
     return {
@@ -3316,6 +3923,8 @@ def _person_to_dict(person, namespace: str = "") -> dict:
         "age": person.age,
         "gender": person.gender,
         "profession": person.profession,
+        "role": person.profession or "",
+        "organization": (person.additional_data or {}).get("organization") or "",
         "image_path": person.primary_image_path,
         "image_url": image_url,
         "additional_data": person.additional_data,
