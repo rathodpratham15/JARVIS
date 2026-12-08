@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  AudioLines,
   Brain,
   Check,
   ChevronDown,
   Menu,
-  ScanFace,
 } from 'lucide-react';
 import { useJarvisStore } from '../store/useJarvisStore';
 import type { PersonalityMode } from '../types/jarvis';
@@ -31,8 +29,6 @@ export function TopBar() {
     setMobileDrawerOpen,
     setPersonalityMode,
     openSettings,
-    setVoiceOpen,
-    setVisionOpen,
   } = useJarvisStore();
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -153,27 +149,6 @@ export function TopBar() {
           </span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setVoiceOpen(true)}
-          title="Open Voice mode"
-          aria-label="Open Voice mode"
-          className="h-9 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-medium text-[#717171] dark:text-[#A1A1AA] hover:text-[#171717] dark:hover:text-[#F5F5F5] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer whitespace-nowrap"
-        >
-          <AudioLines className="w-4 h-4" />
-          <span className="hidden sm:inline">Voice</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setVisionOpen(true)}
-          title="Open Vision camera"
-          aria-label="Open Vision camera"
-          className="h-9 px-2.5 rounded-lg flex items-center gap-1.5 text-xs font-medium text-[#717171] dark:text-[#A1A1AA] hover:text-[#171717] dark:hover:text-[#F5F5F5] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer whitespace-nowrap"
-        >
-          <ScanFace className="w-4 h-4" />
-          <span className="hidden sm:inline">Vision</span>
-        </button>
       </div>
     </header>
   );

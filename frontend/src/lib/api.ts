@@ -243,7 +243,21 @@ export const api = {
   async me(): Promise<UserProfile> {
     const res = await apiFetch('/auth/me');
     if (!res.ok) throw new Error('Not authenticated');
-    return res.json() as Promise<UserProfile>;
+    const data = await res.json() as { user?: Record<string, unknown> };
+    const u = data.user ?? (data as unknown as Record<string, unknown>);
+    const name = ((u.display_name as string | undefined) || (u.username as string | undefined) || (u.email as string | undefined) || '').trim();
+    const parts = name.split(/\s+/);
+    const initials = parts.length >= 2
+      ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+      : name.slice(0, 2).toUpperCase() || 'U';
+    return {
+      id: u.id as string,
+      name,
+      email: u.email as string,
+      initials,
+      avatarUrl: u.avatar_url as string | undefined,
+      signedIn: true,
+    };
   },
 
   async logout(): Promise<void> {

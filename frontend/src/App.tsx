@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useNavigate, useLocation } from 'react-router-dom';
 import { ChatWorkspace } from './components/ChatWorkspace';
 import { ContactsPage } from './components/ContactsPage';
@@ -20,6 +20,38 @@ import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { useJarvisStore } from './store/useJarvisStore';
 import { isLoggedIn, getStoredUser } from './utils/auth';
 import { getTokenPayload } from './lib/api';
+
+function VoicePage() {
+  const { voiceOpen, setVoiceOpen } = useJarvisStore();
+  const navigate = useNavigate();
+  const openedRef = useRef(false);
+  useEffect(() => {
+    setVoiceOpen(true);
+    openedRef.current = true;
+  }, [setVoiceOpen]);
+  useEffect(() => {
+    if (openedRef.current && !voiceOpen) {
+      navigate('/chat', { replace: true });
+    }
+  }, [voiceOpen, navigate]);
+  return null;
+}
+
+function VisionPage() {
+  const { visionOpen, setVisionOpen } = useJarvisStore();
+  const navigate = useNavigate();
+  const openedRef = useRef(false);
+  useEffect(() => {
+    setVisionOpen(true);
+    openedRef.current = true;
+  }, [setVisionOpen]);
+  useEffect(() => {
+    if (openedRef.current && !visionOpen) {
+      navigate('/chat', { replace: true });
+    }
+  }, [visionOpen, navigate]);
+  return null;
+}
 
 const ScannerPage = React.lazy(() =>
   import('./components/ScannerPage').then((m) => ({ default: (m as any).ScannerPage ?? m.default }))
@@ -156,6 +188,8 @@ export default function App() {
           <Route path="/scheduled" element={<ScheduledView />} />
           <Route path="/library" element={<LibraryView />} />
           <Route path="/projects/:id" element={<ProjectView />} />
+          <Route path="/voice" element={<VoicePage />} />
+          <Route path="/vision" element={<VisionPage />} />
           <Route path="/contacts" element={<ContactsPage />} />
           <Route path="/my-contacts" element={<MyContactsPage />} />
           <Route path="*" element={<Navigate to="/chat" replace />} />
