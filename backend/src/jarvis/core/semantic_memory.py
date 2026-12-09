@@ -16,6 +16,7 @@ Usage::
 from __future__ import annotations
 
 import logging
+import os
 import sqlite3
 import struct
 import threading
@@ -24,6 +25,12 @@ from pathlib import Path
 from typing import Iterator, Optional
 
 logger = logging.getLogger(__name__)
+
+# transformers probes for TensorFlow/Flax at import time; a broken TF install
+# (e.g. h5py built against NumPy 1) then kills the whole embedding load.
+# We only use PyTorch, so opt out before anything imports transformers.
+for _k, _v in (("USE_TF", "0"), ("USE_FLAX", "0"), ("TRANSFORMERS_NO_TF", "1")):
+    os.environ.setdefault(_k, _v)
 
 _DIMS = 384
 _MODEL_NAME = "all-MiniLM-L6-v2"
@@ -55,7 +62,10 @@ class SemanticMemory:
         sys.stderr = io.StringIO()
         try:
             from sentence_transformers import SentenceTransformer
-            model = SentenceTransformer(_MODEL_NAME)
+            # CPU only: Metal (mps) aborts inside forked gunicorn workers on macOS.
+            model = SentenceTransformer(
+                _MODEL_NAME, device=os.getenv("JARVIS_EMBED_DEVICE", "cpu")
+            )
             logger.info("SemanticMemory: loaded %s", _MODEL_NAME)
             return model
         except BaseException as exc:
