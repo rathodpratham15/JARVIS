@@ -5,19 +5,18 @@ import * as THREE from "three";
 
 type VoiceState = "idle" | "listening" | "thinking" | "speaking";
 
+// Tuned for a white background: dark, matte-to-glossy graphite instead of glow.
 const STATE_CONFIG: Record<VoiceState, {
   color: THREE.ColorRepresentation;
-  emissive: THREE.ColorRepresentation;
-  emissiveIntensity: number;
   cageColor: THREE.ColorRepresentation;
   rotSpeed: number;
   pulseAmp: number;
   sparkleColor: string;
 }> = {
-  idle:      { color: "#0ea5e9", emissive: "#0369a1", emissiveIntensity: 0.5, cageColor: "#164e63", rotSpeed: 0.003, pulseAmp: 0.02, sparkleColor: "#38bdf8" },
-  listening: { color: "#e2e8f0", emissive: "#94a3b8", emissiveIntensity: 0.9, cageColor: "#94a3b8", rotSpeed: 0.012, pulseAmp: 0.06, sparkleColor: "#ffffff" },
-  thinking:  { color: "#fbbf24", emissive: "#d97706", emissiveIntensity: 0.8, cageColor: "#78350f", rotSpeed: 0.008, pulseAmp: 0.05, sparkleColor: "#fde68a" },
-  speaking:  { color: "#34d399", emissive: "#059669", emissiveIntensity: 0.9, cageColor: "#064e3b", rotSpeed: 0.015, pulseAmp: 0.07, sparkleColor: "#6ee7b7" },
+  idle:      { color: "#0a0a0a", cageColor: "#111111", rotSpeed: 0.003, pulseAmp: 0.02, sparkleColor: "#737373" },
+  listening: { color: "#262626", cageColor: "#262626", rotSpeed: 0.012, pulseAmp: 0.06, sparkleColor: "#525252" },
+  thinking:  { color: "#b45309", cageColor: "#78350f", rotSpeed: 0.008, pulseAmp: 0.05, sparkleColor: "#d97706" },
+  speaking:  { color: "#047857", cageColor: "#064e3b", rotSpeed: 0.015, pulseAmp: 0.07, sparkleColor: "#10b981" },
 };
 
 const fresnelVert = /* glsl */`
@@ -39,7 +38,7 @@ varying vec3 vViewDir;
 void main() {
   float rim = 1.0 - max(dot(vNormal, vViewDir), 0.0);
   rim = pow(rim, rimPower) * rimStrength;
-  gl_FragColor = vec4(rimColor * rim, rim * 0.85);
+  gl_FragColor = vec4(rimColor, rim * 0.9);
 }`;
 
 function OrbScene({ voiceState }: { voiceState: VoiceState }) {
@@ -52,7 +51,7 @@ function OrbScene({ voiceState }: { voiceState: VoiceState }) {
   const fresnelUniforms = useMemo(() => ({
     rimColor: { value: new THREE.Color(cfg.color) },
     rimPower:  { value: 2.8 },
-    rimStrength: { value: 1.4 },
+    rimStrength: { value: 1.0 },
   }), []);
 
   const cageColor = useMemo(() => new THREE.Color(cfg.cageColor), [cfg.cageColor]);
@@ -70,14 +69,14 @@ function OrbScene({ voiceState }: { voiceState: VoiceState }) {
       cage2Ref.current.rotation.z += delta * cfg.rotSpeed * 15;
     }
     fresnelUniforms.rimColor.value.set(cfg.color);
-    fresnelUniforms.rimStrength.value = 1.2 + Math.sin(clock.current * 2) * 0.3;
+    fresnelUniforms.rimStrength.value = 0.9 + Math.sin(clock.current * 2) * 0.25;
   });
 
   return (
     <>
-      <ambientLight intensity={0.05} />
-      <pointLight position={[0, 0, 0]} intensity={cfg.emissiveIntensity * 3} color={cfg.color} />
-      <pointLight position={[2, 2, 2]} intensity={0.8} color={cfg.color} />
+      <ambientLight intensity={1.1} />
+      <directionalLight position={[3, 4, 5]} intensity={2.2} color="#ffffff" />
+      <directionalLight position={[-4, -2, 2]} intensity={0.6} color="#ffffff" />
 
       {/* Fresnel rim sphere */}
       <mesh ref={outerRef}>
@@ -92,27 +91,23 @@ function OrbScene({ voiceState }: { voiceState: VoiceState }) {
         />
       </mesh>
 
-      {/* Inner glow core */}
+      {/* Glossy core */}
       <mesh>
-        <sphereGeometry args={[0.3, 32, 32]} />
-        <meshStandardMaterial
-          color={cfg.color}
-          emissive={cfg.emissive}
-          emissiveIntensity={cfg.emissiveIntensity * 2}
-        />
+        <sphereGeometry args={[0.42, 48, 48]} />
+        <meshStandardMaterial color={cfg.color} metalness={0.55} roughness={0.22} />
       </mesh>
 
       {/* Counter-rotating wireframe cages */}
       <mesh ref={cage1Ref} scale={1.4}>
         <icosahedronGeometry args={[1, 1]} />
-        <meshBasicMaterial color={cageColor} wireframe transparent opacity={0.5} />
+        <meshBasicMaterial color={cageColor} wireframe transparent opacity={0.55} />
       </mesh>
       <mesh ref={cage2Ref} scale={1.7}>
         <icosahedronGeometry args={[1, 1]} />
-        <meshBasicMaterial color={cageColor} wireframe transparent opacity={0.25} />
+        <meshBasicMaterial color={cageColor} wireframe transparent opacity={0.28} />
       </mesh>
 
-      <Sparkles count={50} scale={4.5} size={1.5} speed={cfg.rotSpeed * 30} color={cfg.sparkleColor} opacity={0.6} />
+      <Sparkles count={50} scale={4.5} size={2.2} speed={cfg.rotSpeed * 30} color={cfg.sparkleColor} opacity={0.55} />
 
       {/* Drag to rotate — damping makes it feel weighty */}
       <OrbitControls
@@ -134,7 +129,7 @@ interface JarvisOrb3DProps {
 export const JarvisOrb3D: React.FC<JarvisOrb3DProps> = ({ voiceState, size = 280 }) => (
   <div style={{ width: size, height: size }} className="select-none cursor-grab active:cursor-grabbing">
     <Canvas
-      camera={{ position: [0, 0, 4.5], fov: 40 }}
+      camera={{ position: [0, 0, 6.2], fov: 40 }}
       gl={{ antialias: true, alpha: true }}
       style={{ background: "transparent" }}
     >

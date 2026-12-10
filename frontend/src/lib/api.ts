@@ -530,7 +530,7 @@ export const SETTINGS_DEFAULTS: JarvisSettings = {
   tts_voice: '',
   wake_word_enabled: false,
   semantic_memory_enabled: true,
-  accent: '#3b82f6',
+  accent: '#0a0a0a',
   browser_notifications: false,
   web_push_enabled: false,
 } as JarvisSettings;

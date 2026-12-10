@@ -114,7 +114,7 @@ export function PeoplePage() {
     <div className="h-full overflow-y-auto px-4 sm:px-8 py-6">
       <div className="max-w-5xl mx-auto space-y-6">
         <div>
-          <h1 className="text-xl font-semibold">My Contacts</h1>
+          <h1 className="text-3xl font-medium tracking-tight">My Contacts</h1>
           <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
             People discovered and saved via Vision scans, grouped by event.
           </p>
@@ -130,7 +130,7 @@ export function PeoplePage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search people, events, professions, or notes…"
-            className="w-full pl-10 pr-4 py-2.5 text-sm rounded-2xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+            className="w-full pl-10 pr-4 py-2.5 text-sm rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
           />
         </div>
 
@@ -172,7 +172,7 @@ export function PeoplePage() {
               return (
                 <section
                   key={eventName}
-                  className="rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 overflow-hidden"
+                  className="rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 overflow-hidden"
                 >
                   <button
                     type="button"
@@ -232,14 +232,14 @@ export function PeoplePage() {
                                 }))
                               }
                               placeholder="Add a follow-up note…"
-                              className="flex-1 px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                              className="flex-1 px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                             />
                             <button
                               type="button"
                               disabled={savingNoteId === person.id}
                               onClick={() => handleSaveNote(person)}
                               aria-label={`Save note for ${person.name}`}
-                              className="px-3 py-2 rounded-xl text-xs font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white inline-flex items-center gap-1 whitespace-nowrap"
+                              className="px-3 py-2 rounded-xl text-xs font-medium bg-accent hover:bg-accent-hover text-white inline-flex items-center gap-1 whitespace-nowrap"
                             >
                               <Check className="w-3.5 h-3.5" />
                               <span>Save</span>

@@ -306,7 +306,7 @@ export function LibraryPage() {
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold">Library</h1>
+            <h1 className="text-3xl font-medium tracking-tight">Library</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
               Your notes, indexed knowledge documents, and semantic long-term memories.
             </p>
@@ -350,13 +350,13 @@ export function LibraryPage() {
                   value={notesSearch}
                   onChange={(e) => setNotesSearch(e.target.value)}
                   placeholder="Filter notes…"
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setShowNewNote((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>New note</span>
@@ -370,21 +370,21 @@ export function LibraryPage() {
             {showNewNote && (
               <form
                 onSubmit={handleCreateNote}
-                className="p-4 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
+                className="p-4 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
               >
                 <input
                   required
                   value={newNoteTitle}
                   onChange={(e) => setNewNoteTitle(e.target.value)}
                   placeholder="Note title"
-                  className="w-full px-3.5 py-2 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full px-3.5 py-2 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
                 <textarea
                   rows={3}
                   value={newNoteContent}
                   onChange={(e) => setNewNoteContent(e.target.value)}
                   placeholder="Write details or checklists…"
-                  className="w-full resize-none px-3.5 py-2 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full resize-none px-3.5 py-2 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
                 <div className="flex flex-wrap items-center gap-2">
                   <select
@@ -401,7 +401,7 @@ export function LibraryPage() {
                     value={newNoteTags}
                     onChange={(e) => setNewNoteTags(e.target.value)}
                     placeholder="Tags (comma-separated, local)"
-                    className="flex-1 min-w-[180px] px-3 py-1.5 text-xs rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                    className="flex-1 min-w-[180px] px-3 py-1.5 text-xs rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                   />
                   <button
                     type="button"
@@ -413,7 +413,7 @@ export function LibraryPage() {
                   <button
                     type="submit"
                     disabled={creatingNote}
-                    className="px-4 py-1.5 text-xs font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white"
+                    className="px-4 py-1.5 text-xs font-medium rounded-full bg-accent hover:bg-accent-hover text-white"
                   >
                     {creatingNote ? 'Saving…' : 'Create'}
                   </button>
@@ -455,7 +455,7 @@ export function LibraryPage() {
                   return (
                     <div
                       key={note.id}
-                      className="p-4 sm:p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex items-start gap-3"
+                      className="p-4 sm:p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex items-start gap-3"
                     >
                       <button
                         type="button"
@@ -468,7 +468,7 @@ export function LibraryPage() {
                           );
                         }}
                         aria-label={note.completed ? 'Mark incomplete' : 'Mark complete'}
-                        className="mt-0.5 text-[#676767] dark:text-[#9b9b9b] hover:text-[#3b82f6] shrink-0"
+                        className="mt-0.5 text-[#676767] dark:text-[#9b9b9b] hover:text-accent shrink-0"
                       >
                         {note.completed ? (
                           <CheckCircle2 className="w-5 h-5 text-emerald-500" />
@@ -483,20 +483,20 @@ export function LibraryPage() {
                             <input
                               value={inlineTitle}
                               onChange={(e) => setInlineTitle(e.target.value)}
-                              className="w-full px-3 py-1.5 text-sm font-semibold rounded-lg bg-white dark:bg-[#212121] border border-[#3b82f6] focus:outline-none"
+                              className="w-full px-3 py-1.5 text-sm font-semibold rounded-lg bg-white dark:bg-[#212121] border border-accent focus:outline-none"
                             />
                             <textarea
                               rows={3}
                               value={inlineContent}
                               onChange={(e) => setInlineContent(e.target.value)}
-                              className="w-full resize-none px-3 py-1.5 text-sm rounded-lg bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                              className="w-full resize-none px-3 py-1.5 text-sm rounded-lg bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                             />
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
                                 disabled={savingInline}
                                 onClick={() => saveInlineEdit(note)}
-                                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-[#3b82f6] text-white"
+                                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-accent text-white"
                               >
                                 <Check className="w-3.5 h-3.5" />
                                 <span>{savingInline ? 'Saving…' : 'Save'}</span>
@@ -513,7 +513,7 @@ export function LibraryPage() {
                         ) : (
                           <>
                             <div className="flex flex-wrap items-center gap-2 text-xs text-[#676767] dark:text-[#9b9b9b]">
-                              <span className="capitalize font-medium text-[#3b82f6]">
+                              <span className="capitalize font-medium text-accent">
                                 {note.priority}
                               </span>
                               <span aria-hidden="true">·</span>
@@ -590,7 +590,7 @@ export function LibraryPage() {
                     }}
                     placeholder="Search knowledge base..."
                     aria-label="Search knowledge base"
-                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:border-[#3b82f6]"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:border-accent"
                   />
                 </div>
                 <button
@@ -604,7 +604,7 @@ export function LibraryPage() {
               <button
                 type="button"
                 onClick={() => setKbFormOpen((v) => !v)}
-                className="px-4 py-2 rounded-xl text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white"
+                className="px-4 py-2 rounded-xl text-sm font-medium bg-accent hover:bg-accent-hover text-white"
               >
                 {kbFormOpen ? 'Cancel' : 'Add knowledge'}
               </button>
@@ -613,14 +613,14 @@ export function LibraryPage() {
             {kbFormOpen && (
               <form
                 onSubmit={handleKbAdd}
-                className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
+                className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
               >
                 <input
                   value={kbTitle}
                   onChange={(e) => setKbTitle(e.target.value)}
                   placeholder="Title"
                   aria-label="Knowledge title"
-                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:border-accent"
                 />
                 <textarea
                   value={kbContent}
@@ -628,20 +628,20 @@ export function LibraryPage() {
                   rows={5}
                   placeholder="Content to remember and search later"
                   aria-label="Knowledge content"
-                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:border-[#3b82f6] resize-y"
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:border-accent resize-y"
                 />
                 <input
                   value={kbTags}
                   onChange={(e) => setKbTags(e.target.value)}
                   placeholder="Tags (comma separated)"
                   aria-label="Knowledge tags"
-                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:border-accent"
                 />
                 <div className="flex justify-end">
                   <button
                     type="submit"
                     disabled={kbSaving || !kbTitle.trim() || !kbContent.trim()}
-                    className="px-4 py-2 rounded-xl text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl text-sm font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
                   >
                     {kbSaving ? 'Saving...' : 'Save entry'}
                   </button>
@@ -705,7 +705,7 @@ export function LibraryPage() {
                   {cards.map((entry) => (
                     <div
                       key={entry.id}
-                      className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex items-start justify-between gap-4"
+                      className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex items-start justify-between gap-4"
                     >
                       <div className="space-y-1 min-w-0">
                         {entry.meta.length > 0 && (
@@ -768,12 +768,12 @@ export function LibraryPage() {
                         ? 'Semantic search across memories…'
                         : 'Filter memories by keyword…'
                     }
-                    className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                    className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                   />
                 </div>
 
-                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-xs cursor-pointer select-none">
-                  <Sparkles className="w-3.5 h-3.5 text-[#3b82f6]" />
+                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-xs cursor-pointer select-none">
+                  <Sparkles className="w-3.5 h-3.5 text-accent" />
                   <span>Semantic</span>
                   <input
                     type="checkbox"
@@ -782,7 +782,7 @@ export function LibraryPage() {
                       setSemanticEnabled(e.target.checked);
                       if (!e.target.checked) setSemanticSummary(null);
                     }}
-                    className="accent-[#3b82f6]"
+                    className="accent-accent"
                   />
                 </label>
 
@@ -790,7 +790,7 @@ export function LibraryPage() {
                   <button
                     type="submit"
                     disabled={memSearching}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white"
                   >
                     {memSearching ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -820,7 +820,7 @@ export function LibraryPage() {
               <button
                 type="button"
                 onClick={() => setMemModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Store new memory</span>
@@ -845,7 +845,7 @@ export function LibraryPage() {
             </div>
 
             {semanticSummary && (
-              <div className="p-4 rounded-2xl bg-[#3b82f6]/10 border border-[#3b82f6]/25 text-xs text-[#0d0d0d] dark:text-[#ececec]">
+              <div className="p-4 rounded-2xl bg-accent/10 border border-accent/25 text-xs text-[#0d0d0d] dark:text-[#ececec]">
                 {semanticSummary}
               </div>
             )}
@@ -872,7 +872,7 @@ export function LibraryPage() {
                 {visibleMemories.map((mem) => (
                   <div
                     key={mem.id}
-                    className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex flex-col justify-between gap-3"
+                    className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex flex-col justify-between gap-3"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
@@ -887,7 +887,7 @@ export function LibraryPage() {
                               {mem.importance}
                             </span>
                             {typeof mem.score === 'number' && (
-                              <span className="text-[#3b82f6] font-medium tabular-nums">
+                              <span className="text-accent font-medium tabular-nums">
                                 {Math.round(mem.score * 100)}% match
                               </span>
                             )}
@@ -954,7 +954,7 @@ export function LibraryPage() {
               value={memTitle}
               onChange={(e) => setMemTitle(e.target.value)}
               placeholder="Memory title"
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
 
             <textarea
@@ -963,7 +963,7 @@ export function LibraryPage() {
               value={memContent}
               onChange={(e) => setMemContent(e.target.value)}
               placeholder="Fact, preference, or detail for JARVIS to recall…"
-              className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+              className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
 
             <div className="grid grid-cols-2 gap-3">
@@ -972,7 +972,7 @@ export function LibraryPage() {
                 <select
                   value={memCat}
                   onChange={(e) => setMemCat(e.target.value as MemoryCategory)}
-                  className="w-full px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10"
+                  className="w-full px-3 py-2 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10"
                 >
                   {MEMORY_CATEGORIES.filter((c) => c !== 'All').map((cat) => (
                     <option key={cat} value={cat}>
@@ -986,7 +986,7 @@ export function LibraryPage() {
                 <select
                   value={memImportance}
                   onChange={(e) => setMemImportance(e.target.value as MemoryImportance)}
-                  className="w-full px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10"
+                  className="w-full px-3 py-2 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10"
                 >
                   {IMPORTANCE_LEVELS.map((imp) => (
                     <option key={imp} value={imp}>
@@ -1001,7 +1001,7 @@ export function LibraryPage() {
               value={memTags}
               onChange={(e) => setMemTags(e.target.value)}
               placeholder="Tags (comma-separated)"
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
 
             <div className="flex justify-end gap-2 pt-2">
@@ -1015,7 +1015,7 @@ export function LibraryPage() {
               <button
                 type="submit"
                 disabled={savingMem}
-                className="px-5 py-2 text-sm font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white"
+                className="px-5 py-2 text-sm font-medium rounded-full bg-accent hover:bg-accent-hover text-white"
               >
                 {savingMem ? 'Storing…' : 'Store memory'}
               </button>

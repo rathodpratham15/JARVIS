@@ -375,7 +375,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                   onChange={(e) =>
                     updateSettings({ llm_model: e.target.value, model: e.target.value })
                   }
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10"
                 >
                   {MODEL_GROUPS.map((g) => (
                     <optgroup key={g.provider} label={g.provider}>
@@ -394,7 +394,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                 <select
                   value={settings.language}
                   onChange={(e) => updateSettings({ language: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10"
                 >
                   {LANGUAGES.map((l) => (
                     <option key={l.code} value={l.code}>
@@ -414,7 +414,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                       onClick={() => updateSettings({ personality: p })}
                       className={`px-3 py-2 rounded-xl text-sm border ${
                         settings.personality === p
-                          ? 'border-[#3b82f6] bg-[#3b82f6]/10 text-[#3b82f6] font-medium'
+                          ? 'border-accent bg-accent/10 text-accent font-medium'
                           : 'border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5'
                       }`}
                     >
@@ -437,7 +437,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                   aria-checked={settings.speak_replies}
                   onClick={() => updateSettings({ speak_replies: !settings.speak_replies })}
                   className={`w-11 h-6 rounded-full p-0.5 ${
-                    settings.speak_replies ? 'bg-[#3b82f6]' : 'bg-black/20 dark:bg-white/20'
+                    settings.speak_replies ? 'bg-accent' : 'bg-black/20 dark:bg-white/20'
                   }`}
                 >
                   <span
@@ -462,7 +462,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                       onClick={() => setTheme(mode)}
                       className={`px-3 py-2.5 rounded-xl text-sm capitalize border ${
                         theme === mode
-                          ? 'border-[#3b82f6] bg-[#3b82f6]/10 text-[#3b82f6] font-medium'
+                          ? 'border-accent bg-accent/10 text-accent font-medium'
                           : 'border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5'
                       }`}
                     >
@@ -475,9 +475,9 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
               <div className="space-y-2">
                 <label className="block text-sm font-medium">Accent color</label>
                 <div className="flex items-center gap-3">
-                  <span className="w-6 h-6 rounded-full bg-[#3b82f6] ring-2 ring-[#3b82f6]/40 ring-offset-2 ring-offset-white dark:ring-offset-[#2f2f2f]" />
+                  <span className="w-6 h-6 rounded-full bg-accent ring-2 ring-accent/40 ring-offset-2 ring-offset-white dark:ring-offset-[#2f2f2f]" />
                   <span className="text-sm text-[#676767] dark:text-[#9b9b9b]">
-                    Soft Blue (#3b82f6) — Signature JARVIS accent
+                    Black & white — signature JARVIS look
                   </span>
                 </div>
               </div>
@@ -491,7 +491,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                 <select
                   value={settings.tts_voice}
                   onChange={(e) => updateSettings({ tts_voice: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10"
                 >
                   {TTS_VOICES.map((v) => (
                     <option key={v} value={v}>
@@ -514,7 +514,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                   aria-checked={settings.wake_word_enabled}
                   onClick={() => updateSettings({ wake_word_enabled: !settings.wake_word_enabled })}
                   className={`w-11 h-6 rounded-full p-0.5 ${
-                    settings.wake_word_enabled ? 'bg-[#3b82f6]' : 'bg-black/20 dark:bg-white/20'
+                    settings.wake_word_enabled ? 'bg-accent' : 'bg-black/20 dark:bg-white/20'
                   }`}
                 >
                   <span
@@ -538,7 +538,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                   aria-checked={hideVoiceTranscript}
                   onClick={() => setHideVoiceTranscript(!hideVoiceTranscript)}
                   className={`w-11 h-6 rounded-full p-0.5 ${
-                    hideVoiceTranscript ? 'bg-[#3b82f6]' : 'bg-black/20 dark:bg-white/20'
+                    hideVoiceTranscript ? 'bg-accent' : 'bg-black/20 dark:bg-white/20'
                   }`}
                 >
                   <span
@@ -562,7 +562,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                   aria-checked={wearableMode}
                   onClick={() => setWearableMode(!wearableMode)}
                   className={`w-11 h-6 rounded-full p-0.5 ${
-                    wearableMode ? 'bg-[#3b82f6]' : 'bg-black/20 dark:bg-white/20'
+                    wearableMode ? 'bg-accent' : 'bg-black/20 dark:bg-white/20'
                   }`}
                 >
                   <span
@@ -585,7 +585,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                     onClick={() => setGoogleExpanded((v) => !v)}
                     className="flex items-start gap-3 text-left min-w-0 flex-1"
                   >
-                    <div className="w-9 h-9 rounded-xl bg-[#3b82f6]/15 text-[#3b82f6] flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
                       <Mail className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
@@ -649,7 +649,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                             toast.success('Connected Google Workspace.');
                           }
                         }}
-                        className="px-3.5 py-1.5 text-xs font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap"
+                        className="px-3.5 py-1.5 text-xs font-medium rounded-full bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
                       >
                         Connect
                       </button>
@@ -740,7 +740,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                         toast.error(err instanceof Error && err.message ? err.message : 'Unable to start Spotify connect.');
                       }
                     }}
-                    className="px-3.5 py-1.5 text-xs font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap"
+                    className="px-3.5 py-1.5 text-xs font-medium rounded-full bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
                   >
                     Connect
                   </button>
@@ -830,7 +830,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                               {dev.id}
                             </span>
                           </div>
-                          <span className="text-[11px] font-medium text-[#3b82f6] capitalize shrink-0">
+                          <span className="text-[11px] font-medium text-accent capitalize shrink-0">
                             {dev.state}
                           </span>
                         </div>
@@ -904,7 +904,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                   onClick={handleToggleBrowserNotifications}
                   className={`w-11 h-6 rounded-full p-0.5 shrink-0 ${
                     settings.browser_notifications
-                      ? 'bg-[#3b82f6]'
+                      ? 'bg-accent'
                       : 'bg-black/20 dark:bg-white/20'
                   }`}
                 >
@@ -930,7 +930,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                   aria-checked={Boolean(settings.web_push_enabled)}
                   onClick={handleToggleWebPush}
                   className={`w-11 h-6 rounded-full p-0.5 shrink-0 disabled:opacity-50 ${
-                    settings.web_push_enabled ? 'bg-[#3b82f6]' : 'bg-black/20 dark:bg-white/20'
+                    settings.web_push_enabled ? 'bg-accent' : 'bg-black/20 dark:bg-white/20'
                   }`}
                 >
                   <span
@@ -1046,7 +1046,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-medium flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-[#3b82f6]" />
+                      <Sparkles className="w-4 h-4 text-accent" />
                       <span>Setup progress</span>
                     </p>
                     <p className="text-xs text-[#676767] dark:text-[#9b9b9b] tabular-nums">
@@ -1061,7 +1061,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                       closeSettingsModal();
                       setOnboardingOpen(true);
                     }}
-                    className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap"
+                    className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
                   >
                     {user?.onboarding_complete ? 'Review onboarding' : 'Resume onboarding'}
                   </button>
@@ -1069,7 +1069,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                 <div className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
                   <div
                     style={{ width: `${onboardingPct}%` }}
-                    className="h-full rounded-full bg-[#3b82f6] transition-[width] duration-300"
+                    className="h-full rounded-full bg-accent transition-[width] duration-300"
                   />
                 </div>
               </div>
@@ -1087,12 +1087,12 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                     value={displayNameInput}
                     onChange={(e) => setDisplayNameInput(e.target.value)}
                     placeholder="Your display name"
-                    className="flex-1 px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                    className="flex-1 px-3 py-2 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                   />
                   <button
                     type="submit"
                     disabled={savingProfile || !displayNameInput.trim()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
                   >
                     {savingProfile ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1115,7 +1115,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                     <p className="mt-1 text-sm font-medium capitalize">{user?.role || 'user'}</p>
                   </div>
                   {user?.plan && (
-                    <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#3b82f6]/15 text-[#3b82f6]">
+                    <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-accent/15 text-accent">
                       {user.plan}
                     </span>
                   )}
@@ -1168,12 +1168,12 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                         onChange={(e) => setAdminSecret(e.target.value)}
                         placeholder="Admin secret"
                         aria-label="Admin secret"
-                        className="flex-1 px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                        className="flex-1 px-3 py-2 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                       />
                       <button
                         type="submit"
                         disabled={adminBusy || !adminSecret.trim()}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
                       >
                         {adminBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                         <span>Submit</span>

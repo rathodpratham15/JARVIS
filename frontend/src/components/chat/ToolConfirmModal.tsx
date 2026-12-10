@@ -53,7 +53,7 @@ export function ToolConfirmModal({ request, submitting, onDecision }: ToolConfir
           </button>
         </div>
 
-        <pre className="mt-4 p-3.5 rounded-xl bg-[#f4f4f4] dark:bg-[#171717] border border-black/10 dark:border-white/10 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words text-[#0d0d0d] dark:text-[#ececec]">
+        <pre className="mt-4 p-3.5 rounded-xl bg-white shadow-sm dark:bg-[#171717] border border-black/10 dark:border-white/10 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words text-[#0d0d0d] dark:text-[#ececec]">
           {request.description}
         </pre>
 
@@ -70,7 +70,7 @@ export function ToolConfirmModal({ request, submitting, onDecision }: ToolConfir
             type="button"
             disabled={submitting}
             onClick={() => onDecision(true)}
-            className="px-5 py-2 text-sm font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap disabled:opacity-50"
+            className="px-5 py-2 text-sm font-medium rounded-full bg-accent hover:bg-accent-hover text-white whitespace-nowrap disabled:opacity-50"
           >
             {submitting ? 'Executing…' : 'Confirm'}
           </button>

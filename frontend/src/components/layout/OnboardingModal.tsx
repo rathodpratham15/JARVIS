@@ -148,7 +148,7 @@ export function OnboardingModal() {
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#3b82f6]" />
+              <Sparkles className="w-4 h-4 text-accent" />
               <span className="text-xs font-medium text-[#676767] dark:text-[#9b9b9b] tabular-nums">
                 Step {step} of 3
               </span>
@@ -178,7 +178,7 @@ export function OnboardingModal() {
             <div
               key={idx}
               className={`h-1.5 rounded-full ${
-                idx <= step ? 'bg-[#3b82f6]' : 'bg-black/10 dark:bg-white/10'
+                idx <= step ? 'bg-accent' : 'bg-black/10 dark:bg-white/10'
               }`}
             />
           ))}
@@ -196,7 +196,7 @@ export function OnboardingModal() {
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="How should JARVIS address you?"
-                className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
               />
             </div>
 
@@ -212,7 +212,7 @@ export function OnboardingModal() {
                     onClick={() => setUseCase(opt)}
                     className={`p-3 rounded-xl text-left text-xs border transition-colors ${
                       useCase === opt
-                        ? 'border-[#3b82f6] bg-[#3b82f6]/10 text-[#0d0d0d] dark:text-[#ececec] font-medium'
+                        ? 'border-accent bg-accent/10 text-[#0d0d0d] dark:text-[#ececec] font-medium'
                         : 'border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-[#404040] dark:text-[#d4d4d4]'
                     }`}
                   >
@@ -234,7 +234,7 @@ export function OnboardingModal() {
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                 <span>Continue</span>
@@ -259,7 +259,7 @@ export function OnboardingModal() {
                     onClick={() => updateSettings({ personality: p })}
                     className={`px-3 py-2 rounded-xl text-xs font-medium border ${
                       settings.personality === p
-                        ? 'border-[#3b82f6] bg-[#3b82f6]/10 text-[#3b82f6]'
+                        ? 'border-accent bg-accent/10 text-accent'
                         : 'border-black/10 dark:border-white/10 text-[#404040] dark:text-[#d4d4d4]'
                     }`}
                   >
@@ -282,7 +282,7 @@ export function OnboardingModal() {
                 aria-checked={wearableMode}
                 onClick={() => setWearableMode(!wearableMode)}
                 className={`w-11 h-6 rounded-full p-0.5 shrink-0 ${
-                  wearableMode ? 'bg-[#3b82f6]' : 'bg-black/20 dark:bg-white/20'
+                  wearableMode ? 'bg-accent' : 'bg-black/20 dark:bg-white/20'
                 }`}
               >
                 <span
@@ -333,7 +333,7 @@ export function OnboardingModal() {
                   type="button"
                   disabled={saving}
                   onClick={handleNextStep2}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
                 >
                   <span>Continue</span>
                   <ArrowRight className="w-4 h-4" />
@@ -349,7 +349,7 @@ export function OnboardingModal() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="p-3.5 rounded-xl bg-[#f4f4f4] dark:bg-[#212121] space-y-1">
                 <div className="flex items-center gap-2 text-sm font-semibold">
-                  <Mail className="w-4 h-4 text-[#3b82f6]" />
+                  <Mail className="w-4 h-4 text-accent" />
                   <span>Workspace &amp; Mail</span>
                 </div>
                 <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
@@ -359,7 +359,7 @@ export function OnboardingModal() {
 
               <div className="p-3.5 rounded-xl bg-[#f4f4f4] dark:bg-[#212121] space-y-1">
                 <div className="flex items-center gap-2 text-sm font-semibold">
-                  <Contact className="w-4 h-4 text-[#3b82f6]" />
+                  <Contact className="w-4 h-4 text-accent" />
                   <span>Contacts lookup</span>
                 </div>
                 <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
@@ -369,7 +369,7 @@ export function OnboardingModal() {
 
               <div className="p-3.5 rounded-xl bg-[#f4f4f4] dark:bg-[#212121] space-y-1">
                 <div className="flex items-center gap-2 text-sm font-semibold">
-                  <CloudSun className="w-4 h-4 text-[#3b82f6]" />
+                  <CloudSun className="w-4 h-4 text-accent" />
                   <span>Air-quality &amp; weather</span>
                 </div>
                 <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
@@ -379,7 +379,7 @@ export function OnboardingModal() {
 
               <div className="p-3.5 rounded-xl bg-[#f4f4f4] dark:bg-[#212121] space-y-1">
                 <div className="flex items-center gap-2 text-sm font-semibold">
-                  <Monitor className="w-4 h-4 text-[#3b82f6]" />
+                  <Monitor className="w-4 h-4 text-accent" />
                   <span>Agents &amp; Computer Use</span>
                 </div>
                 <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
@@ -409,7 +409,7 @@ export function OnboardingModal() {
                   type="button"
                   disabled={saving}
                   onClick={handleFinish}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                   <span>Finish setup</span>

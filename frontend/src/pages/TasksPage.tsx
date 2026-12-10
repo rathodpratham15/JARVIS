@@ -137,7 +137,7 @@ export function TasksPage() {
 
   const statusTone = (status: TaskStatus) => {
     if (status === 'done') return 'text-emerald-600 dark:text-emerald-400';
-    if (status === 'running') return 'text-[#3b82f6]';
+    if (status === 'running') return 'text-accent';
     if (status === 'failed') return 'text-red-500';
     if (status === 'cancelled') return 'text-[#676767] dark:text-[#9b9b9b]';
     return 'text-amber-500';
@@ -147,7 +147,7 @@ export function TasksPage() {
     <div className="h-full overflow-y-auto px-4 sm:px-8 py-6">
       <div className="max-w-4xl mx-auto space-y-6">
         <div>
-          <h1 className="text-xl font-semibold">Agent Tasks</h1>
+          <h1 className="text-3xl font-medium tracking-tight">Agent Tasks</h1>
           <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
             Dispatch autonomous background research and multi-step tool jobs. Auto-refreshes every 10s.
           </p>
@@ -156,14 +156,14 @@ export function TasksPage() {
         {/* Launch Box */}
         <form
           onSubmit={handleDispatch}
-          className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
+          className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
         >
           <textarea
             rows={3}
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
             placeholder="Describe a goal for a background agent to execute autonomously…"
-            className="w-full resize-none px-4 py-3 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+            className="w-full resize-none px-4 py-3 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -183,7 +183,7 @@ export function TasksPage() {
             <button
               type="submit"
               disabled={dispatching || !goal.trim()}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50 whitespace-nowrap"
             >
               {dispatching ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -287,7 +287,7 @@ export function TasksPage() {
               return (
                 <div
                   key={task.id}
-                  className="rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 overflow-hidden"
+                  className="rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 overflow-hidden"
                 >
                   <div className="p-4 flex items-start justify-between gap-4">
                     <div className="min-w-0 flex-1 space-y-1.5">
@@ -329,7 +329,7 @@ export function TasksPage() {
                             if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                             if (e.key === 'Escape') setRenamingId(null);
                           }}
-                          className="w-full max-w-md px-2.5 py-1 text-sm rounded-lg bg-white dark:bg-[#171717] border border-[#3b82f6] focus:outline-none"
+                          className="w-full max-w-md px-2.5 py-1 text-sm rounded-lg bg-white dark:bg-[#171717] border border-accent focus:outline-none"
                         />
                       ) : (
                         <button
@@ -338,7 +338,7 @@ export function TasksPage() {
                             if (!expanded[task.id]) void refreshTask(task.id);
                             setExpanded((prev) => ({ ...prev, [task.id]: !prev[task.id] }));
                           }}
-                          className="flex items-center gap-2 text-left text-sm font-semibold hover:text-[#3b82f6]"
+                          className="flex items-center gap-2 text-left text-sm font-semibold hover:text-accent"
                         >
                           {isOpen ? (
                             <ChevronDown className="w-4 h-4 shrink-0" />
@@ -359,7 +359,7 @@ export function TasksPage() {
                                 ? 'bg-[#676767]/50'
                               : task.status === 'done'
                                 ? 'bg-emerald-500'
-                                : 'bg-[#3b82f6]'
+                                : 'bg-accent'
                           }`}
                         />
                       </div>

@@ -66,7 +66,7 @@ export function PluginsPage() {
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold">Plugins</h1>
+            <h1 className="text-3xl font-medium tracking-tight">Plugins</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
               Extend JARVIS routing and tool capabilities with custom Python modules.
             </p>
@@ -121,17 +121,17 @@ export function PluginsPage() {
           }}
           className={`p-6 rounded-2xl border-2 border-dashed text-center space-y-2 transition-colors ${
             dragging
-              ? 'border-[#3b82f6] bg-[#3b82f6]/10'
+              ? 'border-accent bg-accent/10'
               : 'border-black/15 dark:border-white/15 bg-[#f9f9f9] dark:bg-[#2a2a2a]'
           }`}
         >
-          <Upload className="w-6 h-6 mx-auto text-[#3b82f6]" />
+          <Upload className="w-6 h-6 mx-auto text-accent" />
           <p className="text-sm font-medium">Drag and drop a Python (.py) plugin here</p>
           <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
             Must define a subclass of <code className="font-mono">BasePlugin</code> implementing{' '}
             <code className="font-mono">get_manifest</code> and <code className="font-mono">run</code>.
           </p>
-          <label className="inline-block mt-1 px-4 py-2 rounded-full text-xs font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white cursor-pointer">
+          <label className="inline-block mt-1 px-4 py-2 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white cursor-pointer">
             <span>Choose .py file</span>
             <input
               type="file"
@@ -185,7 +185,7 @@ export function PluginsPage() {
               {plugins.map((pl) => (
                 <div
                   key={pl.name}
-                  className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[#676767] dark:text-[#9b9b9b]">
@@ -231,7 +231,7 @@ export function PluginsPage() {
                         toast.info(`${pl.name} ${next ? 'enabled' : 'disabled'}.`);
                       }}
                       className={`w-11 h-6 rounded-full p-0.5 ${
-                        pl.enabled ? 'bg-[#3b82f6]' : 'bg-black/20 dark:bg-white/20'
+                        pl.enabled ? 'bg-accent' : 'bg-black/20 dark:bg-white/20'
                       }`}
                     >
                       <span
@@ -257,7 +257,7 @@ export function PluginsPage() {
         </div>
 
         {/* Collapsible Starter Template */}
-        <div className="rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 overflow-hidden">
+        <div className="rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-3.5">
             <button
               type="button"
@@ -280,7 +280,7 @@ export function PluginsPage() {
                 setTimeout(() => setCopied(false), 1800);
                 toast.success('Copied starter template.');
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#3b82f6] hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
             >
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? 'Copied' : 'Copy template'}</span>

@@ -69,14 +69,14 @@ export function QuickResearchModal() {
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="Full name"
-            className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+            className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
           />
           <input
             type="text"
             value={company}
             onChange={(e) => setCompany(e.target.value)}
             placeholder="Company or affiliation (optional)"
-            className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+            className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
           />
           <div className="flex items-center justify-between gap-2 pt-1">
             <button
@@ -92,7 +92,7 @@ export function QuickResearchModal() {
             <button
               type="submit"
               disabled={loading || !subject.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-full bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
               <span>{loading ? 'Compiling…' : 'Compile dossier'}</span>
@@ -109,7 +109,7 @@ export function QuickResearchModal() {
                   href={result.linkedin_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs text-[#3b82f6] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs text-accent hover:underline"
                 >
                   <span>LinkedIn</span>
                   <ExternalLink className="w-3 h-3" />
@@ -129,7 +129,7 @@ export function QuickResearchModal() {
                   setQuickResearchOpen(false);
                   navigate('/chat');
                 }}
-                className="px-3.5 py-1.5 text-xs font-medium rounded-full bg-[#3b82f6] text-white hover:bg-[#2563eb]"
+                className="px-3.5 py-1.5 text-xs font-medium rounded-full bg-accent text-white hover:bg-accent-hover"
               >
                 Ask JARVIS about this
               </button>

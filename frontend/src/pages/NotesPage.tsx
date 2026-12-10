@@ -153,7 +153,7 @@ export function NotesPage() {
   const priorityTone = (p: PriorityLevel) => {
     if (p === 'critical') return 'text-red-500';
     if (p === 'high') return 'text-amber-500';
-    if (p === 'medium') return 'text-[#3b82f6]';
+    if (p === 'medium') return 'text-accent';
     return 'text-[#676767] dark:text-[#9b9b9b]';
   };
 
@@ -162,7 +162,7 @@ export function NotesPage() {
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold">Notes</h1>
+            <h1 className="text-3xl font-medium tracking-tight">Notes</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
               Action items, saved research briefs, and daily checklists. Priority &amp; tags are client-side only.
             </p>
@@ -170,7 +170,7 @@ export function NotesPage() {
           <button
             type="button"
             onClick={() => openCompose()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>New note</span>
@@ -210,14 +210,14 @@ export function NotesPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search notes…"
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
               />
             </div>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as NoteSort)}
               aria-label="Sort notes"
-              className="px-3 py-2 text-xs rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10"
+              className="px-3 py-2 text-xs rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10"
             >
               <option value="newest">Newest</option>
               <option value="priority">Priority</option>
@@ -259,13 +259,13 @@ export function NotesPage() {
             {filtered.map((note) => (
               <div
                 key={note.id}
-                className="p-4 sm:p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex items-start gap-3.5"
+                className="p-4 sm:p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex items-start gap-3.5"
               >
                 <button
                   type="button"
                   onClick={() => toggleComplete(note)}
                   aria-label={note.completed ? 'Mark incomplete' : 'Mark complete'}
-                  className="mt-0.5 text-[#676767] dark:text-[#9b9b9b] hover:text-[#3b82f6] shrink-0"
+                  className="mt-0.5 text-[#676767] dark:text-[#9b9b9b] hover:text-accent shrink-0"
                 >
                   {note.completed ? (
                     <CheckCircle2 className="w-5 h-5 text-emerald-500" />
@@ -280,13 +280,13 @@ export function NotesPage() {
                       <input
                         value={inlineTitle}
                         onChange={(e) => setInlineTitle(e.target.value)}
-                        className="w-full px-3 py-1.5 text-sm font-semibold rounded-lg bg-white dark:bg-[#212121] border border-[#3b82f6] focus:outline-none"
+                        className="w-full px-3 py-1.5 text-sm font-semibold rounded-lg bg-white dark:bg-[#212121] border border-accent focus:outline-none"
                       />
                       <textarea
                         rows={3}
                         value={inlineContent}
                         onChange={(e) => setInlineContent(e.target.value)}
-                        className="w-full resize-none px-3 py-1.5 text-sm rounded-lg bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                        className="w-full resize-none px-3 py-1.5 text-sm rounded-lg bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                       />
                       <div className="flex items-center gap-2">
                         <button
@@ -303,7 +303,7 @@ export function NotesPage() {
                             setInlineEditId(null);
                             toast.success('Note updated.');
                           }}
-                          className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-[#3b82f6] text-white"
+                          className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-accent text-white"
                         >
                           <Check className="w-3.5 h-3.5" />
                           <span>Save</span>
@@ -417,7 +417,7 @@ export function NotesPage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Note title"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
 
@@ -430,7 +430,7 @@ export function NotesPage() {
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder="Write details, takeaways, or checklists…"
-                  className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
 
@@ -441,7 +441,7 @@ export function NotesPage() {
                 <select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10"
                 >
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
@@ -458,7 +458,7 @@ export function NotesPage() {
                   value={tagsInput}
                   onChange={(e) => setTagsInput(e.target.value)}
                   placeholder="work, follow-up, engineering"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
             </div>
@@ -474,7 +474,7 @@ export function NotesPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 text-sm font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white"
+                className="px-5 py-2 text-sm font-medium rounded-full bg-accent hover:bg-accent-hover text-white"
               >
                 {saving ? 'Saving…' : editingNote ? 'Save changes' : 'Create note'}
               </button>

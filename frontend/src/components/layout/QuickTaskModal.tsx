@@ -62,7 +62,7 @@ export function QuickTaskModal() {
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Bot className="w-4 h-4 text-[#3b82f6]" />
+            <Bot className="w-4 h-4 text-accent" />
             <h2 className="text-base font-semibold">Launch background agent</h2>
           </div>
           <button
@@ -82,7 +82,7 @@ export function QuickTaskModal() {
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
           placeholder="Describe a multi-step goal for JARVIS to execute in the background…"
-          className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+          className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
         />
 
         <div className="flex flex-wrap gap-1.5">
@@ -105,7 +105,7 @@ export function QuickTaskModal() {
               setQuickTaskOpen(false);
               navigate('/tasks');
             }}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#3b82f6] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
           >
             <span>Open Agent Tasks</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -122,7 +122,7 @@ export function QuickTaskModal() {
             <button
               type="submit"
               disabled={submitting || !goal.trim()}
-              className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-medium rounded-full bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
             >
               {submitting ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

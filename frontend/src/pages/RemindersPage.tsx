@@ -161,7 +161,7 @@ export function RemindersPage() {
   const priorityTone = (p: PriorityLevel) => {
     if (p === 'critical') return 'text-red-500';
     if (p === 'high') return 'text-amber-500';
-    if (p === 'medium') return 'text-[#3b82f6]';
+    if (p === 'medium') return 'text-accent';
     return 'text-[#676767] dark:text-[#9b9b9b]';
   };
 
@@ -171,7 +171,7 @@ export function RemindersPage() {
         {/* Left: Reminders List + Active Timers */}
         <div className="lg:col-span-7 space-y-6">
           <div>
-            <h1 className="text-xl font-semibold">Reminders</h1>
+            <h1 className="text-3xl font-medium tracking-tight">Reminders</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
               Scheduled alarms, chimes, and live countdown timers.
             </p>
@@ -200,7 +200,7 @@ export function RemindersPage() {
                 {'count' in t && t.count > 0 && (
                   <span
                     className={`ml-1.5 inline-flex min-w-[18px] justify-center rounded-full px-1.5 text-[10px] font-semibold ${
-                      t.id === 'due' ? 'bg-red-500 text-white' : 'bg-[#3b82f6]/15 text-[#3b82f6]'
+                      t.id === 'due' ? 'bg-red-500 text-white' : 'bg-accent/15 text-accent'
                     }`}
                   >
                     {t.count}
@@ -242,7 +242,7 @@ export function RemindersPage() {
               {filtered.map((item) => (
                 <div
                   key={item.id}
-                  className="p-4 sm:p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
+                  className="p-4 sm:p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1 min-w-0">
@@ -304,7 +304,7 @@ export function RemindersPage() {
           {/* Active Timers */}
           <div className="space-y-3 pt-2">
             <h2 className="text-base font-semibold flex items-center gap-2">
-              <Timer className="w-4 h-4 text-[#3b82f6]" />
+              <Timer className="w-4 h-4 text-accent" />
               <span>Timers</span>
             </h2>
             {timers.length === 0 ? (
@@ -314,7 +314,7 @@ export function RemindersPage() {
                 {timers.map((tm) => (
                   <div
                     key={tm.id}
-                    className="p-4 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-2.5"
+                    className="p-4 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
@@ -325,7 +325,7 @@ export function RemindersPage() {
                       </div>
                       <span
                         className={`font-mono text-lg font-semibold tabular-nums ${
-                          tm.remaining_seconds <= 0 ? 'text-emerald-500' : 'text-[#3b82f6]'
+                          tm.remaining_seconds <= 0 ? 'text-emerald-500' : 'text-accent'
                         }`}
                       >
                         {tm.remaining_seconds <= 0 ? 'Done' : formatTimer(tm.remaining_seconds)}
@@ -334,7 +334,7 @@ export function RemindersPage() {
                     {tm.total_seconds > 0 && (
                       <div className="h-1 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#3b82f6] transition-[width] duration-1000 ease-linear"
+                          className="h-full rounded-full bg-accent transition-[width] duration-1000 ease-linear"
                           style={{
                             width: `${Math.max(0, Math.min(100, (1 - tm.remaining_seconds / tm.total_seconds) * 100))}%`,
                           }}
@@ -351,10 +351,10 @@ export function RemindersPage() {
         {/* Right: New Alarm Form */}
         <form
           onSubmit={handleCreate}
-          className="lg:col-span-5 p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-4"
+          className="lg:col-span-5 p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-4"
         >
           <div className="flex items-center gap-2">
-            <Bell className="w-4 h-4 text-[#3b82f6]" />
+            <Bell className="w-4 h-4 text-accent" />
             <h2 className="text-base font-semibold">New alarm</h2>
           </div>
 
@@ -365,7 +365,7 @@ export function RemindersPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Join investor call"
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
           </div>
 
@@ -378,7 +378,7 @@ export function RemindersPage() {
               required
               value={dateTime}
               onChange={(e) => setDateTime(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
             <div className="flex flex-wrap gap-1.5">
               {(
@@ -447,7 +447,7 @@ export function RemindersPage() {
             <button
               type="submit"
               disabled={creating || !title.trim()}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50 whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>{creating ? 'Setting…' : 'Set alarm'}</span>

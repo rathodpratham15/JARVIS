@@ -14,7 +14,7 @@ export function DossierCard({ subject, dossier, loading, error, onRetry }: Props
   if (loading) {
     return (
       <div className="flex items-center gap-2.5 text-sm text-[#676767] dark:text-[#9b9b9b]">
-        <Loader2 className="w-4 h-4 text-[#3b82f6] animate-spin" />
+        <Loader2 className="w-4 h-4 text-accent animate-spin" />
         <span>Researching public sources for {subject}…</span>
       </div>
     );
@@ -26,7 +26,7 @@ export function DossierCard({ subject, dossier, loading, error, onRetry }: Props
         <button
           type="button"
           onClick={onRetry}
-          className="px-3 py-1.5 text-xs font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white shrink-0"
+          className="px-3 py-1.5 text-xs font-medium rounded-full bg-accent hover:bg-accent-hover text-white shrink-0"
         >
           Retry
         </button>
@@ -41,7 +41,7 @@ export function DossierCard({ subject, dossier, loading, error, onRetry }: Props
           href={dossier.linkedin_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-medium text-[#3b82f6] hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
         >
           <span>LinkedIn</span>
           <ExternalLink className="w-3 h-3" />
@@ -79,7 +79,7 @@ export function DossierCard({ subject, dossier, loading, error, onRetry }: Props
                   href={src.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#3b82f6] hover:underline"
+                  className="text-accent hover:underline"
                 >
                   {src.title || src.url}
                 </a>

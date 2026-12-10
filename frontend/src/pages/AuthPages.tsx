@@ -82,7 +82,7 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
           <Link to="/" className="text-xl font-semibold tracking-tight">
             JARVIS
           </Link>
-          <h1 className="text-2xl font-semibold">
+          <h1 className="text-3xl font-medium tracking-tight">
             {mode === 'login' ? 'Welcome back' : 'Create your account'}
           </h1>
           <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
@@ -92,7 +92,7 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
           </p>
         </div>
 
-        <div className="p-6 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-5">
+        <div className="p-6 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-5">
           {error && (
             <div className="p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-xs text-red-600 dark:text-red-300">
               {error}
@@ -111,7 +111,7 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Enter username"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
 
@@ -127,7 +127,7 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                   />
                 </div>
               )}
@@ -144,7 +144,7 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-3.5 pr-10 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                    className="w-full pl-3.5 pr-10 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                   />
                   <button
                     type="button"
@@ -160,7 +160,7 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                className="w-full py-2.5 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
               >
                 {loading ? 'Please wait…' : mode === 'login' ? 'Continue' : 'Create account'}
               </button>
@@ -225,14 +225,14 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
           {mode === 'login' ? (
             <>
               Don&rsquo;t have an account?{' '}
-              <Link to="/signup" className="text-[#3b82f6] font-medium hover:underline">
+              <Link to="/signup" className="text-accent font-medium hover:underline">
                 Sign up
               </Link>
             </>
           ) : (
             <>
               Already have an account?{' '}
-              <Link to="/login" className="text-[#3b82f6] font-medium hover:underline">
+              <Link to="/login" className="text-accent font-medium hover:underline">
                 Log in
               </Link>
             </>
@@ -289,7 +289,7 @@ export function AuthCallbackPage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-white dark:bg-[#212121] text-[#0d0d0d] dark:text-[#ececec]">
-      <Loader2 className="w-6 h-6 animate-spin text-[#3b82f6]" />
+      <Loader2 className="w-6 h-6 animate-spin text-accent" />
       <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">Completing sign-in…</p>
     </div>
   );

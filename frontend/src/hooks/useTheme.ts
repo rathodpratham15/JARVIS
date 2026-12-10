@@ -5,7 +5,7 @@ import type { ThemeMode } from '../types';
 export function useTheme() {
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     const stored = localStorage.getItem(STORAGE_KEYS.THEME) as ThemeMode | null;
-    return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'dark';
+    return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'light';
   });
 
   useEffect(() => {

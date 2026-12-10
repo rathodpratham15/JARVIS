@@ -122,7 +122,7 @@ export function PublicScanPage() {
       <main className="w-full max-w-md flex-1 flex flex-col items-center justify-center py-6">
         {phase === 'verifying' && (
           <div className="text-center space-y-3">
-            <Loader2 className="w-7 h-7 animate-spin text-[#3b82f6] mx-auto" />
+            <Loader2 className="w-7 h-7 animate-spin text-accent mx-auto" />
             <p className="text-sm text-white/75">Verifying scanner token…</p>
           </div>
         )}
@@ -153,15 +153,15 @@ export function PublicScanPage() {
               )}
 
               <div className="pointer-events-none absolute inset-8">
-                <span className="absolute top-0 left-0 w-7 h-7 border-t-2 border-l-2 border-[#3b82f6] rounded-tl-lg" />
-                <span className="absolute top-0 right-0 w-7 h-7 border-t-2 border-r-2 border-[#3b82f6] rounded-tr-lg" />
-                <span className="absolute bottom-0 left-0 w-7 h-7 border-b-2 border-l-2 border-[#3b82f6] rounded-bl-lg" />
-                <span className="absolute bottom-0 right-0 w-7 h-7 border-b-2 border-r-2 border-[#3b82f6] rounded-br-lg" />
+                <span className="absolute top-0 left-0 w-7 h-7 border-t-2 border-l-2 border-accent rounded-tl-lg" />
+                <span className="absolute top-0 right-0 w-7 h-7 border-t-2 border-r-2 border-accent rounded-tr-lg" />
+                <span className="absolute bottom-0 left-0 w-7 h-7 border-b-2 border-l-2 border-accent rounded-bl-lg" />
+                <span className="absolute bottom-0 right-0 w-7 h-7 border-b-2 border-r-2 border-accent rounded-br-lg" />
               </div>
 
               {phase === 'scanning' && (
                 <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2">
-                  <Loader2 className="w-7 h-7 animate-spin text-[#3b82f6]" />
+                  <Loader2 className="w-7 h-7 animate-spin text-accent" />
                   <span className="text-xs text-white/80">Matching face…</span>
                 </div>
               )}
@@ -171,7 +171,7 @@ export function PublicScanPage() {
               type="button"
               disabled={phase === 'scanning'}
               onClick={handleScanFace}
-              className="w-full py-3.5 rounded-full text-sm font-semibold bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+              className="w-full py-3.5 rounded-full text-sm font-semibold bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
             >
               {phase === 'scanning' ? 'Scanning…' : 'Scan face'}
             </button>
@@ -188,7 +188,7 @@ export function PublicScanPage() {
                   className="w-28 h-28 rounded-full object-cover mx-auto border border-white/15"
                 />
                 <div className="space-y-1">
-                  <h1 className="text-xl font-semibold">{result.person.name}</h1>
+                  <h1 className="text-3xl font-medium tracking-tight">{result.person.name}</h1>
                   <p className="text-sm text-white/70">{result.person.role}</p>
                   <p className="text-xs text-white/50 tabular-nums">
                     {result.person.age ? `Age ~${result.person.age} · ` : ''}

@@ -106,10 +106,10 @@ export function WebSearchPanel() {
                   href={r.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 hover:border-[#3b82f6]"
+                  className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 hover:border-accent"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#3b82f6] truncate">{r.title}</p>
+                    <p className="text-sm font-medium text-accent truncate">{r.title}</p>
                     <p className={`text-xs ${MUTED} mt-0.5`}>{r.snippet}</p>
                   </div>
                   <ExternalLink className="w-3.5 h-3.5 text-[#676767] shrink-0 mt-1" />
@@ -160,7 +160,7 @@ function Section({
                 href={it}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#3b82f6] hover:underline"
+                className="text-accent hover:underline"
               >
                 {it}
               </a>

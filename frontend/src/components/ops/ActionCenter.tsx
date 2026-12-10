@@ -22,7 +22,7 @@ function statusTone(status: string) {
   if (status === 'completed') return 'text-emerald-600 dark:text-emerald-400';
   if (status === 'failed') return 'text-red-500';
   if (status === 'cancelled') return 'text-amber-500';
-  return 'text-[#3b82f6]';
+  return 'text-accent';
 }
 
 type RequestKind = 'app' | 'files' | 'message';
@@ -183,7 +183,7 @@ export function ActionCenter() {
               >
                 <div className="min-w-0 text-sm">
                   <p className="font-medium">
-                    <span className="font-mono text-[#3b82f6]">{a.action_type}</span>
+                    <span className="font-mono text-accent">{a.action_type}</span>
                     <span className={MUTED}> · </span>
                     <span className="break-all">{a.target}</span>
                   </p>
@@ -375,7 +375,7 @@ export function ActionCenter() {
                 />
                 <div className="min-w-0 flex-1 text-xs space-y-0.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-medium text-[#3b82f6]">{a.action_type}</span>
+                    <span className="font-mono font-medium text-accent">{a.action_type}</span>
                     <span className={`font-medium capitalize ${statusTone(a.status)}`}>
                       {a.status}
                     </span>

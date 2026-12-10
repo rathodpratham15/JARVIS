@@ -418,7 +418,7 @@ export function VisionPage() {
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold">Vision</h1>
+            <h1 className="text-3xl font-medium tracking-tight">Vision</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
               Live camera intelligence, enrolled face profiles, and temporary event scanner links.
             </p>
@@ -486,7 +486,7 @@ export function VisionPage() {
                         />
                       )}
                       <div className="relative z-10 max-w-xs space-y-3 bg-black/70 backdrop-blur-sm p-4 rounded-2xl border border-white/10">
-                        <Camera className="w-6 h-6 mx-auto text-[#3b82f6]" />
+                        <Camera className="w-6 h-6 mx-auto text-accent" />
                         <p className="text-xs text-[#d4d4d4]">
                           {cameraError || 'Starting live camera feed…'}
                         </p>
@@ -499,7 +499,7 @@ export function VisionPage() {
                             <RefreshCw className="w-3.5 h-3.5" />
                             <span>Retry</span>
                           </button>
-                          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white cursor-pointer">
+                          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white cursor-pointer">
                             <Upload className="w-3.5 h-3.5" />
                             <span>Upload frame</span>
                             <input
@@ -533,7 +533,7 @@ export function VisionPage() {
                     type="button"
                     disabled={scanning}
                     onClick={handleCapture}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
                   >
                     {scanning ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -546,7 +546,7 @@ export function VisionPage() {
                 </div>
 
                 {sceneResult && (
-                  <div className="p-4 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-2">
+                  <div className="p-4 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-sm font-semibold">Scene analysis</h3>
                       <span
@@ -571,7 +571,7 @@ export function VisionPage() {
                 )}
               </div>
 
-              <div className="lg:col-span-6 p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-5 min-h-[380px]">
+              <div className="lg:col-span-6 p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-5 min-h-[380px]">
                 <h2 className="text-base font-semibold">Intel</h2>
 
                 {scanning ? (
@@ -596,7 +596,7 @@ export function VisionPage() {
                           {i < loadingStep ? (
                             <Check className="w-4 h-4 text-emerald-500" />
                           ) : i === loadingStep ? (
-                            <Loader2 className="w-4 h-4 text-[#3b82f6] animate-spin" />
+                            <Loader2 className="w-4 h-4 text-accent animate-spin" />
                           ) : (
                             <span className="w-4 h-4 rounded-full border border-current opacity-40" />
                           )}
@@ -662,7 +662,7 @@ export function VisionPage() {
                           onChange={(e) => setSaveEventName(e.target.value)}
                           placeholder="Event name (e.g. Frontier AI Summit 2026)"
                           required
-                          className="flex-1 px-3 py-2 text-xs rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                          className="flex-1 px-3 py-2 text-xs rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                         />
                         <datalist id="jarvis-events-list">
                           {existingEvents.map((ev) => (
@@ -672,7 +672,7 @@ export function VisionPage() {
                         <button
                           type="submit"
                           disabled={savingContact}
-                          className="px-4 py-2 text-xs font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap"
+                          className="px-4 py-2 text-xs font-medium rounded-full bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
                         >
                           {savingContact ? 'Saving…' : 'Save'}
                         </button>
@@ -681,13 +681,13 @@ export function VisionPage() {
                         value={saveNotes}
                         onChange={(e) => setSaveNotes(e.target.value)}
                         placeholder="Quick note (optional)"
-                        className="w-full px-3 py-1.5 text-xs rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                        className="w-full px-3 py-1.5 text-xs rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                       />
                     </form>
 
                     {dossierLoading && (
                       <div className="flex items-center gap-2.5 pt-2 border-t border-black/10 dark:border-white/10 text-sm text-[#676767] dark:text-[#9b9b9b]">
-                        <Loader2 className="w-4 h-4 text-[#3b82f6] animate-spin" />
+                        <Loader2 className="w-4 h-4 text-accent animate-spin" />
                         <span>Researching public sources for {identifyResult.person.name}…</span>
                       </div>
                     )}
@@ -705,7 +705,7 @@ export function VisionPage() {
                               true,
                             )
                           }
-                          className="px-3 py-1.5 text-xs font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white shrink-0"
+                          className="px-3 py-1.5 text-xs font-medium rounded-full bg-accent hover:bg-accent-hover text-white shrink-0"
                         >
                           Retry
                         </button>
@@ -736,7 +736,7 @@ export function VisionPage() {
                               href={dossier.linkedin_url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs font-medium text-[#3b82f6] hover:underline"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
                             >
                               <span>LinkedIn</span>
                               <ExternalLink className="w-3 h-3" />
@@ -793,9 +793,9 @@ export function VisionPage() {
                                     href={src.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="block p-3 rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 hover:border-[#3b82f6]"
+                                    className="block p-3 rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 hover:border-accent"
                                   >
-                                    <p className="text-xs font-medium text-[#3b82f6]">
+                                    <p className="text-xs font-medium text-accent">
                                       {src.title}
                                     </p>
                                     <p className="text-xs text-[#676767] dark:text-[#9b9b9b] mt-0.5">
@@ -849,7 +849,7 @@ export function VisionPage() {
                               type="button"
                               disabled={compilingDossier}
                               onClick={() => handleCompileCandidate(c.name, c.company)}
-                              className="px-3 py-1.5 text-xs font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap"
+                              className="px-3 py-1.5 text-xs font-medium rounded-full bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
                             >
                               Confirm
                             </button>
@@ -892,7 +892,7 @@ export function VisionPage() {
                           <button
                             type="button"
                             onClick={handleGoogleLens}
-                            className="text-xs text-[#3b82f6] hover:underline"
+                            className="text-xs text-accent hover:underline"
                           >
                             Search Google Lens
                           </button>
@@ -903,18 +903,18 @@ export function VisionPage() {
                         value={manualName}
                         onChange={(e) => setManualName(e.target.value)}
                         placeholder="Person’s full name"
-                        className="w-full px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                        className="w-full px-3 py-2 text-sm rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                       />
                       <input
                         value={manualCompany}
                         onChange={(e) => setManualCompany(e.target.value)}
                         placeholder="Company (optional)"
-                        className="w-full px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                        className="w-full px-3 py-2 text-sm rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                       />
                       <button
                         type="submit"
                         disabled={compilingDossier || !manualName.trim()}
-                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-full bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
                       >
                         {compilingDossier ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -936,7 +936,7 @@ export function VisionPage() {
                 {snapshots.map((snap) => (
                   <div
                     key={snap.id}
-                    className="rounded-2xl overflow-hidden bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10"
+                    className="rounded-2xl overflow-hidden bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10"
                   >
                     <SafeImage
                       src={snap.image_url}
@@ -1006,7 +1006,7 @@ export function VisionPage() {
                   {enrolled.map((person) => (
                     <div
                       key={person.id || person.name}
-                      className="rounded-2xl overflow-hidden bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex flex-col"
+                      className="rounded-2xl overflow-hidden bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex flex-col"
                     >
                       <SafeImage
                         src={person.image_url}
@@ -1037,10 +1037,10 @@ export function VisionPage() {
 
             <form
               onSubmit={handleEnrollSubmit}
-              className="lg:col-span-4 p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-4"
+              className="lg:col-span-4 p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-4"
             >
               <div className="flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-[#3b82f6]" />
+                <UserPlus className="w-4 h-4 text-accent" />
                 <h2 className="text-base font-semibold">Enroll person</h2>
               </div>
               <div className="space-y-1.5">
@@ -1052,7 +1052,7 @@ export function VisionPage() {
                   value={enrollName}
                   onChange={(e) => setEnrollName(e.target.value)}
                   placeholder="e.g. Jordan Lee"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
               <div className="space-y-1.5">
@@ -1063,7 +1063,7 @@ export function VisionPage() {
                   value={enrollOrg}
                   onChange={(e) => setEnrollOrg(e.target.value)}
                   placeholder="e.g. Helios Robotics"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
               <div className="space-y-1.5">
@@ -1075,7 +1075,7 @@ export function VisionPage() {
                   accept="image/*"
                   multiple
                   onChange={(e) => setEnrollFiles(Array.from(e.target.files || []).slice(0, 3))}
-                  className="w-full text-xs file:mr-3 file:px-3 file:py-1.5 file:rounded-full file:border-0 file:bg-[#3b82f6]/15 file:text-[#3b82f6] file:font-medium cursor-pointer"
+                  className="w-full text-xs file:mr-3 file:px-3 file:py-1.5 file:rounded-full file:border-0 file:bg-accent/15 file:text-accent file:font-medium cursor-pointer"
                 />
                 {enrollFiles.length > 0 && (
                   <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
@@ -1087,7 +1087,7 @@ export function VisionPage() {
               <button
                 type="submit"
                 disabled={enrolling || !enrollName.trim()}
-                className="w-full py-2.5 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                className="w-full py-2.5 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
               >
                 {enrolling ? 'Enrolling…' : 'Enroll into Face DB'}
               </button>
@@ -1099,10 +1099,10 @@ export function VisionPage() {
           <div className="max-w-xl space-y-6">
             <form
               onSubmit={handleGenerateEventLink}
-              className="p-6 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-4"
+              className="p-6 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-4"
             >
               <div className="flex items-center gap-2">
-                <Link2 className="w-4 h-4 text-[#3b82f6]" />
+                <Link2 className="w-4 h-4 text-accent" />
                 <h2 className="text-base font-semibold">Generate temporary event scanner</h2>
               </div>
 
@@ -1115,7 +1115,7 @@ export function VisionPage() {
                   value={linkEventName}
                   onChange={(e) => setLinkEventName(e.target.value)}
                   placeholder="e.g. Frontier AI Summit 2026"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
 
@@ -1139,14 +1139,14 @@ export function VisionPage() {
               <button
                 type="submit"
                 disabled={generatingLink || !linkEventName.trim()}
-                className="px-5 py-2.5 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                className="px-5 py-2.5 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
               >
                 {generatingLink ? 'Generating…' : 'Generate link'}
               </button>
             </form>
 
             {scannerLink && (
-              <div className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
+              <div className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold">Event scanner ready</p>
                   <span className="text-xs text-[#676767] dark:text-[#9b9b9b] tabular-nums">
@@ -1164,7 +1164,7 @@ export function VisionPage() {
                       setTimeout(() => setCopiedUrl(false), 1800);
                       toast.success('Scanner link copied.');
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#3b82f6] text-white whitespace-nowrap"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-accent text-white whitespace-nowrap"
                   >
                     {copiedUrl ? (
                       <Check className="w-3.5 h-3.5" />
@@ -1181,7 +1181,7 @@ export function VisionPage() {
                   </p>
                   <a
                     href={`/scan?token=${encodeURIComponent(scannerLink.token)}&event=${encodeURIComponent(linkEventName)}`}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#3b82f6] hover:underline whitespace-nowrap"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline whitespace-nowrap"
                   >
                     <span>Open scanner</span>
                     <ExternalLink className="w-3 h-3" />

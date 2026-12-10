@@ -58,14 +58,14 @@ export function CredentialsForm({ fields, initial, onSave, saveLabel = 'Save' }:
             value={values[f.key] ?? ''}
             onChange={(e) => setValues((p) => ({ ...p, [f.key]: e.target.value }))}
             placeholder={f.secret && f.secretStored ? 'Saved — leave blank to keep' : f.placeholder}
-            className="mt-1 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#212121] px-3 py-1.5 text-sm outline-none focus:border-[#3b82f6]"
+            className="mt-1 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#212121] px-3 py-1.5 text-sm outline-none focus:border-accent"
           />
         </label>
       ))}
       <button
         type="submit"
         disabled={busy}
-        className="px-3 py-1.5 rounded-full bg-[#3b82f6] text-white text-xs font-medium disabled:opacity-50"
+        className="px-3 py-1.5 rounded-full bg-accent text-white text-xs font-medium disabled:opacity-50"
       >
         {busy ? 'Saving…' : saveLabel}
       </button>

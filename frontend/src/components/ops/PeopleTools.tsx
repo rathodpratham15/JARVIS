@@ -102,7 +102,7 @@ export function PeopleTools({ onImported }: { onImported?: () => void }) {
             onClick={() => fileRef.current?.click()}
             className={`${INPUT} text-left inline-flex items-center gap-2 truncate`}
           >
-            <FileSpreadsheet className="w-4 h-4 text-[#3b82f6] shrink-0" />
+            <FileSpreadsheet className="w-4 h-4 text-accent shrink-0" />
             <span className="truncate">{file ? file.name : 'Choose .xlsx file'}</span>
           </button>
           <input

@@ -56,11 +56,11 @@ export const VoiceDemo: React.FC = () => {
       <div className="flex items-center gap-3 mb-1">
         <div className="flex items-center gap-1 h-8">
           {bars.map((h, i) => (
-            <div key={i} className="w-0.5 bg-[#00E5FF] transition-all duration-150"
+            <div key={i} className="w-0.5 bg-[#34d399] transition-all duration-150"
               style={{ height: waveActive ? `${h * 3}px` : "4px", opacity: waveActive ? 1 : 0.3, animationDelay: `${i * 0.08}s` }} />
           ))}
         </div>
-        <span className="text-[10px] text-[#00E5FF] tracking-widest">{waveActive ? "LISTENING..." : "STANDBY"}</span>
+        <span className="text-[10px] text-[#34d399] tracking-widest">{waveActive ? "LISTENING..." : "STANDBY"}</span>
       </div>
 
       <div className="flex-1 space-y-3 overflow-hidden">
@@ -69,10 +69,10 @@ export const VoiceDemo: React.FC = () => {
             <div className={`max-w-[85%] px-3 py-2 text-xs leading-relaxed ${
               m.role === "user"
                 ? "bg-white/10 border border-white/20 text-white/90"
-                : "bg-[#00E5FF]/10 border border-[#00E5FF]/30 text-[#00E5FF]"
+                : "bg-[#34d399]/10 border border-[#34d399]/30 text-[#34d399]"
             }`}>
               {m.role === "jarvis" && (
-                <div className="text-[9px] tracking-widest text-[#00E5FF]/60 mb-1">J.A.R.V.I.S.</div>
+                <div className="text-[9px] tracking-widest text-[#34d399]/60 mb-1">J.A.R.V.I.S.</div>
               )}
               {m.partial || (m.partial === "" && i === messages.length - 1 ? "" : m.text)}
               {i === messages.length - 1 && m.partial !== m.text && (
@@ -176,17 +176,17 @@ export const VisionDemo: React.FC = () => {
 
         {/* Scan line — only during scan phase */}
         {phase === "scan" && (
-          <div className="absolute left-0 right-0 h-px bg-[#00E5FF] shadow-[0_0_10px_#00E5FF] pointer-events-none z-20"
+          <div className="absolute left-0 right-0 h-px bg-[#34d399] shadow-[0_0_10px_#34d399] pointer-events-none z-20"
             style={{ top: `${scanY}%` }} />
         )}
 
         {/* Bounding box — lock + dossier */}
         {showLock && (
-          <div className="absolute inset-5 border border-[#00E5FF] shadow-[0_0_14px_rgba(0,229,255,0.5)] z-20">
-            <div className="absolute -top-px -left-px w-3 h-3 border-t-2 border-l-2 border-[#00E5FF]" />
-            <div className="absolute -top-px -right-px w-3 h-3 border-t-2 border-r-2 border-[#00E5FF]" />
-            <div className="absolute -bottom-px -left-px w-3 h-3 border-b-2 border-l-2 border-[#00E5FF]" />
-            <div className="absolute -bottom-px -right-px w-3 h-3 border-b-2 border-r-2 border-[#00E5FF]" />
+          <div className="absolute inset-5 border border-[#34d399] shadow-[0_0_14px_rgba(52,211,153,0.5)] z-20">
+            <div className="absolute -top-px -left-px w-3 h-3 border-t-2 border-l-2 border-[#34d399]" />
+            <div className="absolute -top-px -right-px w-3 h-3 border-t-2 border-r-2 border-[#34d399]" />
+            <div className="absolute -bottom-px -left-px w-3 h-3 border-b-2 border-l-2 border-[#34d399]" />
+            <div className="absolute -bottom-px -right-px w-3 h-3 border-b-2 border-r-2 border-[#34d399]" />
           </div>
         )}
 
@@ -194,7 +194,7 @@ export const VisionDemo: React.FC = () => {
         <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-2 py-1 text-center text-[10px] font-bold tracking-widest z-20">
           {phase === "scan" && <span className="text-white/40 animate-pulse">SCANNING...</span>}
           {phase === "lock" && <span className="text-yellow-400">{confidence}% MATCH</span>}
-          {phase === "dossier" && <span className="text-[#00E5FF]">97% MATCH</span>}
+          {phase === "dossier" && <span className="text-[#34d399]">97% MATCH</span>}
         </div>
       </div>
 
@@ -202,28 +202,28 @@ export const VisionDemo: React.FC = () => {
       <div className="flex-1 flex flex-col gap-2 overflow-hidden">
         <div className="flex items-center gap-2">
           <span className={`text-[10px] font-bold tracking-widest uppercase ${
-            phase === "scan" ? "text-white/40" : phase === "lock" ? "text-yellow-400" : "text-[#00E5FF]"
+            phase === "scan" ? "text-white/40" : phase === "lock" ? "text-yellow-400" : "text-[#34d399]"
           }`}>
             {phase === "scan" ? "// AWAITING LOCK" : phase === "lock" ? "// ACQUIRING TARGET" : "// DOSSIER ASSEMBLED"}
           </span>
-          {phase !== "scan" && <span className="w-1.5 h-1.5 bg-[#00E5FF] animate-pulse" />}
+          {phase !== "scan" && <span className="w-1.5 h-1.5 bg-[#34d399] animate-pulse" />}
         </div>
 
         <div className="flex-1 space-y-2 overflow-hidden">
           {dossierLines.map(([k, v], i) => (
             <div key={i} className="flex gap-2 text-[11px] font-mono items-baseline">
-              <span className="text-[#00E5FF]/60 w-20 shrink-0 text-[10px]">{k}</span>
+              <span className="text-[#34d399]/60 w-20 shrink-0 text-[10px]">{k}</span>
               <span className="text-white/85">{v}</span>
             </div>
           ))}
           {phase === "dossier" && dossierLines.length < DOSSIER_LINES.length && (
-            <div className="text-[10px] text-[#00E5FF] animate-pulse tracking-widest">POPULATING...</div>
+            <div className="text-[10px] text-[#34d399] animate-pulse tracking-widest">POPULATING...</div>
           )}
           {phase === "lock" && (
             <div className="space-y-1.5 mt-2">
               {[70, 50, 85].map((w, i) => (
                 <div key={i} className="h-2 bg-white/5 overflow-hidden">
-                  <div className="h-full bg-[#00E5FF]/30 animate-pulse" style={{ width: `${w}%`, animationDelay: `${i * 0.2}s` }} />
+                  <div className="h-full bg-[#34d399]/30 animate-pulse" style={{ width: `${w}%`, animationDelay: `${i * 0.2}s` }} />
                 </div>
               ))}
               <div className="text-[10px] text-white/30 tracking-widest">CROSS-REFERENCING SOURCES...</div>
@@ -275,7 +275,7 @@ export const AgentDemo: React.FC = () => {
   const colorMap: Record<string, string> = {
     user: "text-white",
     plan: "text-yellow-400",
-    step: "text-[#00E5FF]",
+    step: "text-[#34d399]",
     result: "text-emerald-400",
     done: "text-emerald-300 font-bold",
   };
@@ -358,13 +358,13 @@ export const ResearchDemo: React.FC = () => {
     <div className="h-full p-3 flex flex-col gap-3 overflow-hidden text-xs font-mono">
       {phase === "search" && (
         <>
-          <div className="text-[10px] text-[#00E5FF] tracking-widest">5X PARALLEL SEARCH // SUBJECT: JENSEN HUANG</div>
+          <div className="text-[10px] text-[#34d399] tracking-widest">5X PARALLEL SEARCH // SUBJECT: JENSEN HUANG</div>
           <div className="space-y-2">
             {RESEARCH_QUERIES.map((q, i) => (
               <div key={i} className="space-y-0.5">
                 <div className="text-[10px] text-white/50 truncate">{q}</div>
                 <div className="h-1 bg-white/10 overflow-hidden">
-                  <div className="h-full bg-[#00E5FF] transition-all duration-100" style={{ width: `${progress[i]}%` }} />
+                  <div className="h-full bg-[#34d399] transition-all duration-100" style={{ width: `${progress[i]}%` }} />
                 </div>
               </div>
             ))}
@@ -374,10 +374,10 @@ export const ResearchDemo: React.FC = () => {
 
       {phase === "synthesize" && (
         <div className="flex-1 flex flex-col items-center justify-center gap-3">
-          <div className="text-[#00E5FF] tracking-widest animate-pulse text-sm">SYNTHESIZING PROFILE...</div>
+          <div className="text-[#34d399] tracking-widest animate-pulse text-sm">SYNTHESIZING PROFILE...</div>
           <div className="flex gap-1">
             {[1,2,3,4,5].map(i => (
-              <div key={i} className="w-1.5 h-1.5 bg-[#00E5FF] animate-bounce" style={{ animationDelay: `${i*0.1}s` }} />
+              <div key={i} className="w-1.5 h-1.5 bg-[#34d399] animate-bounce" style={{ animationDelay: `${i*0.1}s` }} />
             ))}
           </div>
         </div>
@@ -385,16 +385,16 @@ export const ResearchDemo: React.FC = () => {
 
       {phase === "profile" && (
         <>
-          <div className="text-[10px] text-[#00E5FF] tracking-widest">DOSSIER // JENSEN HUANG</div>
+          <div className="text-[10px] text-[#34d399] tracking-widest">DOSSIER // JENSEN HUANG</div>
           <div className="space-y-1.5">
             {profileFields.map(([k, v], i) => (
               <div key={i} className="flex gap-2 text-[11px]">
-                <span className="text-[#00E5FF]/60 w-20 shrink-0">{k}</span>
+                <span className="text-[#34d399]/60 w-20 shrink-0">{k}</span>
                 <span className="text-white/80">{v}</span>
               </div>
             ))}
             {profileFields.length < PROFILE_FIELDS.length && (
-              <span className="text-[#00E5FF] animate-pulse">▌</span>
+              <span className="text-[#34d399] animate-pulse">▌</span>
             )}
           </div>
         </>
@@ -444,7 +444,7 @@ export const ComputerDemo: React.FC = () => {
   const step = COMPUTER_STEPS[stepIdx];
   const COLOR: Record<string, string> = {
     SCREENSHOT: "text-white/60", ANALYZE: "text-yellow-400",
-    CLICK: "text-[#00E5FF]", EXECUTE: "text-emerald-400",
+    CLICK: "text-[#34d399]", EXECUTE: "text-emerald-400",
     TYPE: "text-purple-400", DONE: "text-emerald-300",
   };
 
@@ -466,14 +466,14 @@ export const ComputerDemo: React.FC = () => {
           ))}
         </div>
         {/* Compose button hint */}
-        <div className="absolute top-8 right-2 text-[8px] bg-[#00E5FF]/20 border border-[#00E5FF]/40 px-1.5 py-0.5 text-[#00E5FF]">+ COMPOSE</div>
+        <div className="absolute top-8 right-2 text-[8px] bg-[#34d399]/20 border border-[#34d399]/40 px-1.5 py-0.5 text-[#34d399]">+ COMPOSE</div>
         {/* Animated cursor */}
         <div className="absolute w-3 h-3 pointer-events-none transition-all duration-500 ease-in-out"
           style={{ left: `${cursor.x}%`, top: `${cursor.y}%`, transform: "translate(-50%,-50%)" }}>
           <svg viewBox="0 0 12 12" fill="white" className="drop-shadow-[0_0_4px_white]">
             <path d="M0 0 L0 9 L3 6 L6 12 L7.5 11.3 L4.5 5.3 L8 5.3Z" />
           </svg>
-          {clickFlash && <div className="absolute -inset-2 border border-[#00E5FF] animate-ping opacity-60" />}
+          {clickFlash && <div className="absolute -inset-2 border border-[#34d399] animate-ping opacity-60" />}
         </div>
       </div>
 
