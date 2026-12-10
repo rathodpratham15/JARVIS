@@ -15,20 +15,6 @@ export const VoiceDemo: React.FC = () => {
   const stepRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const speak = (text: string) => {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utt = new SpeechSynthesisUtterance(text);
-    utt.rate = 1.05;
-    utt.pitch = 0.85;
-    const voices = window.speechSynthesis.getVoices();
-    const preferred = voices.find(v => v.name.toLowerCase().includes("google uk english male"))
-      || voices.find(v => v.lang === "en-GB")
-      || voices[0];
-    if (preferred) utt.voice = preferred;
-    window.speechSynthesis.speak(utt);
-  };
-
   const typeMessage = (idx: number, charIdx: number, onDone: () => void) => {
     const msg = VOICE_SCRIPT[idx];
     if (charIdx > msg.text.length) { onDone(); return; }
@@ -49,7 +35,6 @@ export const VoiceDemo: React.FC = () => {
     setMessages(prev => [...prev, { role: msg.role, text: msg.text, partial: "" }]);
     setWaveActive(msg.role === "user");
     timerRef.current = setTimeout(() => {
-      if (msg.role === "jarvis") speak(msg.text);
       typeMessage(step, 0, () => {
         setWaveActive(false);
         timerRef.current = setTimeout(() => { stepRef.current = step + 1; runStep(step + 1); }, 900);
@@ -58,11 +43,9 @@ export const VoiceDemo: React.FC = () => {
   };
 
   useEffect(() => {
-    window.speechSynthesis?.getVoices(); // pre-load voices
     timerRef.current = setTimeout(() => runStep(0), 800);
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
-      window.speechSynthesis?.cancel();
     };
   }, []);
 
