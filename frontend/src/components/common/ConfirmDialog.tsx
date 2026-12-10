@@ -79,7 +79,7 @@ export function ConfirmDialog({
             className={`px-4 py-2 text-sm font-medium rounded-full text-white whitespace-nowrap disabled:opacity-50 ${
               destructive
                 ? 'bg-red-600 hover:bg-red-500'
-                : 'bg-[#3b82f6] hover:bg-[#2563eb]'
+                : 'bg-accent hover:bg-accent-hover'
             }`}
           >
             {loading ? 'Working…' : confirmLabel}

@@ -3,9 +3,9 @@ import React from 'react';
 export const CARD =
   'p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10';
 export const INPUT =
-  'px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]';
+  'px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent';
 export const BTN_PRIMARY =
-  'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50 whitespace-nowrap';
+  'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50 whitespace-nowrap';
 export const BTN_OUTLINE =
   'inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-50 whitespace-nowrap';
 export const MUTED = 'text-[#676767] dark:text-[#9b9b9b]';

@@ -211,7 +211,7 @@ export function ComputerUsePage() {
             )}
             <Link
               to="/permissions"
-              className="text-xs font-medium text-[#3b82f6] hover:underline whitespace-nowrap"
+              className="text-xs font-medium text-accent hover:underline whitespace-nowrap"
             >
               Manage permissions
             </Link>
@@ -281,7 +281,7 @@ export function ComputerUsePage() {
             <div className="rounded-2xl overflow-hidden bg-[#171717] border border-black/10 dark:border-white/10">
               <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 text-xs text-[#d4d4d4]">
                 <span className="font-medium flex items-center gap-2">
-                  <Monitor className="w-3.5 h-3.5 text-[#3b82f6]" />
+                  <Monitor className="w-3.5 h-3.5 text-accent" />
                   <span>Agent display</span>
                 </span>
                 <span className="tabular-nums text-[#9b9b9b]">
@@ -333,7 +333,7 @@ export function ComputerUsePage() {
                       onClick={() => setActiveTask(t)}
                       className={`flex items-center justify-between gap-3 p-2.5 rounded-xl cursor-pointer border ${
                         activeTask?.id === t.id
-                          ? 'border-[#3b82f6] bg-[#3b82f6]/10'
+                          ? 'border-accent bg-accent/10'
                           : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5'
                       }`}
                     >
@@ -377,7 +377,7 @@ export function ComputerUsePage() {
                   }
                 }}
                 placeholder="Describe what JARVIS should do on the computer (Cmd+Enter to execute)…"
-                className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
               />
 
               <div className="flex flex-wrap gap-1.5">
@@ -398,7 +398,7 @@ export function ComputerUsePage() {
                   type="button"
                   disabled={!hasPermission || submitting || !goal.trim() || isBusy}
                   onClick={handleExecute}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-40"
+                  className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-40"
                 >
                   {submitting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -426,7 +426,7 @@ export function ComputerUsePage() {
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold">Action log</h2>
                 {isBusy && (
-                  <span className="inline-flex items-center gap-1.5 text-xs text-[#3b82f6]">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-accent">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     <span>
                       {activeTask?.status === 'awaiting_confirmation'
@@ -450,7 +450,7 @@ export function ComputerUsePage() {
                       className="p-3 rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 text-xs space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono font-medium text-[#3b82f6]">
+                        <span className="font-mono font-medium text-accent">
                           #{act.step} · {act.type}
                         </span>
                         <span className="text-[11px] text-[#676767] dark:text-[#9b9b9b] tabular-nums">

@@ -183,7 +183,7 @@ export function ContactsPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>Add contact</span>
@@ -215,33 +215,33 @@ export function ContactsPage() {
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                 placeholder="Name *"
-                className="px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                className="px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
               />
               <input
                 type="email"
                 value={form.email}
                 onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                 placeholder="Email"
-                className="px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                className="px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
               />
               <input
                 value={form.phone_sms}
                 onChange={(e) => setForm((f) => ({ ...f, phone_sms: e.target.value }))}
                 placeholder="Phone (SMS)"
-                className="px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                className="px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
               />
               <input
                 value={form.whatsapp}
                 onChange={(e) => setForm((f) => ({ ...f, whatsapp: e.target.value }))}
                 placeholder="WhatsApp (E.164 e.g. +14155550192)"
-                className="px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                className="px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
               />
               <textarea
                 rows={2}
                 value={form.notes}
                 onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                 placeholder="Notes"
-                className="sm:col-span-2 resize-none px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                className="sm:col-span-2 resize-none px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -255,7 +255,7 @@ export function ContactsPage() {
               <button
                 type="submit"
                 disabled={saving || !form.name.trim()}
-                className="px-5 py-2 text-xs font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                className="px-5 py-2 text-xs font-medium rounded-full bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
               >
                 {saving ? 'Saving…' : editingId ? 'Save changes' : 'Add contact'}
               </button>
@@ -270,7 +270,7 @@ export function ContactsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search contacts by name, phone, email, or notes…"
-            className="w-full pl-10 pr-4 py-2.5 text-sm rounded-2xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+            className="w-full pl-10 pr-4 py-2.5 text-sm rounded-2xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
           />
         </div>
 
@@ -311,7 +311,7 @@ export function ContactsPage() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-full bg-[#3b82f6]/15 text-[#3b82f6] text-xs font-semibold flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-accent/15 text-accent text-xs font-semibold flex items-center justify-center shrink-0">
                       {getInitials(c.name)}
                     </div>
                     <div className="min-w-0">

@@ -70,7 +70,7 @@ export function ToolConfirmModal({ request, submitting, onDecision }: ToolConfir
             type="button"
             disabled={submitting}
             onClick={() => onDecision(true)}
-            className="px-5 py-2 text-sm font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap disabled:opacity-50"
+            className="px-5 py-2 text-sm font-medium rounded-full bg-accent hover:bg-accent-hover text-white whitespace-nowrap disabled:opacity-50"
           >
             {submitting ? 'Executing…' : 'Confirm'}
           </button>

@@ -159,7 +159,7 @@ export function ResearchPage() {
                           ? 'Company name'
                           : 'Topic (e.g. Sub-4-bit KV cache quantization)'
                     }
-                    className={`px-4 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6] ${
+                    className={`px-4 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent ${
                       kind !== 'person' ? 'sm:col-span-2' : ''
                     }`}
                   />
@@ -168,7 +168,7 @@ export function ResearchPage() {
                       value={company}
                       onChange={(e) => setCompany(e.target.value)}
                       placeholder="Company (optional)"
-                      className="px-4 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                      className="px-4 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                     />
                   )}
                 </div>
@@ -177,7 +177,7 @@ export function ResearchPage() {
                   <button
                     type="submit"
                     disabled={loading || !subject.trim()}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
                   >
                     {loading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -228,7 +228,7 @@ export function ResearchPage() {
                       <button
                         type="button"
                         onClick={() => handleAskJarvis(activeDossier)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
                         <span>Ask JARVIS about this</span>
@@ -289,10 +289,10 @@ export function ResearchPage() {
                               href={s.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 hover:border-[#3b82f6]"
+                              className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 hover:border-accent"
                             >
                               <div className="min-w-0">
-                                <p className="text-sm font-medium text-[#3b82f6] truncate">
+                                <p className="text-sm font-medium text-accent truncate">
                                   {s.title}
                                 </p>
                                 <p className="text-xs text-[#676767] dark:text-[#9b9b9b] mt-0.5">
@@ -337,7 +337,7 @@ export function ResearchPage() {
                   onClick={() => setActiveDossier(d)}
                   className={`w-full text-left p-3 rounded-xl border ${
                     activeDossier?.subject === d.subject
-                      ? 'border-[#3b82f6] bg-[#3b82f6]/10'
+                      ? 'border-accent bg-accent/10'
                       : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5'
                   }`}
                 >

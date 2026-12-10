@@ -167,7 +167,7 @@ export function MemoryPage() {
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>Store new memory</span>
@@ -186,12 +186,12 @@ export function MemoryPage() {
                   ? 'Semantic query (e.g. backend confirmation policy or homelab IP)…'
                   : 'Filter memories by keyword…'
               }
-              className="w-full pl-10 pr-4 py-2.5 text-sm rounded-2xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+              className="w-full pl-10 pr-4 py-2.5 text-sm rounded-2xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
           </div>
           <div className="flex items-center gap-2">
             <label className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-xs font-medium cursor-pointer select-none whitespace-nowrap">
-              <Sparkles className="w-3.5 h-3.5 text-[#3b82f6]" />
+              <Sparkles className="w-3.5 h-3.5 text-accent" />
               <span>Semantic</span>
               <input
                 type="checkbox"
@@ -200,7 +200,7 @@ export function MemoryPage() {
                   setSemanticMode(e.target.checked);
                   if (!e.target.checked) setSemanticSummary(null);
                 }}
-                className="accent-[#3b82f6]"
+                className="accent-accent"
               />
             </label>
 
@@ -208,7 +208,7 @@ export function MemoryPage() {
               <button
                 type="submit"
                 disabled={searching}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
               >
                 {searching ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -254,7 +254,7 @@ export function MemoryPage() {
 
         {/* Semantic Summary Box */}
         {semanticSummary && (
-          <div className="p-4 rounded-2xl bg-[#3b82f6]/10 border border-[#3b82f6]/25 text-sm text-[#0d0d0d] dark:text-[#ececec]">
+          <div className="p-4 rounded-2xl bg-accent/10 border border-accent/25 text-sm text-[#0d0d0d] dark:text-[#ececec]">
             {semanticSummary}
           </div>
         )}
@@ -308,7 +308,7 @@ export function MemoryPage() {
                           {mem.importance}
                         </span>
                         {typeof mem.score === 'number' && (
-                          <span className="text-[#3b82f6] font-medium tabular-nums">
+                          <span className="text-accent font-medium tabular-nums">
                             {Math.round(mem.score * 100)}% match
                           </span>
                         )}
@@ -372,7 +372,7 @@ export function MemoryPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Memory title"
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
 
             <textarea
@@ -381,7 +381,7 @@ export function MemoryPage() {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Fact, preference, or operational detail to remember…"
-              className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+              className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
 
             <div className="grid grid-cols-2 gap-3">
@@ -419,7 +419,7 @@ export function MemoryPage() {
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
               placeholder="Tags (comma-separated)"
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
 
             <div className="flex justify-end gap-2 pt-2">
@@ -433,7 +433,7 @@ export function MemoryPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 text-sm font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white"
+                className="px-5 py-2 text-sm font-medium rounded-full bg-accent hover:bg-accent-hover text-white"
               >
                 {saving ? 'Storing…' : 'Store memory'}
               </button>

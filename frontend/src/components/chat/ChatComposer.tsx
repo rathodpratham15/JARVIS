@@ -376,7 +376,7 @@ export function ChatComposer({
                 >
                   <Smile className="w-4 h-4 text-[#676767] dark:text-[#9b9b9b]" />
                   <span className="flex-1">Show message sentiment</span>
-                  <span className={`text-xs ${sentimentOn ? 'text-[#3b82f6]' : 'text-[#676767] dark:text-[#9b9b9b]'}`}>
+                  <span className={`text-xs ${sentimentOn ? 'text-accent' : 'text-[#676767] dark:text-[#9b9b9b]'}`}>
                     {sentimentOn ? 'On' : 'Off'}
                   </span>
                 </button>
@@ -406,7 +406,7 @@ export function ChatComposer({
                 aria-expanded={personalityOpen}
                 className="flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-medium text-[#404040] dark:text-[#d4d4d4] bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 whitespace-nowrap"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#3b82f6]" />
+                <Sparkles className="w-3.5 h-3.5 text-accent" />
                 <span className="hidden sm:inline">{settings.personality}</span>
                 <ChevronDown className="w-3 h-3 opacity-70" />
               </button>
@@ -424,12 +424,12 @@ export function ChatComposer({
                       aria-checked={settings.personality === p}
                       onClick={() => handlePersonalitySelect(p)}
                       className={`w-full flex items-center justify-between px-3.5 py-2 text-sm text-left hover:bg-black/5 dark:hover:bg-white/10 ${
-                        settings.personality === p ? 'font-medium text-[#3b82f6]' : ''
+                        settings.personality === p ? 'font-medium text-accent' : ''
                       }`}
                     >
                       <span>{p}</span>
                       {settings.personality === p && (
-                        <span className="text-xs text-[#3b82f6]">Active</span>
+                        <span className="text-xs text-accent">Active</span>
                       )}
                     </button>
                   ))}
@@ -466,7 +466,7 @@ export function ChatComposer({
                 type="button"
                 onClick={triggerSend}
                 aria-label="Send message"
-                className="w-9 h-9 rounded-full flex items-center justify-center bg-[#3b82f6] hover:bg-[#2563eb] text-white"
+                className="w-9 h-9 rounded-full flex items-center justify-center bg-accent hover:bg-accent-hover text-white"
               >
                 <ArrowUp className="w-4 h-4" />
               </button>
@@ -476,7 +476,7 @@ export function ChatComposer({
                 onClick={() => navigate('/voice')}
                 aria-label="Open voice mode"
                 title="Voice mode"
-                className="w-9 h-9 rounded-full flex items-center justify-center bg-[#3b82f6] hover:bg-[#2563eb] text-white"
+                className="w-9 h-9 rounded-full flex items-center justify-center bg-accent hover:bg-accent-hover text-white"
               >
                 <AudioLines className="w-4 h-4" />
               </button>

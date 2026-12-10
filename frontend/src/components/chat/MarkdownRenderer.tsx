@@ -78,7 +78,7 @@ export function MarkdownRenderer({ content, streaming = false }: MarkdownRendere
       {streaming && (
         <span
           aria-hidden="true"
-          className="inline-block w-2 h-4 ml-0.5 align-middle rounded-sm bg-[#3b82f6] animate-caret"
+          className="inline-block w-2 h-4 ml-0.5 align-middle rounded-sm bg-accent animate-caret"
         />
       )}
     </div>

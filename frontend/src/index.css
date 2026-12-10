@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+}
+
 @theme {
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -15,7 +20,8 @@
   --border-subtle: rgba(0, 0, 0, 0.09);
   --text-primary: #0d0d0d;
   --text-muted: #676767;
-  --accent: #3b82f6;
+  --accent: #0a0a0a;
+  --accent-hover: #262626;
 }
 
 .dark {
@@ -27,7 +33,8 @@
   --border-subtle: rgba(255, 255, 255, 0.1);
   --text-primary: #ececec;
   --text-muted: #9b9b9b;
-  --accent: #3b82f6;
+  --accent: #71717a;
+  --accent-hover: #8b8b93;
 }
 
 @layer base {
@@ -51,7 +58,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #3b82f6;
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 }
@@ -165,7 +172,7 @@
   font-weight: 600;
 }
 .jarvis-markdown a {
-  color: #3b82f6;
+  color: var(--text-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
 }

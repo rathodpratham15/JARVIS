@@ -41,10 +41,10 @@ import { formatDateTime, formatRelativeTime } from '../lib/utils';
 type WsTab = 'mail' | 'calendar' | 'drive';
 
 const INPUT =
-  'w-full px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]';
+  'w-full px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent';
 const CARD = 'rounded-2xl border border-black/10 dark:border-white/10';
 const BTN_PRIMARY =
-  'inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50 whitespace-nowrap';
+  'inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50 whitespace-nowrap';
 const BTN_GHOST =
   'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 whitespace-nowrap';
 const MUTED = 'text-[#676767] dark:text-[#9b9b9b]';
@@ -275,7 +275,7 @@ function MailTab() {
               onClick={() => open(m.id)}
               className={`w-full text-left p-4 ${CARD} hover:bg-black/[0.03] dark:hover:bg-white/[0.04] flex gap-3`}
             >
-              <Mail className={`w-4 h-4 mt-0.5 shrink-0 ${m.unread ? 'text-[#3b82f6]' : MUTED}`} />
+              <Mail className={`w-4 h-4 mt-0.5 shrink-0 ${m.unread ? 'text-accent' : MUTED}`} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-3">
                   <p className={`text-sm truncate ${m.unread ? 'font-semibold' : 'font-medium'}`}>
@@ -528,7 +528,7 @@ function CalendarTab() {
         <div className="space-y-2">
           {events.map((ev) => (
             <div key={ev.id} className={`p-4 ${CARD} flex items-start gap-3`}>
-              <CalendarIcon className="w-4 h-4 mt-0.5 shrink-0 text-[#3b82f6]" />
+              <CalendarIcon className="w-4 h-4 mt-0.5 shrink-0 text-accent" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate">{ev.title}</p>
                 <p className={`text-xs tabular-nums ${MUTED}`}>
@@ -719,7 +719,7 @@ function DriveTab() {
                       else if (e.key === 'Escape') setRenamingId(null);
                     }}
                     aria-label="New file name"
-                    className="w-full bg-white dark:bg-[#171717] px-1.5 py-0.5 rounded-md text-sm border border-[#3b82f6] focus:outline-none"
+                    className="w-full bg-white dark:bg-[#171717] px-1.5 py-0.5 rounded-md text-sm border border-accent focus:outline-none"
                   />
                 ) : (
                   <p className="text-sm font-medium truncate">{f.name}</p>

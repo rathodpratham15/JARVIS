@@ -96,7 +96,7 @@ export function SearchChatsModal() {
             }}
             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-left hover:bg-black/5 dark:hover:bg-white/10"
           >
-            <SquarePen className="w-4 h-4 text-[#3b82f6]" />
+            <SquarePen className="w-4 h-4 text-accent" />
             <span className="font-medium">New chat</span>
           </button>
 
@@ -133,7 +133,7 @@ export function SearchChatsModal() {
               </p>
               {serverHits.map((h) => (
                 <div key={h.id} className="flex items-start gap-3 px-3 py-2.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/10">
-                  <Brain className="w-4 h-4 mt-0.5 text-[#3b82f6] shrink-0" />
+                  <Brain className="w-4 h-4 mt-0.5 text-accent shrink-0" />
                   <div className="min-w-0 flex-1">
                     {h.title && <p className="text-sm font-medium truncate">{h.title}</p>}
                     <p className="text-xs text-[#676767] dark:text-[#9b9b9b] line-clamp-2">{h.text}</p>

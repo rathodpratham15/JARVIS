@@ -247,7 +247,7 @@ export function SchedulesPage() {
   };
 
   const statusColor = (status: ScheduledJob['status']) => {
-    if (status === 'running') return 'text-[#3b82f6]';
+    if (status === 'running') return 'text-accent';
     if (status === 'done') return 'text-emerald-600 dark:text-emerald-400';
     if (status === 'failed') return 'text-red-500';
     return 'text-[#676767] dark:text-[#9b9b9b]';
@@ -270,7 +270,7 @@ export function SchedulesPage() {
               <button
                 type="button"
                 onClick={() => setSheetOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 <span>New background agent</span>
@@ -387,7 +387,7 @@ export function SchedulesPage() {
                           refreshBadges();
                         }}
                         className={`w-11 h-6 rounded-full p-0.5 shrink-0 ${
-                          job.enabled ? 'bg-[#3b82f6]' : 'bg-black/20 dark:bg-white/20'
+                          job.enabled ? 'bg-accent' : 'bg-black/20 dark:bg-white/20'
                         }`}
                       >
                         <span
@@ -435,7 +435,7 @@ export function SchedulesPage() {
                           onClick={() =>
                             setExpandedResults((prev) => ({ ...prev, [job.id]: !prev[job.id] }))
                           }
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[#3b82f6]"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-accent"
                         >
                           {expanded ? (
                             <ChevronDown className="w-3.5 h-3.5" />
@@ -470,14 +470,14 @@ export function SchedulesPage() {
                   value={remTitle}
                   onChange={(e) => setRemTitle(e.target.value)}
                   placeholder="What should JARVIS remind you about?"
-                  className="sm:col-span-6 px-3.5 py-2 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="sm:col-span-6 px-3.5 py-2 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
                 <input
                   type="datetime-local"
                   required
                   value={remTime}
                   onChange={(e) => setRemTime(e.target.value)}
-                  className="sm:col-span-4 px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="sm:col-span-4 px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
                 <select
                   value={remPriority}
@@ -515,7 +515,7 @@ export function SchedulesPage() {
                 <button
                   type="submit"
                   disabled={creatingRem || !remTitle.trim()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{creatingRem ? 'Adding…' : 'Add reminder'}</span>
@@ -527,7 +527,7 @@ export function SchedulesPage() {
             {timers.length > 0 && (
               <div className="space-y-2.5">
                 <h2 className="text-sm font-semibold flex items-center gap-2">
-                  <Timer className="w-4 h-4 text-[#3b82f6]" />
+                  <Timer className="w-4 h-4 text-accent" />
                   <span>Active timers</span>
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -542,7 +542,7 @@ export function SchedulesPage() {
                           {timer.status}
                         </p>
                       </div>
-                      <span className="font-mono text-lg font-semibold tabular-nums text-[#3b82f6]">
+                      <span className="font-mono text-lg font-semibold tabular-nums text-accent">
                         {formatTimerClock(timer.remaining_seconds)}
                       </span>
                     </div>
@@ -571,7 +571,7 @@ export function SchedulesPage() {
                     >
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-2 text-xs text-[#676767] dark:text-[#9b9b9b]">
-                          <span className="capitalize font-medium text-[#3b82f6]">
+                          <span className="capitalize font-medium text-accent">
                             {rem.priority}
                           </span>
                           <span aria-hidden="true">·</span>
@@ -650,7 +650,7 @@ export function SchedulesPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Evening Inbox Digest"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
 
@@ -664,7 +664,7 @@ export function SchedulesPage() {
                   value={goal}
                   onChange={(e) => setGoal(e.target.value)}
                   placeholder="Check my unread messages, extract action items, and save them to Notes."
-                  className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
 
@@ -695,7 +695,7 @@ export function SchedulesPage() {
                     value={customExpr}
                     onChange={(e) => setCustomExpr(e.target.value)}
                     placeholder="every tuesday at 14:30"
-                    className="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                    className="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                   />
                   <p className="text-[11px] text-[#676767] dark:text-[#9b9b9b] leading-relaxed">
                     Grammar hints: <code className="font-mono">every N minutes/hours</code>,{' '}
@@ -718,7 +718,7 @@ export function SchedulesPage() {
               <button
                 type="submit"
                 disabled={creating}
-                className="px-5 py-2 text-sm font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50"
+                className="px-5 py-2 text-sm font-medium rounded-full bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
               >
                 {creating ? 'Creating…' : 'Create agent'}
               </button>

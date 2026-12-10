@@ -121,17 +121,17 @@ export function PluginsPage() {
           }}
           className={`p-6 rounded-2xl border-2 border-dashed text-center space-y-2 transition-colors ${
             dragging
-              ? 'border-[#3b82f6] bg-[#3b82f6]/10'
+              ? 'border-accent bg-accent/10'
               : 'border-black/15 dark:border-white/15 bg-[#f9f9f9] dark:bg-[#2a2a2a]'
           }`}
         >
-          <Upload className="w-6 h-6 mx-auto text-[#3b82f6]" />
+          <Upload className="w-6 h-6 mx-auto text-accent" />
           <p className="text-sm font-medium">Drag and drop a Python (.py) plugin here</p>
           <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
             Must define a subclass of <code className="font-mono">BasePlugin</code> implementing{' '}
             <code className="font-mono">get_manifest</code> and <code className="font-mono">run</code>.
           </p>
-          <label className="inline-block mt-1 px-4 py-2 rounded-full text-xs font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white cursor-pointer">
+          <label className="inline-block mt-1 px-4 py-2 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white cursor-pointer">
             <span>Choose .py file</span>
             <input
               type="file"
@@ -231,7 +231,7 @@ export function PluginsPage() {
                         toast.info(`${pl.name} ${next ? 'enabled' : 'disabled'}.`);
                       }}
                       className={`w-11 h-6 rounded-full p-0.5 ${
-                        pl.enabled ? 'bg-[#3b82f6]' : 'bg-black/20 dark:bg-white/20'
+                        pl.enabled ? 'bg-accent' : 'bg-black/20 dark:bg-white/20'
                       }`}
                     >
                       <span
@@ -280,7 +280,7 @@ export function PluginsPage() {
                 setTimeout(() => setCopied(false), 1800);
                 toast.success('Copied starter template.');
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#3b82f6] hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
             >
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? 'Copied' : 'Copy template'}</span>

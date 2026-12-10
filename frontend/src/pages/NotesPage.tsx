@@ -153,7 +153,7 @@ export function NotesPage() {
   const priorityTone = (p: PriorityLevel) => {
     if (p === 'critical') return 'text-red-500';
     if (p === 'high') return 'text-amber-500';
-    if (p === 'medium') return 'text-[#3b82f6]';
+    if (p === 'medium') return 'text-accent';
     return 'text-[#676767] dark:text-[#9b9b9b]';
   };
 
@@ -170,7 +170,7 @@ export function NotesPage() {
           <button
             type="button"
             onClick={() => openCompose()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>New note</span>
@@ -210,7 +210,7 @@ export function NotesPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search notes…"
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
               />
             </div>
             <select
@@ -265,7 +265,7 @@ export function NotesPage() {
                   type="button"
                   onClick={() => toggleComplete(note)}
                   aria-label={note.completed ? 'Mark incomplete' : 'Mark complete'}
-                  className="mt-0.5 text-[#676767] dark:text-[#9b9b9b] hover:text-[#3b82f6] shrink-0"
+                  className="mt-0.5 text-[#676767] dark:text-[#9b9b9b] hover:text-accent shrink-0"
                 >
                   {note.completed ? (
                     <CheckCircle2 className="w-5 h-5 text-emerald-500" />
@@ -280,13 +280,13 @@ export function NotesPage() {
                       <input
                         value={inlineTitle}
                         onChange={(e) => setInlineTitle(e.target.value)}
-                        className="w-full px-3 py-1.5 text-sm font-semibold rounded-lg bg-white dark:bg-[#212121] border border-[#3b82f6] focus:outline-none"
+                        className="w-full px-3 py-1.5 text-sm font-semibold rounded-lg bg-white dark:bg-[#212121] border border-accent focus:outline-none"
                       />
                       <textarea
                         rows={3}
                         value={inlineContent}
                         onChange={(e) => setInlineContent(e.target.value)}
-                        className="w-full resize-none px-3 py-1.5 text-sm rounded-lg bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                        className="w-full resize-none px-3 py-1.5 text-sm rounded-lg bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                       />
                       <div className="flex items-center gap-2">
                         <button
@@ -303,7 +303,7 @@ export function NotesPage() {
                             setInlineEditId(null);
                             toast.success('Note updated.');
                           }}
-                          className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-[#3b82f6] text-white"
+                          className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-accent text-white"
                         >
                           <Check className="w-3.5 h-3.5" />
                           <span>Save</span>
@@ -417,7 +417,7 @@ export function NotesPage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Note title"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
 
@@ -430,7 +430,7 @@ export function NotesPage() {
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder="Write details, takeaways, or checklists…"
-                  className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
 
@@ -458,7 +458,7 @@ export function NotesPage() {
                   value={tagsInput}
                   onChange={(e) => setTagsInput(e.target.value)}
                   placeholder="work, follow-up, engineering"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
             </div>
@@ -474,7 +474,7 @@ export function NotesPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 text-sm font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white"
+                className="px-5 py-2 text-sm font-medium rounded-full bg-accent hover:bg-accent-hover text-white"
               >
                 {saving ? 'Saving…' : editingNote ? 'Save changes' : 'Create note'}
               </button>

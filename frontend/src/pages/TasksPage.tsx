@@ -137,7 +137,7 @@ export function TasksPage() {
 
   const statusTone = (status: TaskStatus) => {
     if (status === 'done') return 'text-emerald-600 dark:text-emerald-400';
-    if (status === 'running') return 'text-[#3b82f6]';
+    if (status === 'running') return 'text-accent';
     if (status === 'failed') return 'text-red-500';
     if (status === 'cancelled') return 'text-[#676767] dark:text-[#9b9b9b]';
     return 'text-amber-500';
@@ -163,7 +163,7 @@ export function TasksPage() {
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
             placeholder="Describe a goal for a background agent to execute autonomously…"
-            className="w-full resize-none px-4 py-3 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-[#3b82f6]"
+            className="w-full resize-none px-4 py-3 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -183,7 +183,7 @@ export function TasksPage() {
             <button
               type="submit"
               disabled={dispatching || !goal.trim()}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium bg-[#3b82f6] hover:bg-[#2563eb] text-white disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50 whitespace-nowrap"
             >
               {dispatching ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -329,7 +329,7 @@ export function TasksPage() {
                             if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                             if (e.key === 'Escape') setRenamingId(null);
                           }}
-                          className="w-full max-w-md px-2.5 py-1 text-sm rounded-lg bg-white dark:bg-[#171717] border border-[#3b82f6] focus:outline-none"
+                          className="w-full max-w-md px-2.5 py-1 text-sm rounded-lg bg-white dark:bg-[#171717] border border-accent focus:outline-none"
                         />
                       ) : (
                         <button
@@ -338,7 +338,7 @@ export function TasksPage() {
                             if (!expanded[task.id]) void refreshTask(task.id);
                             setExpanded((prev) => ({ ...prev, [task.id]: !prev[task.id] }));
                           }}
-                          className="flex items-center gap-2 text-left text-sm font-semibold hover:text-[#3b82f6]"
+                          className="flex items-center gap-2 text-left text-sm font-semibold hover:text-accent"
                         >
                           {isOpen ? (
                             <ChevronDown className="w-4 h-4 shrink-0" />
@@ -359,7 +359,7 @@ export function TasksPage() {
                                 ? 'bg-[#676767]/50'
                               : task.status === 'done'
                                 ? 'bg-emerald-500'
-                                : 'bg-[#3b82f6]'
+                                : 'bg-accent'
                           }`}
                         />
                       </div>

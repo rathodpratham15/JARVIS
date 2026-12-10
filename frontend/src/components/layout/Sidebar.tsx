@@ -157,7 +157,7 @@ export function Sidebar() {
                 setRenamingId(null);
               }
             }}
-            className="flex-1 min-w-0 bg-white dark:bg-[#171717] px-1.5 py-0.5 rounded-md text-xs border border-[#3b82f6] focus:outline-none"
+            className="flex-1 min-w-0 bg-white dark:bg-[#171717] px-1.5 py-0.5 rounded-md text-xs border border-accent focus:outline-none"
           />
         ) : (
           <span className="flex-1 truncate">{thread.title}</span>
@@ -358,7 +358,7 @@ export function Sidebar() {
                       <span className="truncate">{item.label}</span>
                     </span>
                     {typeof item.badge === 'number' && item.badge > 0 && (
-                      <span className="text-xs font-medium tabular-nums text-[#3b82f6] shrink-0">
+                      <span className="text-xs font-medium tabular-nums text-accent shrink-0">
                         {item.badge}
                       </span>
                     )}
@@ -435,7 +435,7 @@ export function Sidebar() {
           onClick={() => setUserMenuOpen((v) => !v)}
           className="w-full flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-black/5 dark:hover:bg-[#2a2a2a] text-left"
         >
-          <div className="w-8 h-8 rounded-full bg-[#3b82f6] text-white text-xs font-semibold flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-full bg-accent text-white text-xs font-semibold flex items-center justify-center shrink-0">
             {getInitials(displayName)}
           </div>
           <div className="min-w-0 flex-1">
@@ -493,7 +493,7 @@ export function Sidebar() {
                     }}
                     className={`px-2 py-1 rounded-lg text-xs text-center ${
                       settings.personality === p
-                        ? 'bg-[#3b82f6] text-white font-medium'
+                        ? 'bg-accent text-white font-medium'
                         : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15'
                     }`}
                   >

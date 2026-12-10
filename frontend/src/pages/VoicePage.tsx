@@ -455,7 +455,7 @@ export function VoicePage() {
             }}
             className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium border ${
               settings.wake_word_enabled
-                ? 'border-[#3b82f6] bg-[#3b82f6]/15 text-[#3b82f6]'
+                ? 'border-accent bg-accent/15 text-accent'
                 : 'border-black/10 dark:border-white/15 text-[#676767] dark:text-[#9b9b9b]'
             }`}
           >
@@ -473,7 +473,7 @@ export function VoicePage() {
               aria-expanded={optsOpen}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border ${
                 optsOpen || opts.serverStt || opts.serverTts || opts.nonStream
-                  ? 'border-[#3b82f6] text-[#3b82f6]'
+                  ? 'border-accent text-accent'
                   : 'border-black/10 dark:border-white/15 text-[#676767] dark:text-[#9b9b9b]'
               }`}
             >
@@ -496,7 +496,7 @@ export function VoicePage() {
                       <span className="block text-[11px] text-[#676767] dark:text-[#9b9b9b]">{OPT_LABELS[k].hint}</span>
                     </span>
                     <span
-                      className={`shrink-0 w-8 h-5 rounded-full p-0.5 transition-colors ${opts[k] ? 'bg-[#3b82f6]' : 'bg-black/20 dark:bg-white/20'}`}
+                      className={`shrink-0 w-8 h-5 rounded-full p-0.5 transition-colors ${opts[k] ? 'bg-accent' : 'bg-black/20 dark:bg-white/20'}`}
                     >
                       <span className={`block w-4 h-4 rounded-full bg-white transition-transform ${opts[k] ? 'translate-x-3' : ''}`} />
                     </span>
@@ -522,7 +522,7 @@ export function VoicePage() {
             aria-label="Recent voice interactions"
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border ${
               historyOpen
-                ? 'border-[#3b82f6] text-[#3b82f6]'
+                ? 'border-accent text-accent'
                 : 'border-black/10 dark:border-white/15 text-[#676767] dark:text-[#9b9b9b]'
             }`}
           >
@@ -557,7 +557,7 @@ export function VoicePage() {
                     ? 'bg-amber-500'
                     : orbState === 'listening'
                       ? 'bg-[#0d0d0d] dark:bg-white'
-                      : 'bg-[#3b82f6]/50'
+                      : 'bg-accent/50'
               }`}
             />
           ))}
@@ -588,7 +588,7 @@ export function VoicePage() {
             aria-label={orbState === 'idle' ? 'Start listening' : 'Stop voice session'}
             className={`w-16 h-16 rounded-full flex items-center justify-center text-white ${
               orbState === 'idle'
-                ? 'bg-[#3b82f6] hover:bg-[#2563eb]'
+                ? 'bg-accent hover:bg-accent-hover'
                 : 'bg-red-600 hover:bg-red-500'
             }`}
           >
@@ -620,7 +620,7 @@ export function VoicePage() {
             type="submit"
             disabled={!manualInput.trim()}
             aria-label="Send voice prompt"
-            className="w-7 h-7 rounded-full bg-[#3b82f6] text-white flex items-center justify-center disabled:opacity-40"
+            className="w-7 h-7 rounded-full bg-accent text-white flex items-center justify-center disabled:opacity-40"
           >
             <Send className="w-3.5 h-3.5" />
           </button>
@@ -666,7 +666,7 @@ export function VoicePage() {
                     <button
                       type="button"
                       onClick={() => speakReply(item.assistantText)}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#3b82f6] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
                     >
                       <Play className="w-3 h-3" />
                       <span>Replay</span>

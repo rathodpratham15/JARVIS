@@ -649,7 +649,7 @@ export function ChatPage() {
               {!googleStatus.connected && !bannerDismissed && (
                 <div className="mt-10 w-full max-w-xl rounded-2xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 px-4 py-3.5 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-[#3b82f6]/15 text-[#3b82f6] flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
                       <Mail className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
@@ -665,7 +665,7 @@ export function ChatPage() {
                     <button
                       type="button"
                       onClick={() => openSettingsModal('integrations')}
-                      className="px-3.5 py-1.5 text-xs font-medium rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white whitespace-nowrap"
+                      className="px-3.5 py-1.5 text-xs font-medium rounded-full bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
                     >
                       Connect
                     </button>
@@ -731,7 +731,7 @@ export function ChatPage() {
                       {/* Memory recalled inline indicator */}
                       {msg.memory_recalled && (
                         <div className="flex items-center gap-1.5 text-xs text-[#676767] dark:text-[#9b9b9b]">
-                          <Brain className="w-3.5 h-3.5 text-[#3b82f6]" />
+                          <Brain className="w-3.5 h-3.5 text-accent" />
                           <span>Memory recalled</span>
                         </div>
                       )}
@@ -774,7 +774,7 @@ export function ChatPage() {
                             onClick={() => toggleToolDetail(msg.id, msg.tool_used!)}
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-[#f4f4f4] dark:bg-[#2a2a2a] hover:bg-[#e8e8e8] dark:hover:bg-[#333333] text-[#404040] dark:text-[#d4d4d4]"
                           >
-                            <ToolIcon className="w-3.5 h-3.5 text-[#3b82f6]" />
+                            <ToolIcon className="w-3.5 h-3.5 text-accent" />
                             <span>
                               Used tool: {toolMeta.label}{' '}
                               <span className="text-[#676767] dark:text-[#9b9b9b] font-mono text-[11px]">
@@ -968,7 +968,7 @@ export function ChatPage() {
                 }
                 className={`w-10 h-6 rounded-full p-0.5 transition-colors ${
                   settings.semantic_memory_enabled
-                    ? 'bg-[#3b82f6]'
+                    ? 'bg-accent'
                     : 'bg-black/20 dark:bg-white/20'
                 }`}
               >

@@ -1,4 +1,8 @@
 import React, { useState } from "react";
+
+const JarvisOrb3D = React.lazy(() =>
+  import("./JarvisOrb3D").then((m) => ({ default: m.JarvisOrb3D }))
+);
 import { VoiceDemo, VisionDemo, AgentDemo, ResearchDemo, ComputerDemo } from "./DemoSimulations";
 
 interface LandingPageProps {
@@ -183,6 +187,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
               Self-hosted AI OS · <span className="font-semibold text-emerald-700">v3.0</span>
             </span>
             <span className={`${pill} font-mono`}>Voice · Vision · Agents</span>
+          </div>
+
+          <div className="flex justify-center mb-2">
+            <React.Suspense fallback={<div style={{ width: 300, height: 300 }} />}>
+              <JarvisOrb3D voiceState="idle" size={300} />
+            </React.Suspense>
           </div>
 
           <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-medium tracking-tight leading-[1.02]">

@@ -10,7 +10,7 @@ interface VoiceOrbProps {
 }
 
 const STATE_PALETTE: Record<OrbState, { core: string; mid: string; glow: string }> = {
-  idle: { core: '#60a5fa', mid: '#3b82f6', glow: 'rgba(59, 130, 246, 0.35)' },
+  idle: { core: '#525252', mid: '#0a0a0a', glow: 'rgba(10, 10, 10, 0.28)' },
   listening: { core: '#ffffff', mid: '#e2e8f0', glow: 'rgba(255, 255, 255, 0.38)' },
   thinking: { core: '#fcd34d', mid: '#f59e0b', glow: 'rgba(245, 158, 11, 0.35)' },
   speaking: { core: '#34d399', mid: '#10b981', glow: 'rgba(16, 185, 129, 0.38)' },
@@ -120,7 +120,7 @@ export function VoiceOrb({ state, size = 220, onClick, interactive = true }: Voi
       type="button"
       onClick={onClick}
       aria-label={`Voice orb (${state}). Tap to start, interrupt, or stop.`}
-      className="relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3b82f6] active:scale-[0.97] transition-transform cursor-pointer"
+      className="relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.97] transition-transform cursor-pointer"
       style={{ width: size, height: size }}
     >
       <canvas
