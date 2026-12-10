@@ -114,6 +114,20 @@ ACTION_REQUIRED = {
     "joke", "greeting", "goodbye", "help", "system_api",
 }
 
+# Words that may appear in a message that is *only* a greeting. Anything else
+# ("how are you", "hi jarvis can you...") must reach the LLM instead of
+# getting the canned reply.
+_GREETING_WORDS = {
+    "hi", "hello", "hey", "yo", "jarvis", "there", "good", "morning",
+    "afternoon", "evening", "heya", "hiya", "greetings",
+}
+
+
+def _is_pure_greeting(text: str) -> bool:
+    words = re.findall(r"[a-z']+", text.lower())
+    return bool(words) and len(words) <= 4 and all(w in _GREETING_WORDS for w in words)
+
+
 LOCATION_PATTERNS = [r"in ([A-Za-z\s,]+)", r"at ([A-Za-z\s,]+)", r"near ([A-Za-z\s,]+)", r"for ([A-Za-z\s,]+)"]
 DURATION_PATTERN = r"(\d+)\s*(seconds?|minutes?|hours?)"
 MATH_PATTERN = r"(\d+\s*[\+\-\*\/]\s*\d+)"
@@ -157,6 +171,8 @@ class IntentParser:
             for compiled in self._compiled[intent]:
                 match = compiled.search(text)
                 if match:
+                    if intent == "greeting" and not _is_pure_greeting(text):
+                        break
                     return intent, 0.8, self._extract(intent, text, match)
         return "conversation", 0.5, {}
 
