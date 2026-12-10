@@ -8,7 +8,14 @@ import { BTN_OUTLINE, BTN_PRIMARY, CARD, errMsg, INPUT, MUTED } from './ui';
 type ManualAction = 'click' | 'double_click' | 'move' | 'scroll' | 'type' | 'press' | 'hotkey';
 const NEEDS_XY: ManualAction[] = ['click', 'double_click', 'move', 'scroll'];
 
-export function LiveScreen({ hasPermission }: { hasPermission: boolean }) {
+export function LiveScreen({
+  hasPermission,
+  latestFrame,
+}: {
+  hasPermission: boolean;
+  /** Most recent frame captured by the Computer Use agent; shown until you capture manually. */
+  latestFrame?: string;
+}) {
   const [shot, setShot] = useState<OsScreenshot | null>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -57,8 +64,11 @@ export function LiveScreen({ hasPermission }: { hasPermission: boolean }) {
     return () => clearInterval(t);
   }, [auto, capture]);
 
-  const screenW = shot?.width ?? size?.width;
-  const screenH = shot?.height ?? size?.height;
+  // Use the logical screen size (what mouse coordinates use). On Retina the
+  // screenshot itself is 2x larger, so its pixel size would misplace clicks.
+  const screenW = size?.width ?? shot?.width;
+  const screenH = size?.height ?? shot?.height;
+  const previewSrc = shot?.src ?? latestFrame;
 
   const handleImageClick = (e: React.MouseEvent<HTMLImageElement>) => {
     if (!screenW || !screenH) return;
@@ -121,7 +131,11 @@ export function LiveScreen({ hasPermission }: { hasPermission: boolean }) {
           <h2 className="text-sm font-semibold">Live screen</h2>
           <p className={`text-xs ${MUTED} tabular-nums`}>
             {screenW && screenH ? `${screenW} × ${screenH}` : 'Screen size unknown'}
-            {capturedAt ? ` · captured ${capturedAt.toLocaleTimeString()}` : ''}
+            {capturedAt
+              ? ` · captured ${capturedAt.toLocaleTimeString()}`
+              : latestFrame
+                ? ' · latest agent frame'
+                : ''}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -135,7 +149,7 @@ export function LiveScreen({ hasPermission }: { hasPermission: boolean }) {
             ) : (
               <RefreshCw className="w-3.5 h-3.5" />
             )}
-            <span>{shot ? 'Refresh' : 'Capture'}</span>
+            <span>{shot ? 'Refresh' : 'Capture now'}</span>
           </button>
         </div>
       </div>
@@ -144,9 +158,9 @@ export function LiveScreen({ hasPermission }: { hasPermission: boolean }) {
         <div className="p-4 rounded-xl border border-red-500/30 bg-red-500/10 text-sm text-red-600 dark:text-red-300">
           {error}
         </div>
-      ) : shot ? (
+      ) : previewSrc ? (
         <img
-          src={shot.src}
+          src={previewSrc}
           alt="Live desktop preview"
           onClick={hasPermission ? handleImageClick : undefined}
           className={`w-full rounded-xl border border-black/10 dark:border-white/10 ${
