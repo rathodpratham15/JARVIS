@@ -102,7 +102,9 @@ export function ComputerUsePage() {
   ]);
 
   useEffect(() => {
-    logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Scroll only the log box. scrollIntoView would also scroll the whole page.
+    const box = logEndRef.current?.parentElement;
+    box?.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
   }, [activeTask?.actions.length]);
 
   const handleExecute = async () => {
@@ -478,7 +480,7 @@ export function ComputerUsePage() {
           </div>
         </div>
 
-        <LiveScreen hasPermission={hasPermission} />
+        <LiveScreen hasPermission={hasPermission} latestFrame={activeTask?.screenshot_url} />
       </div>
 
       <ConfirmDialog
