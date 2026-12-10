@@ -23,15 +23,14 @@ INTENT_PATTERNS: dict[str, list[str]] = {
         r"look up (.+)",
         r"find (.+)",
         r"google (.+)",
-        r"tell me about (.+)",
     ],
     "weather": [
         r"\bweather\b", r"\btemperature\b", r"\bforecast\b",
-        r"\brain\b", r"\bsunny\b", r"\bcloudy\b", r"\bhot\b", r"\bcold\b", r"\bstorm\b",
+        r"\bwill it (?:rain|snow)\b", r"\bis it (?:raining|snowing|sunny|cloudy|hot|cold)\b",
     ],
     "open_app": [r"open (.+)", r"launch (.+)", r"start (.+)", r"run (.+)", r"close (.+)", r"quit (.+)"],
-    "time": [r"what time", r"current time", r"time is it", r"what's the time", r"tell me the time"],
-    "date": [r"what.*date", r"today.*date", r"current date", r"date today", r"what day is it"],
+    "time": [r"what time is it", r"current time", r"time is it", r"what's the time", r"what is the time", r"tell me the time"],
+    "date": [r"what(?:'s| is) (?:the |today's )?(?:current )?date", r"today's date", r"current date", r"date today", r"what day is it"],
     "define": [r"define (.+)", r"definition of (.+)", r"meaning of (.+)", r"what does (.+) mean"],
     "fact": [r"who is (.+)", r"facts about (.+)", r"information about (.+)"],
     "joke": [r"tell me a joke", r"\bjoke\b", r"\bfunny\b", r"make me laugh", r"something funny"],
@@ -67,8 +66,8 @@ INTENT_PATTERNS: dict[str, list[str]] = {
         r"current events",
     ],
     "greeting": [r"\bhello\b", r"\bhi\b", r"\bhey\b", r"good morning", r"good afternoon", r"good evening", r"\bjarvis\b"],
-    "goodbye": [r"\bbye\b", r"\bgoodbye\b", r"see you", r"\bexit\b", r"\bquit\b", r"\bstop\b", r"\bshutdown\b", r"turn off", r"power off"],
-    "help": [r"\bhelp\b", r"what can you do", r"\bcommands\b", r"\bassist\b"],
+    "goodbye": [r"bye(?: bye)?", r"goodbye", r"see you(?: later| soon| tomorrow)?", r"exit", r"quit", r"stop", r"shutdown", r"shut down", r"power off", r"good night"],
+    "help": [r"help(?: me)?", r"what can you do", r"what (?:are|can) your commands", r"(?:list )?commands", r"assist(?: me)?"],
     "smart_home": [r"turn on (.+)", r"turn off (.+)", r"\blights\b", r"\bthermostat\b", r"temperature to", r"dim (.+)"],
     "email": [r"send email", r"email (.+)", r"check email", r"new messages"],
     "timer": [r"set timer", r"timer for", r"\bcountdown\b", r"\balarm\b"],
@@ -114,6 +113,44 @@ ACTION_REQUIRED = {
     "joke", "greeting", "goodbye", "help", "system_api",
 }
 
+# Words that may appear in a message that is *only* a greeting. Anything else
+# ("how are you", "hi jarvis can you...") must reach the LLM instead of
+# getting the canned reply.
+_GREETING_WORDS = {
+    "hi", "hello", "hey", "yo", "jarvis", "there", "good", "morning",
+    "afternoon", "evening", "heya", "hiya", "greetings",
+}
+
+
+def _is_pure_greeting(text: str) -> bool:
+    words = re.findall(r"[a-z']+", text.lower())
+    return bool(words) and len(words) <= 4 and all(w in _GREETING_WORDS for w in words)
+
+
+_WHOLE_MESSAGE_INTENTS = {"goodbye", "help"}
+_MAX_UNANCHORED_WORDS = 5          # keyword-style rules only fire on short messages
+_ANYWHERE_OK = {"person_identification"}  # distinctive phrases; safe mid-sentence
+_TRAILING_LIMIT = {"open_app": 3, "date": 2, "time": 2}
+# Camera commands may only trail off with filler ("what is this thing please"),
+# never with a subject ("what is this error", "scan this document for typos").
+_VISUAL_TRAILING_OK = re.compile(
+    r"^[\s?.!,]*(?:(?:please|for me|here|right now|now|in front of me|thing|object|image|picture|photo|one)\b[\s?.!,]*)*$",
+    re.IGNORECASE,
+)
+
+_PREAMBLE = re.compile(
+    r"^\s*(?:(?:hey|hi|hello|ok|okay)[, ]+)?(?:jarvis[, ]+)?(?:please[, ]+)?"
+    r"(?:(?:can|could|would|will) you (?:please )?)?"
+    r"(?:i (?:want|need|would like) you to )?",
+    re.IGNORECASE,
+)
+
+
+def _strip_preamble(text: str) -> str:
+    stripped = _PREAMBLE.sub("", text, count=1).strip()
+    return stripped or text.strip()
+
+
 LOCATION_PATTERNS = [r"in ([A-Za-z\s,]+)", r"at ([A-Za-z\s,]+)", r"near ([A-Za-z\s,]+)", r"for ([A-Za-z\s,]+)"]
 DURATION_PATTERN = r"(\d+)\s*(seconds?|minutes?|hours?)"
 MATH_PATTERN = r"(\d+\s*[\+\-\*\/]\s*\d+)"
@@ -153,11 +190,47 @@ class IntentParser:
         return self._result(intent, confidence, data, text)
 
     def _best_intent(self, text: str) -> tuple[str, float, dict]:
+        """Classify conservatively.
+
+        Canned handlers are cheaper than an LLM call, but a false positive
+        hijacks a real question ("help me debug this" -> canned help text).
+        So a rule only fires when the utterance clearly *is* that command:
+          * greeting / goodbye / help must be the whole message;
+          * other rules must match at the start of the message (after any
+            "hey jarvis, can you please" preamble), or the message must be
+            very short;
+          * a few intents also limit how much text may trail the match.
+        Everything else falls through to ``conversation`` (the LLM).
+        """
+        norm = _strip_preamble(text)
+        words = len(re.findall(r"[\w']+", norm))
+        bare = re.sub(r"[^\w' ]+", " ", norm.lower()).strip()
         for intent in PRIORITY_ORDER:
+            if intent == "greeting":
+                if _is_pure_greeting(text):
+                    return intent, 0.8, {}
+                continue
             for compiled in self._compiled[intent]:
-                match = compiled.search(text)
-                if match:
-                    return intent, 0.8, self._extract(intent, text, match)
+                if intent in _WHOLE_MESSAGE_INTENTS:
+                    if compiled.fullmatch(bare):
+                        return intent, 0.8, {}
+                    continue
+                match = compiled.search(norm)
+                if not match:
+                    continue
+                if match.start() > 0 and words > _MAX_UNANCHORED_WORDS and intent not in _ANYWHERE_OK:
+                    continue
+                if intent in _TRAILING_LIMIT:
+                    trailing = len(re.findall(r"[\w']+", norm[match.end():]))
+                    if trailing > _TRAILING_LIMIT[intent]:
+                        continue
+                if intent == "visual_recognition" and not _VISUAL_TRAILING_OK.match(norm[match.end():]):
+                    continue
+                if intent == "open_app":
+                    target = (match.groups()[-1] or "").strip().lower()
+                    if target.startswith(("source", "up ", "a ", "an ", "the ")) and len(target.split()) > 1:
+                        continue
+                return intent, 0.8, self._extract(intent, norm, match)
         return "conversation", 0.5, {}
 
     def _extract(self, intent: str, text: str, match: re.Match) -> dict:
