@@ -86,7 +86,7 @@ export function ResearchPage() {
       <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 space-y-6">
           <div>
-            <h1 className="text-xl font-semibold">Research</h1>
+            <h1 className="text-3xl font-medium tracking-tight">Research</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
               Compile structured intelligence dossiers on people, companies, or technical topics.
             </p>
@@ -122,7 +122,7 @@ export function ResearchPage() {
             <>
               <form
                 onSubmit={handleCompile}
-                className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-4"
+                className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-4"
               >
                 <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-black/5 dark:bg-[#171717]">
                   {(
@@ -196,7 +196,7 @@ export function ResearchPage() {
               )}
 
               {loading && (
-                <div className="p-6 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-4">
+                <div className="p-6 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-4">
                   <div className="h-5 w-48 rounded bg-black/10 dark:bg-white/10 animate-pulse" />
                   <div className="h-16 w-full rounded bg-black/10 dark:bg-white/10 animate-pulse" />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -207,7 +207,7 @@ export function ResearchPage() {
               )}
 
               {!loading && activeDossier && (
-                <div className="p-6 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-4">
+                <div className="p-6 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h2 className="text-lg font-semibold">{activeDossier.subject}</h2>
@@ -322,7 +322,7 @@ export function ResearchPage() {
           )}
         </div>
 
-        <aside className="lg:col-span-4 p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
+        <aside className="lg:col-span-4 p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
           <h2 className="text-sm font-semibold">Recent dossiers</h2>
           {recentDossiers.length === 0 ? (
             <p className="text-xs text-[#676767] dark:text-[#9b9b9b] py-4">

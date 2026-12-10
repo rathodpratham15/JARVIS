@@ -605,7 +605,7 @@ export function ChatPage() {
         {isEmpty ? (
           <div className="flex-1 flex flex-col items-center justify-center px-4 pb-10">
             <div className="w-full max-w-3xl flex flex-col items-center">
-              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-center text-[#0d0d0d] dark:text-[#ececec] mb-7 text-balance">
+              <h1 className="text-3xl sm:text-5xl font-medium tracking-tight text-center text-[#0d0d0d] dark:text-[#ececec] mb-7 text-balance">
                 Good to see you, {greetingName}.
               </h1>
 
@@ -647,7 +647,7 @@ export function ChatPage() {
 
               {/* Dismissible bottom contextual nudge banner */}
               {!googleStatus.connected && !bannerDismissed && (
-                <div className="mt-10 w-full max-w-xl rounded-2xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 px-4 py-3.5 flex items-center justify-between gap-4">
+                <div className="mt-10 w-full max-w-xl rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 px-4 py-3.5 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-9 h-9 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
                       <Mail className="w-4 h-4" />
@@ -789,7 +789,7 @@ export function ChatPage() {
                           </button>
 
                           {expandedTools[msg.id] && (
-                            <div className="rounded-xl bg-[#f9f9f9] dark:bg-[#1b1b1b] border border-black/10 dark:border-white/10 p-3 text-xs space-y-2">
+                            <div className="rounded-xl bg-white shadow-sm dark:bg-[#1b1b1b] border border-black/10 dark:border-white/10 p-3 text-xs space-y-2">
                               <div className="flex items-center justify-between font-mono text-[#676767] dark:text-[#9b9b9b]">
                                 <span>Tool: {msg.tool_used}</span>
                                 <span>Category: {toolMeta.category}</span>

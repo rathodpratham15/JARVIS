@@ -651,7 +651,7 @@ export function VoicePage() {
               interactions.map((item) => (
                 <div
                   key={item.id}
-                  className="p-3.5 rounded-2xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/5 dark:border-white/10 space-y-2"
+                  className="p-3.5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/5 dark:border-white/10 space-y-2"
                 >
                   <p className="text-xs font-medium text-[#676767] dark:text-[#9b9b9b]">
                     You: “{item.userText}”

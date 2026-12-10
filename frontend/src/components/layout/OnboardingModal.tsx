@@ -196,7 +196,7 @@ export function OnboardingModal() {
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="How should JARVIS address you?"
-                className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+                className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
               />
             </div>
 

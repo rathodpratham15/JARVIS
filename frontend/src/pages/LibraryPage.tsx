@@ -306,7 +306,7 @@ export function LibraryPage() {
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold">Library</h1>
+            <h1 className="text-3xl font-medium tracking-tight">Library</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
               Your notes, indexed knowledge documents, and semantic long-term memories.
             </p>
@@ -350,7 +350,7 @@ export function LibraryPage() {
                   value={notesSearch}
                   onChange={(e) => setNotesSearch(e.target.value)}
                   placeholder="Filter notes…"
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
               <button
@@ -370,7 +370,7 @@ export function LibraryPage() {
             {showNewNote && (
               <form
                 onSubmit={handleCreateNote}
-                className="p-4 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
+                className="p-4 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
               >
                 <input
                   required
@@ -455,7 +455,7 @@ export function LibraryPage() {
                   return (
                     <div
                       key={note.id}
-                      className="p-4 sm:p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex items-start gap-3"
+                      className="p-4 sm:p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex items-start gap-3"
                     >
                       <button
                         type="button"
@@ -590,7 +590,7 @@ export function LibraryPage() {
                     }}
                     placeholder="Search knowledge base..."
                     aria-label="Search knowledge base"
-                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:border-accent"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:border-accent"
                   />
                 </div>
                 <button
@@ -613,7 +613,7 @@ export function LibraryPage() {
             {kbFormOpen && (
               <form
                 onSubmit={handleKbAdd}
-                className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
+                className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
               >
                 <input
                   value={kbTitle}
@@ -705,7 +705,7 @@ export function LibraryPage() {
                   {cards.map((entry) => (
                     <div
                       key={entry.id}
-                      className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex items-start justify-between gap-4"
+                      className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex items-start justify-between gap-4"
                     >
                       <div className="space-y-1 min-w-0">
                         {entry.meta.length > 0 && (
@@ -768,11 +768,11 @@ export function LibraryPage() {
                         ? 'Semantic search across memories…'
                         : 'Filter memories by keyword…'
                     }
-                    className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+                    className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                   />
                 </div>
 
-                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-xs cursor-pointer select-none">
+                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-xs cursor-pointer select-none">
                   <Sparkles className="w-3.5 h-3.5 text-accent" />
                   <span>Semantic</span>
                   <input
@@ -872,7 +872,7 @@ export function LibraryPage() {
                 {visibleMemories.map((mem) => (
                   <div
                     key={mem.id}
-                    className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex flex-col justify-between gap-3"
+                    className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex flex-col justify-between gap-3"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
@@ -954,7 +954,7 @@ export function LibraryPage() {
               value={memTitle}
               onChange={(e) => setMemTitle(e.target.value)}
               placeholder="Memory title"
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
 
             <textarea
@@ -963,7 +963,7 @@ export function LibraryPage() {
               value={memContent}
               onChange={(e) => setMemContent(e.target.value)}
               placeholder="Fact, preference, or detail for JARVIS to recall…"
-              className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+              className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
 
             <div className="grid grid-cols-2 gap-3">
@@ -972,7 +972,7 @@ export function LibraryPage() {
                 <select
                   value={memCat}
                   onChange={(e) => setMemCat(e.target.value as MemoryCategory)}
-                  className="w-full px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10"
+                  className="w-full px-3 py-2 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10"
                 >
                   {MEMORY_CATEGORIES.filter((c) => c !== 'All').map((cat) => (
                     <option key={cat} value={cat}>
@@ -986,7 +986,7 @@ export function LibraryPage() {
                 <select
                   value={memImportance}
                   onChange={(e) => setMemImportance(e.target.value as MemoryImportance)}
-                  className="w-full px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10"
+                  className="w-full px-3 py-2 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10"
                 >
                   {IMPORTANCE_LEVELS.map((imp) => (
                     <option key={imp} value={imp}>
@@ -1001,7 +1001,7 @@ export function LibraryPage() {
               value={memTags}
               onChange={(e) => setMemTags(e.target.value)}
               placeholder="Tags (comma-separated)"
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
 
             <div className="flex justify-end gap-2 pt-2">

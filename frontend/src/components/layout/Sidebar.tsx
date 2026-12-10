@@ -237,7 +237,7 @@ export function Sidebar() {
   const displayName = user?.display_name || user?.username || 'Guest';
 
   const sidebarContent = (
-    <div className="flex flex-col h-full w-[260px] bg-[#f9f9f9] dark:bg-[#171717] border-r border-black/10 dark:border-white/10 select-none">
+    <div className="flex flex-col h-full w-[260px] bg-white dark:bg-[#171717] border-r border-black/10 dark:border-white/10 select-none">
       {/* Top Row: JARVIS wordmark + search + collapse */}
       <div className="flex items-center justify-between px-3.5 h-14 shrink-0">
         <button
@@ -245,7 +245,10 @@ export function Sidebar() {
           onClick={handleNewChat}
           className="text-base font-semibold tracking-tight text-[#0d0d0d] dark:text-[#ececec] px-1.5 whitespace-nowrap"
         >
-          JARVIS
+          <span className="flex items-center gap-2.5">
+            <span className="grid h-8 w-8 place-items-center rounded-xl bg-black text-white text-sm font-bold dark:bg-white dark:text-black">J</span>
+            <span className="text-lg font-semibold tracking-tight lowercase">jarvis</span>
+          </span>
         </button>
         <div className="flex items-center gap-1">
           <button

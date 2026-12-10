@@ -271,7 +271,7 @@ export function DashboardPage() {
               key={card.label}
               type="button"
               onClick={() => navigate(card.route)}
-              className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-left hover:border-accent"
+              className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-left hover:border-accent"
             >
               <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">{card.label}</p>
               <p className="mt-2 text-2xl font-semibold tabular-nums">
@@ -299,7 +299,7 @@ export function DashboardPage() {
                   key={qa.label}
                   type="button"
                   onClick={() => navigate(qa.route)}
-                  className="p-4 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-left hover:border-accent space-y-2"
+                  className="p-4 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-left hover:border-accent space-y-2"
                 >
                   <Icon className="w-5 h-5 text-accent" />
                   <div>
@@ -319,7 +319,7 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={() => openSettingsModal('integrations')}
-              className="p-4 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-left hover:border-accent space-y-2"
+              className="p-4 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-left hover:border-accent space-y-2"
             >
               <div className="flex items-center justify-between">
                 <Mail className="w-4 h-4 text-accent" />
@@ -340,7 +340,7 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={() => openSettingsModal('integrations')}
-              className="p-4 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-left hover:border-accent space-y-2"
+              className="p-4 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-left hover:border-accent space-y-2"
             >
               <div className="flex items-center justify-between">
                 <Music className="w-4 h-4 text-emerald-500" />
@@ -359,7 +359,7 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={() => openSettingsModal('integrations')}
-              className="p-4 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-left hover:border-accent space-y-2"
+              className="p-4 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-left hover:border-accent space-y-2"
             >
               <div className="flex items-center justify-between">
                 <Home className="w-4 h-4 text-amber-500" />
@@ -377,7 +377,7 @@ export function DashboardPage() {
 
         {/* Subsystem Health & Recent Activity */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-5 p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
+          <div className="lg:col-span-5 p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
             <h2 className="text-base font-semibold">Subsystem health</h2>
             <div className="divide-y divide-black/5 dark:divide-white/5">
               {subsystems.map((sub) => {
@@ -411,7 +411,7 @@ export function DashboardPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-7 p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
+          <div className="lg:col-span-7 p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
             <h2 className="text-base font-semibold">Recent activity</h2>
             {activity.length === 0 ? (
               <p className="text-xs text-[#676767] dark:text-[#9b9b9b] py-6 text-center">

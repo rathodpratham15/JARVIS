@@ -159,7 +159,7 @@ export function MemoryPage() {
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold">Memory</h1>
+            <h1 className="text-3xl font-medium tracking-tight">Memory</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
               Long-term semantic facts recalled automatically during JARVIS conversations.
             </p>
@@ -186,11 +186,11 @@ export function MemoryPage() {
                   ? 'Semantic query (e.g. backend confirmation policy or homelab IP)…'
                   : 'Filter memories by keyword…'
               }
-              className="w-full pl-10 pr-4 py-2.5 text-sm rounded-2xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+              className="w-full pl-10 pr-4 py-2.5 text-sm rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
           </div>
           <div className="flex items-center gap-2">
-            <label className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-xs font-medium cursor-pointer select-none whitespace-nowrap">
+            <label className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 text-xs font-medium cursor-pointer select-none whitespace-nowrap">
               <Sparkles className="w-3.5 h-3.5 text-accent" />
               <span>Semantic</span>
               <input
@@ -293,7 +293,7 @@ export function MemoryPage() {
             {visible.map((mem) => (
               <div
                 key={mem.id}
-                className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex flex-col justify-between gap-3"
+                className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex flex-col justify-between gap-3"
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
@@ -372,7 +372,7 @@ export function MemoryPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Memory title"
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
 
             <textarea
@@ -381,7 +381,7 @@ export function MemoryPage() {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Fact, preference, or operational detail to remember…"
-              className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+              className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
 
             <div className="grid grid-cols-2 gap-3">
@@ -390,7 +390,7 @@ export function MemoryPage() {
                 <select
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value as MemoryCategory)}
-                  className="w-full px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10"
+                  className="w-full px-3 py-2 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10"
                 >
                   {CATEGORIES.filter((c) => c !== 'All').map((cat) => (
                     <option key={cat} value={cat}>
@@ -404,7 +404,7 @@ export function MemoryPage() {
                 <select
                   value={importance}
                   onChange={(e) => setImportance(e.target.value as MemoryImportance)}
-                  className="w-full px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10"
+                  className="w-full px-3 py-2 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10"
                 >
                   {IMPORTANCES.map((imp) => (
                     <option key={imp} value={imp}>
@@ -419,7 +419,7 @@ export function MemoryPage() {
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
               placeholder="Tags (comma-separated)"
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
 
             <div className="flex justify-end gap-2 pt-2">

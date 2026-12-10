@@ -99,7 +99,7 @@ export function PermissionsPage() {
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold">Permissions</h1>
+            <h1 className="text-3xl font-medium tracking-tight">Permissions</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
               Control which host and tool capabilities JARVIS is permitted to invoke.
             </p>
@@ -149,7 +149,7 @@ export function PermissionsPage() {
                 return (
                   <div
                     key={perm.id}
-                    className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex items-start justify-between gap-4"
+                    className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex items-start justify-between gap-4"
                   >
                     <div className="flex items-start gap-3.5 min-w-0">
                       <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center shrink-0">
@@ -197,7 +197,7 @@ export function PermissionsPage() {
 
           {/* Side Card: Security posture + Invocation ledger */}
           <aside className="lg:col-span-4 space-y-4">
-            <div className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
+            <div className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
               <h2 className="text-base font-semibold">Security posture</h2>
               <div className="space-y-2 text-sm">
                 <div className="flex items-center justify-between">
@@ -225,7 +225,7 @@ export function PermissionsPage() {
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
+            <div className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
               <h2 className="text-base font-semibold">Invocation ledger</h2>
               {ledger.length === 0 ? (
                 <p className="text-xs text-[#676767] dark:text-[#9b9b9b] py-4">

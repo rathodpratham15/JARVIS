@@ -188,7 +188,7 @@ export function PublicScanPage() {
                   className="w-28 h-28 rounded-full object-cover mx-auto border border-white/15"
                 />
                 <div className="space-y-1">
-                  <h1 className="text-xl font-semibold">{result.person.name}</h1>
+                  <h1 className="text-3xl font-medium tracking-tight">{result.person.name}</h1>
                   <p className="text-sm text-white/70">{result.person.role}</p>
                   <p className="text-xs text-white/50 tabular-nums">
                     {result.person.age ? `Age ~${result.person.age} · ` : ''}

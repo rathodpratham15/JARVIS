@@ -260,7 +260,7 @@ export function SchedulesPage() {
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold">Schedules &amp; Reminders</h1>
+            <h1 className="text-3xl font-medium tracking-tight">Schedules &amp; Reminders</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
               Autonomous background agents, time-sensitive reminders, and countdown timers.
             </p>
@@ -354,7 +354,7 @@ export function SchedulesPage() {
                 return (
                   <div
                     key={job.id}
-                    className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
+                    className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0 space-y-1">
@@ -461,7 +461,7 @@ export function SchedulesPage() {
             {/* New reminder form */}
             <form
               onSubmit={handleCreateReminder}
-              className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
+              className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
             >
               <h2 className="text-sm font-semibold">New reminder</h2>
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
@@ -534,7 +534,7 @@ export function SchedulesPage() {
                   {timers.map((timer) => (
                     <div
                       key={timer.id}
-                      className="p-4 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex items-center justify-between gap-3"
+                      className="p-4 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex items-center justify-between gap-3"
                     >
                       <div>
                         <p className="text-sm font-medium">{timer.label}</p>
@@ -567,7 +567,7 @@ export function SchedulesPage() {
                   {activeReminders.map((rem) => (
                     <div
                       key={rem.id}
-                      className="p-4 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-3"
+                      className="p-4 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-3"
                     >
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-2 text-xs text-[#676767] dark:text-[#9b9b9b]">
@@ -650,7 +650,7 @@ export function SchedulesPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Evening Inbox Digest"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
 
@@ -664,7 +664,7 @@ export function SchedulesPage() {
                   value={goal}
                   onChange={(e) => setGoal(e.target.value)}
                   placeholder="Check my unread messages, extract action items, and save them to Notes."
-                  className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+                  className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
               </div>
 
@@ -675,7 +675,7 @@ export function SchedulesPage() {
                 <select
                   value={freq}
                   onChange={(e) => setFreq(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10"
                 >
                   {FREQUENCY_PRESETS.map((opt) => (
                     <option key={opt} value={opt}>
@@ -695,7 +695,7 @@ export function SchedulesPage() {
                     value={customExpr}
                     onChange={(e) => setCustomExpr(e.target.value)}
                     placeholder="every tuesday at 14:30"
-                    className="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+                    className="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                   />
                   <p className="text-[11px] text-[#676767] dark:text-[#9b9b9b] leading-relaxed">
                     Grammar hints: <code className="font-mono">every N minutes/hours</code>,{' '}

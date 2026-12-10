@@ -375,7 +375,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                   onChange={(e) =>
                     updateSettings({ llm_model: e.target.value, model: e.target.value })
                   }
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10"
                 >
                   {MODEL_GROUPS.map((g) => (
                     <optgroup key={g.provider} label={g.provider}>
@@ -394,7 +394,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                 <select
                   value={settings.language}
                   onChange={(e) => updateSettings({ language: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10"
                 >
                   {LANGUAGES.map((l) => (
                     <option key={l.code} value={l.code}>
@@ -491,7 +491,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                 <select
                   value={settings.tts_voice}
                   onChange={(e) => updateSettings({ tts_voice: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10"
                 >
                   {TTS_VOICES.map((v) => (
                     <option key={v} value={v}>
@@ -1087,7 +1087,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                     value={displayNameInput}
                     onChange={(e) => setDisplayNameInput(e.target.value)}
                     placeholder="Your display name"
-                    className="flex-1 px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+                    className="flex-1 px-3 py-2 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                   />
                   <button
                     type="submit"
@@ -1168,7 +1168,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                         onChange={(e) => setAdminSecret(e.target.value)}
                         placeholder="Admin secret"
                         aria-label="Admin secret"
-                        className="flex-1 px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+                        className="flex-1 px-3 py-2 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                       />
                       <button
                         type="submit"

@@ -252,7 +252,7 @@ export function ChatComposer({
           {attachments.map((att) => (
             <div
               key={att.id}
-              className="group relative flex items-center gap-2 rounded-2xl bg-[#f4f4f4] dark:bg-[#2f2f2f] border border-black/10 dark:border-white/10 p-1.5 pr-2.5"
+              className="group relative flex items-center gap-2 rounded-2xl bg-white shadow-sm dark:bg-[#2f2f2f] border border-black/10 dark:border-white/10 p-1.5 pr-2.5"
             >
               {att.type === 'image' ? (
                 <img
@@ -280,7 +280,7 @@ export function ChatComposer({
       )}
 
       {/* Signature ChatGPT pill composer */}
-      <div className="relative rounded-3xl bg-[#f4f4f4] dark:bg-[#2f2f2f] border border-black/10 dark:border-white/10 px-3 py-2.5">
+      <div className="relative rounded-3xl bg-white shadow-sm dark:bg-[#2f2f2f] border border-black/10 dark:border-white/10 px-3 py-2.5">
         <div className="flex items-end gap-2">
           {/* "+" Popover Menu (opens downward on new chat, upward on existing chat) */}
           <div className="relative shrink-0" ref={plusMenuRef}>

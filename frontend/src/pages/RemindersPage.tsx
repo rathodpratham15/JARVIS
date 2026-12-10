@@ -171,7 +171,7 @@ export function RemindersPage() {
         {/* Left: Reminders List + Active Timers */}
         <div className="lg:col-span-7 space-y-6">
           <div>
-            <h1 className="text-xl font-semibold">Reminders</h1>
+            <h1 className="text-3xl font-medium tracking-tight">Reminders</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
               Scheduled alarms, chimes, and live countdown timers.
             </p>
@@ -242,7 +242,7 @@ export function RemindersPage() {
               {filtered.map((item) => (
                 <div
                   key={item.id}
-                  className="p-4 sm:p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
+                  className="p-4 sm:p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1 min-w-0">
@@ -314,7 +314,7 @@ export function RemindersPage() {
                 {timers.map((tm) => (
                   <div
                     key={tm.id}
-                    className="p-4 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-2.5"
+                    className="p-4 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
@@ -351,7 +351,7 @@ export function RemindersPage() {
         {/* Right: New Alarm Form */}
         <form
           onSubmit={handleCreate}
-          className="lg:col-span-5 p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-4"
+          className="lg:col-span-5 p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-4"
         >
           <div className="flex items-center gap-2">
             <Bell className="w-4 h-4 text-accent" />

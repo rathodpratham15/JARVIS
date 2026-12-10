@@ -41,7 +41,7 @@ import { formatDateTime, formatRelativeTime } from '../lib/utils';
 type WsTab = 'mail' | 'calendar' | 'drive';
 
 const INPUT =
-  'w-full px-3 py-2 text-sm rounded-xl bg-[#f4f4f4] dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent';
+  'w-full px-3 py-2 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent';
 const CARD = 'rounded-2xl border border-black/10 dark:border-white/10';
 const BTN_PRIMARY =
   'inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50 whitespace-nowrap';
@@ -788,7 +788,7 @@ export function WorkspacePage() {
     <div className="h-full overflow-y-auto px-4 sm:px-8 py-6">
       <div className="max-w-4xl mx-auto space-y-5">
         <div>
-          <h1 className="text-xl font-semibold">Workspace</h1>
+          <h1 className="text-3xl font-medium tracking-tight">Workspace</h1>
           <p className={`text-sm ${MUTED}`}>
             Your Gmail, Google Calendar, and Drive in one place
             {googleStatus.connected && googleStatus.email ? ` (${googleStatus.email})` : ''}.

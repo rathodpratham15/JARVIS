@@ -147,7 +147,7 @@ export function TasksPage() {
     <div className="h-full overflow-y-auto px-4 sm:px-8 py-6">
       <div className="max-w-4xl mx-auto space-y-6">
         <div>
-          <h1 className="text-xl font-semibold">Agent Tasks</h1>
+          <h1 className="text-3xl font-medium tracking-tight">Agent Tasks</h1>
           <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
             Dispatch autonomous background research and multi-step tool jobs. Auto-refreshes every 10s.
           </p>
@@ -156,7 +156,7 @@ export function TasksPage() {
         {/* Launch Box */}
         <form
           onSubmit={handleDispatch}
-          className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
+          className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3"
         >
           <textarea
             rows={3}
@@ -287,7 +287,7 @@ export function TasksPage() {
               return (
                 <div
                   key={task.id}
-                  className="rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 overflow-hidden"
+                  className="rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 overflow-hidden"
                 >
                   <div className="p-4 flex items-start justify-between gap-4">
                     <div className="min-w-0 flex-1 space-y-1.5">

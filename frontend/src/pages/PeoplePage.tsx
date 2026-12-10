@@ -114,7 +114,7 @@ export function PeoplePage() {
     <div className="h-full overflow-y-auto px-4 sm:px-8 py-6">
       <div className="max-w-5xl mx-auto space-y-6">
         <div>
-          <h1 className="text-xl font-semibold">My Contacts</h1>
+          <h1 className="text-3xl font-medium tracking-tight">My Contacts</h1>
           <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
             People discovered and saved via Vision scans, grouped by event.
           </p>
@@ -130,7 +130,7 @@ export function PeoplePage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search people, events, professions, or notes…"
-            className="w-full pl-10 pr-4 py-2.5 text-sm rounded-2xl bg-[#f4f4f4] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
+            className="w-full pl-10 pr-4 py-2.5 text-sm rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
           />
         </div>
 
@@ -172,7 +172,7 @@ export function PeoplePage() {
               return (
                 <section
                   key={eventName}
-                  className="rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 overflow-hidden"
+                  className="rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 overflow-hidden"
                 >
                   <button
                     type="button"

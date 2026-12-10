@@ -66,7 +66,7 @@ export function PluginsPage() {
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold">Plugins</h1>
+            <h1 className="text-3xl font-medium tracking-tight">Plugins</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
               Extend JARVIS routing and tool capabilities with custom Python modules.
             </p>
@@ -185,7 +185,7 @@ export function PluginsPage() {
               {plugins.map((pl) => (
                 <div
                   key={pl.name}
-                  className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[#676767] dark:text-[#9b9b9b]">
@@ -257,7 +257,7 @@ export function PluginsPage() {
         </div>
 
         {/* Collapsible Starter Template */}
-        <div className="rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 overflow-hidden">
+        <div className="rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-3.5">
             <button
               type="button"

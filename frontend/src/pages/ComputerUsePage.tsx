@@ -178,7 +178,7 @@ export function ComputerUsePage() {
     <div className="h-full overflow-y-auto px-4 sm:px-8 py-6">
       <div className="max-w-6xl mx-auto space-y-5">
         <div>
-          <h1 className="text-xl font-semibold">Computer Use</h1>
+          <h1 className="text-3xl font-medium tracking-tight">Computer Use</h1>
           <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
             Observe your desktop display and automate mouse clicks, keystrokes, and hotkeys.
           </p>
@@ -319,7 +319,7 @@ export function ComputerUsePage() {
             )}
 
             {/* Task History */}
-            <div className="p-4 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-2.5">
+            <div className="p-4 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-2.5">
               <h2 className="text-sm font-semibold">Session history</h2>
               {tasks.length === 0 ? (
                 <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
@@ -364,7 +364,7 @@ export function ComputerUsePage() {
 
           {/* Right: Goal Input + Action Log */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
+            <div className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
               <label className="block text-sm font-semibold">Desktop goal</label>
               <textarea
                 rows={3}
@@ -422,7 +422,7 @@ export function ComputerUsePage() {
             </div>
 
             {/* Action Log */}
-            <div className="p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
+            <div className="p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold">Action log</h2>
                 {isBusy && (

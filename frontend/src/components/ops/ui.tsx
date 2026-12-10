@@ -1,7 +1,7 @@
 import React from 'react';
 
 export const CARD =
-  'p-5 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10';
+  'p-5 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10';
 export const INPUT =
   'px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent';
 export const BTN_PRIMARY =

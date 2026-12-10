@@ -82,7 +82,7 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
           <Link to="/" className="text-xl font-semibold tracking-tight">
             JARVIS
           </Link>
-          <h1 className="text-2xl font-semibold">
+          <h1 className="text-3xl font-medium tracking-tight">
             {mode === 'login' ? 'Welcome back' : 'Create your account'}
           </h1>
           <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
@@ -92,7 +92,7 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
           </p>
         </div>
 
-        <div className="p-6 rounded-2xl bg-[#f9f9f9] dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-5">
+        <div className="p-6 rounded-2xl bg-white shadow-sm dark:bg-[#2a2a2a] border border-black/10 dark:border-white/10 space-y-5">
           {error && (
             <div className="p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-xs text-red-600 dark:text-red-300">
               {error}
