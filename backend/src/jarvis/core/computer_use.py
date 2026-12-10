@@ -59,7 +59,8 @@ def _as_data_url(b64: "Optional[str]") -> "Optional[str]":
     """Prefix raw base64 PNG with a data: URL header (idempotent; empty stays as-is)."""
     if not b64 or b64.startswith("data:"):
         return b64
-    return "data:image/png;base64," + b64
+    mime = "image/jpeg" if b64.startswith("/9j/") else "image/png"
+    return f"data:{mime};base64," + b64
 
 
 @dataclass
@@ -86,6 +87,21 @@ _RISKY_KEYWORDS = {
     "wipe", "clear all", "sign out", "log out", "deactivate", "disable",
     "drop", "overwrite", "reset", "factory reset",
 }
+
+
+def _scale_action(action: dict, sx: float, sy: float) -> dict:
+    """Map x/y given in screenshot pixels to real screen coordinates."""
+    if "x" not in action and "y" not in action:
+        return action
+    scaled = dict(action)
+    try:
+        if "x" in scaled:
+            scaled["x"] = int(round(float(scaled["x"]) * sx))
+        if "y" in scaled:
+            scaled["y"] = int(round(float(scaled["y"]) * sy))
+    except (TypeError, ValueError):
+        return action
+    return scaled
 
 
 def _action_is_risky(action: dict) -> bool:
@@ -227,7 +243,7 @@ class ComputerUseManager:
         return True
 
     def _run(self, task: ComputerUseTask) -> None:
-        from jarvis.services.os_control import screenshot_b64, perform_action
+        from jarvis.services.os_control import screenshot_for_llm, perform_action
 
         with self._lock:
             task.status = "running"
@@ -244,12 +260,15 @@ class ComputerUseManager:
                     return
 
                 # 1. Capture screen
-                shot = screenshot_b64()
+                shot = screenshot_for_llm()
                 if "error" in shot:
                     raise RuntimeError(f"Screenshot failed: {shot['error']}")
 
                 b64 = shot["image"]
-                w, h = shot["width"], shot["height"]
+                w, h = shot["width"], shot["height"]          # what the model sees
+                # model coordinates -> real screen coordinates (differs on Retina)
+                sx = shot["screen_width"] / w
+                sy = shot["screen_height"] / h
 
                 # 2. Build history summary (last 5 actions)
                 history_text = "\n".join(history[-5:]) if history else "None yet."
@@ -297,7 +316,7 @@ class ComputerUseManager:
                         task.pending_confirmation = None
 
                 # 6. Execute action
-                result = self._execute(action_dict, perform_action)
+                result = self._execute(_scale_action(action_dict, sx, sy), perform_action)
                 history.append(f"Step {step_num}: {action_type} → {result}")
                 logger.debug("CU step %d: %s → %s", step_num, action_type, result)
 
@@ -306,7 +325,7 @@ class ComputerUseManager:
                     task.steps.append(step)
 
                 # 7. Small pause for UI to settle
-                time.sleep(0.8)
+                time.sleep(0.5)
 
             # Hit step limit
             with self._lock:
@@ -343,11 +362,11 @@ class ComputerUseManager:
                         {"role": "user", "content": [
                             {"type": "text", "text": user_text},
                             {"type": "image_url", "image_url": {
-                                "url": f"data:image/png;base64,{b64}"
+                                "url": f"data:image/jpeg;base64,{b64}"
                             }},
                         ]},
                     ],
-                    max_tokens=1024,
+                    max_tokens=300,
                     temperature=0.1,
                 )
                 raw = response.choices[0].message.content or ""
@@ -358,8 +377,8 @@ class ComputerUseManager:
             except Exception as exc:
                 status = getattr(getattr(exc, "response", None), "status_code", None)
                 if status == 503 and attempt < 2:
-                    logger.warning("Vision LLM 503, retrying in %ds (attempt %d/3)", 3 * (attempt + 1), attempt + 1)
-                    time.sleep(3 * (attempt + 1))
+                    logger.warning("Vision LLM 503, retrying in %ds (attempt %d/3)", 2 * (attempt + 1), attempt + 1)
+                    time.sleep(2 * (attempt + 1))
                     continue
                 logger.error("Vision LLM call failed: %s", exc)
                 return None

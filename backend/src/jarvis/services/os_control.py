@@ -58,6 +58,36 @@ def screenshot_b64() -> dict:
         return {"error": str(exc)}
 
 
+def screenshot_for_llm(max_width: int = 1280, quality: int = 70) -> dict:
+    """Capture the screen downscaled to ``max_width`` as a JPEG for a vision model.
+
+    Full-resolution PNGs (several MB on a Retina display) dominate the latency
+    of every computer-use step. Returns the image plus both its own size and
+    the real (logical) screen size so callers can map model coordinates back.
+    """
+    if not _AVAILABLE:
+        return {"error": "pyautogui not installed. Run: pip install pyautogui pillow"}
+    try:
+        img = pyautogui.screenshot()
+        logical_w, logical_h = pyautogui.size()
+        if img.width > max_width:
+            ratio = max_width / img.width
+            img = img.resize((max_width, max(1, int(img.height * ratio))))
+        buf = io.BytesIO()
+        img.convert("RGB").save(buf, format="JPEG", quality=quality, optimize=False)
+        return {
+            "image": base64.b64encode(buf.getvalue()).decode(),
+            "mime": "image/jpeg",
+            "width": img.width,
+            "height": img.height,
+            "screen_width": int(logical_w),
+            "screen_height": int(logical_h),
+        }
+    except Exception as exc:
+        logger.exception("Screenshot failed")
+        return {"error": str(exc)}
+
+
 def get_screen_size() -> dict:
     if not _AVAILABLE:
         return {"error": "pyautogui not installed"}
