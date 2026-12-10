@@ -184,7 +184,11 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
                     <GoogleOAuthProvider clientId={googleClientId}>
                       <GoogleLogin
                         onSuccess={(r) => void handleGoogleCredential(r.credential)}
-                        onError={() => setError('Google sign-in failed. Please try again.')}
+                        onError={() =>
+                          setError(
+                            `Google sign-in failed. If this keeps happening, add ${window.location.origin} to "Authorized JavaScript origins" for this OAuth client in Google Cloud Console.`
+                          )
+                        }
                         text={mode === 'login' ? 'continue_with' : 'signup_with'}
                         shape="pill"
                         width="320"
