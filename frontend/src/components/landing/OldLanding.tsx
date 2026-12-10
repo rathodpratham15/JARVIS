@@ -394,7 +394,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
               {[
                 { label: "Email ↗", href: "mailto:rathod.pr@northeastern.edu" },
                 { label: "GitHub ↗", href: "https://github.com/rathodpratham15" },
-                { label: "LinkedIn ↗", href: "https://linkedin.com/in/prathamrathod" },
+                { label: "LinkedIn ↗", href: "https://www.linkedin.com/in/pratham-rathod/" },
               ].map(link => (
                 <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer"
                   className="text-sm text-white/60 hover:text-white transition-colors underline-offset-4 hover:underline">
