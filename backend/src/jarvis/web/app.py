@@ -1021,7 +1021,37 @@ def create_app() -> Flask:
             return f" Always respond in {_LANGUAGE_NAMES[lang]}, regardless of the language the user writes in."
         return ""
 
+    def _google_status_context() -> str:
+        """Tell the model whether *this* user's Google account is connected.
+
+        Without this the model only learns it from tool results, and earlier
+        turns saying "not connected" (from before the user linked Google) get
+        repeated instead of calling the calendar/Gmail/Drive tools again.
+        """
+        uid = _uid()
+        if not uid or _google_svc is None:
+            return ""
+        try:
+            connected = _google_svc.token_store.has_tokens(uid)
+        except Exception:
+            return ""
+        if connected:
+            return (
+                "\n\nGoogle Workspace is CONNECTED for this user (Gmail, Calendar, Drive, Contacts). "
+                "Use the calendar, Gmail, Drive and contacts tools directly for those requests. "
+                "If earlier messages in this conversation said Google was not connected, that is "
+                "outdated: call the tool instead of repeating it, and only report a connection "
+                "problem if the tool itself returns one."
+            )
+        return (
+            "\n\nGoogle Workspace is NOT connected for this user. For calendar, email or Drive "
+            "requests, tell them to connect it in Settings → Integrations."
+        )
+
     def _user_context() -> str:
+        return _user_context_base() + _google_status_context()
+
+    def _user_context_base() -> str:
         """Return a system-prompt snippet with the user's display name and sender email."""
         sender_email: str = ""
         sender_name: str = ""
