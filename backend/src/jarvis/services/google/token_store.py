@@ -27,6 +27,19 @@ _MIGRATIONS = [
 ]
 
 
+def _parse_expiry(value: Optional[str]) -> Optional[datetime]:
+    """Stored ISO timestamp -> the naive-UTC datetime google-auth expects."""
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+    return dt
+
+
 class GoogleTokenStore:
     def __init__(self, db_path: str = "data/auth.db") -> None:
         self._db_path = db_path
@@ -145,8 +158,14 @@ class GoogleTokenStore:
             client_id=client_id,
             client_secret=client_secret,
             scopes=scopes,
+            # Without this google-auth thinks the access token never expires,
+            # so it is never refreshed and Google starts answering 401 after
+            # an hour even though a refresh token is stored.
+            expiry=_parse_expiry(row["token_expiry"]),
         )
-        if creds.expired and creds.refresh_token:
+        # Unknown expiry (older rows) or empty access token: refresh to be safe.
+        needs_refresh = creds.expired or not creds.token or row["token_expiry"] is None
+        if needs_refresh and creds.refresh_token:
             try:
                 creds.refresh(Request())
                 expiry_iso = creds.expiry.isoformat() if creds.expiry else None
