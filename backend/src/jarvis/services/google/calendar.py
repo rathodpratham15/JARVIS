@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timezone, timedelta
 from typing import Optional, TYPE_CHECKING
+from zoneinfo import ZoneInfo
 
 if TYPE_CHECKING:
     from .token_store import GoogleTokenStore
@@ -10,6 +11,30 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 NOT_CONNECTED = "Google Calendar is not connected. Please connect your Google account in Settings."
+
+
+def _to_rfc3339(value: Optional[str], tz: ZoneInfo, *, end_of_day: bool = False) -> Optional[str]:
+    """Return ``value`` as an RFC 3339 timestamp with an explicit offset.
+
+    LLMs usually send local times with no timezone ("2026-12-11T23:59:59") or
+    bare dates; the Calendar API rejects those with a 400. Naive values are
+    interpreted in the calendar's own timezone. Returns None if unparseable.
+    """
+    if not value:
+        return None
+    text = value.strip()
+    try:
+        date_only = len(text) == 10
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if date_only:
+        dt = dt.replace(tzinfo=tz)
+        if end_of_day:
+            dt = dt + timedelta(days=1)
+    elif dt.tzinfo is None:
+        dt = dt.replace(tzinfo=tz)
+    return dt.isoformat()
 
 
 class CalendarService:
@@ -47,15 +72,21 @@ class CalendarService:
         if svc is None:
             return NOT_CONNECTED
         try:
-            now = datetime.now(timezone.utc)
-            # Use the user's local date string so Google applies the calendar's
-            # own timezone when interpreting "today", avoiding UTC-offset issues.
-            today_date = now.strftime("%Y-%m-%d")
-            tmin = time_min or f"{today_date}T00:00:00Z"
-            tmax = time_max or (now + timedelta(days=7)).strftime("%Y-%m-%dT00:00:00Z")
+            try:
+                tz = ZoneInfo(self._get_primary_timezone(svc))
+            except Exception:
+                tz = ZoneInfo("UTC")
+            now = datetime.now(tz)
+            # Default window: start of *today in the calendar's timezone* to +7 days.
+            day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+            tmin = _to_rfc3339(time_min, tz) or day_start.isoformat()
+            tmax = _to_rfc3339(time_max, tz, end_of_day=True) or (day_start + timedelta(days=7)).isoformat()
+            if tmax <= tmin:  # model sent a same-day range or swapped values
+                tmax = (datetime.fromisoformat(tmin) + timedelta(days=1)).isoformat()
 
             seen_ids: set[str] = set()
             events: list[dict] = []
+            failures: list[str] = []
 
             for cal_id in self._get_calendar_ids(svc):
                 try:
@@ -69,6 +100,7 @@ class CalendarService:
                     ).execute()
                 except Exception as exc:
                     logger.warning("Calendar list_events(%s) error: %s", cal_id, exc)
+                    failures.append(str(exc))
                     continue
                 for e in resp.get("items", []):
                     if e["id"] in seen_ids:
@@ -86,6 +118,9 @@ class CalendarService:
                         "attendees": [a.get("email", "") for a in e.get("attendees", [])],
                     })
 
+            if not events and failures:
+                # Don't report "no events" when the lookups actually failed.
+                return f"Calendar error: {failures[0]}"
             # Sort merged results by start time
             events.sort(key=lambda e: e["start"])
             return events
