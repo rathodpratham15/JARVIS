@@ -38,6 +38,17 @@ const PRESETS = [
 type FilterTab = 'all' | 'running' | 'done' | 'pending' | 'failed' | 'cancelled';
 const PAGE_SIZE = 5;
 
+/**
+ * "N/8" is steps used out of a ceiling, not progress. Show the ceiling only while
+ * it still matters (not finished yet) or when it was hit; a finished task just
+ * reports how many steps it took.
+ */
+function stepsLabel(used: number, max: number, status: TaskStatus): string {
+  if (status === 'running' || status === 'pending') return `${used}/${max} steps`;
+  if (used >= max) return `${used}/${max} steps (limit reached)`;
+  return `${used} ${used === 1 ? 'step' : 'steps'}`;
+}
+
 export function TasksPage() {
   const { refreshBadges } = useAppContext();
 
@@ -301,7 +312,7 @@ export function TasksPage() {
                           <>
                             <span aria-hidden="true">·</span>
                             <span className="tabular-nums">
-                              {task.steps.length}/{task.max_steps} steps
+                              {stepsLabel(task.steps.length, task.max_steps, task.status)}
                             </span>
                           </>
                         ) : null}
