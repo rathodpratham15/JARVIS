@@ -107,8 +107,54 @@ export function ComputerUsePage() {
     box?.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
   }, [activeTask?.actions.length]);
 
+  // The approval card is on this tab, but the user is usually looking at the app being
+  // controlled. Nudge them: a system notification, a flashing tab title and a short beep.
+  useEffect(() => {
+    if (activeTask?.status !== 'awaiting_confirmation') return;
+    const baseTitle = document.title;
+    let notification: Notification | undefined;
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        notification = new Notification('JARVIS needs your approval', {
+          body: activeTask.pending_confirmation?.reason || 'Approve or deny the next action.',
+          requireInteraction: true,
+        });
+        notification.onclick = () => window.focus();
+      } catch {
+        /* some browsers only allow notifications from a service worker */
+      }
+    }
+    try {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      osc.connect(ctx.destination);
+      osc.frequency.value = 880;
+      osc.start();
+      osc.stop(ctx.currentTime + 0.25);
+    } catch {
+      /* autoplay policy may block it; the other cues still work */
+    }
+    let on = false;
+    const flash = setInterval(() => {
+      on = !on;
+      document.title = on ? '⚠ Approval needed – JARVIS' : baseTitle;
+    }, 800);
+    return () => {
+      clearInterval(flash);
+      document.title = baseTitle;
+      notification?.close();
+    };
+  }, [activeTask?.id, activeTask?.status]);
+
   const handleExecute = async () => {
     if (!goal.trim() || !hasPermission) return;
+    // Needs a user gesture, so ask now while we have one.
+    if ('Notification' in window && Notification.permission === 'default') {
+      void Notification.requestPermission();
+    }
     setSubmitting(true);
     try {
       const created = await api.startComputerUse(goal.trim());

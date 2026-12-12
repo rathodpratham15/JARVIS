@@ -52,6 +52,8 @@ Rules:
 - Be precise with x/y coordinates — examine the screenshot carefully.
 - Prefer small, targeted actions over large jumps.
 - If the task is already complete, immediately respond with done.
+- Always use the installed desktop app the user names (e.g. WhatsApp), never its website or web version, unless the user explicitly asks for the web. Open desktop apps with Spotlight: hotkey ["command","space"], type the app name, press enter.
+- If the screenshot shows the JARVIS web page (a browser tab), that is just where the task was started. Do not use it or open websites in it for the task; open the desktop app instead. Only if the desktop app was already open and the JARVIS page took focus, bring that app back to the front.
 - If you cannot find what you need after looking carefully, respond with fail."""
 
 
@@ -248,6 +250,48 @@ class ComputerUseManager:
         task._confirm_event.set()
         return True
 
+    def _await_confirmation(self, task: ComputerUseTask, action_dict: dict) -> bool:
+        """Ask the user to approve ``action_dict``; True if approved (and focus restored).
+
+        The question is shown in the web UI and, on macOS, as a native dialog over whatever app
+        is in front, so the user sees it without leaving the app being controlled. Whichever
+        answers first wins. Afterwards the app that was in front is re-activated, because
+        clicking Approve in the browser would otherwise leave the browser focused and the next
+        action would land on the JARVIS page instead of the target app.
+        """
+        from jarvis.services.os_control import NativePrompt, activate_app, frontmost_app
+
+        prev_app = frontmost_app()
+        with self._lock:
+            task.status = "awaiting_confirmation"
+            task.pending_confirmation = action_dict
+            task._confirm_event.clear()
+        logger.info("CU task %s awaiting confirmation for: %s", task.id, action_dict)
+
+        what = action_dict.get("reason") or action_dict.get("action", "an action")
+        text = action_dict.get("text")
+        message = f"JARVIS wants to: {what}" + (f"\n\n\"{text}\"" if text else "")
+        prompt = NativePrompt(message, lambda ok: self.confirm(task.id, ok))
+        prompt.start()
+        try:
+            confirmed = task._confirm_event.wait(timeout=120)
+        finally:
+            prompt.cancel()
+
+        if not confirmed or not task._confirm_approved:
+            with self._lock:
+                task.status = "failed"
+                task.error = "Action denied or timed out waiting for confirmation."
+                task.finished_at = datetime.now(timezone.utc).isoformat()
+                task.pending_confirmation = None
+            return False
+
+        with self._lock:
+            task.pending_confirmation = None
+        if prev_app and activate_app(prev_app):
+            time.sleep(0.7)  # let the window actually come to the front
+        return True
+
     def _run(self, task: ComputerUseTask) -> None:
         from jarvis.services.os_control import screenshot_for_llm, perform_action
 
@@ -305,21 +349,8 @@ class ComputerUseManager:
 
                 # 5. Pause for confirmation before consequential actions
                 if _action_is_risky(action_dict):
-                    with self._lock:
-                        task.status = "awaiting_confirmation"
-                        task.pending_confirmation = action_dict
-                        task._confirm_event.clear()
-                    logger.info("CU task %s awaiting confirmation for: %s", task.id, action_dict)
-                    confirmed = task._confirm_event.wait(timeout=120)
-                    if not confirmed or not task._confirm_approved:
-                        with self._lock:
-                            task.status = "failed"
-                            task.error = "Action denied or timed out waiting for confirmation."
-                            task.finished_at = datetime.now(timezone.utc).isoformat()
-                            task.pending_confirmation = None
+                    if not self._await_confirmation(task, action_dict):
                         return
-                    with self._lock:
-                        task.pending_confirmation = None
 
                 # 6. Execute action
                 result = self._execute(_scale_action(action_dict, sx, sy), perform_action)
