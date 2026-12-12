@@ -24,7 +24,8 @@ def test_tool_is_offered_to_chat_but_not_to_agent_or_voice():
     # also when tools are passed explicitly
     agent2 = ReActAgent(llm=SimpleNamespace(client=None, model="m"), actions=None, tools=TOOLS)
     assert BACKGROUND_TASK_TOOL not in _names(agent2.tools)
-    assert len(agent.tools) == len(TOOLS) - 1
+    from jarvis.core.tool_definitions import CHAT_ONLY_TOOLS
+    assert len(agent.tools) == len(TOOLS) - len(CHAT_ONLY_TOOLS)
 
 
 def test_tool_call_maps_to_background_task_intent():
