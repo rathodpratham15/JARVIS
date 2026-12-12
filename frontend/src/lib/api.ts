@@ -1649,6 +1649,14 @@ export const api = {
     return { url: res.url || res.auth_url, connected: false };
   },
 
+  async getUnownedData(): Promise<{ notes: number; reminders: number }> {
+    return apiJson('/api/admin/unowned-data');
+  },
+
+  async assignUnownedData(): Promise<{ notes: number; reminders: number }> {
+    return apiJson('/api/admin/unowned-data/assign', { method: 'POST' });
+  },
+
   async diagnoseGoogle(): Promise<{
     ok: boolean;
     steps: { step: string; ok: boolean; detail: string }[];

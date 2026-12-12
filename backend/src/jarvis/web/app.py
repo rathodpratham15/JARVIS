@@ -1416,7 +1416,7 @@ def create_app() -> Flask:
             # Regex matched confidently — dispatch directly, no LLM needed
             response = actions.execute_action(intent)
         else:
-            plugin_response = plugins.dispatch(user_input)
+            plugin_response = plugins.dispatch(user_input, user_id=uid)
             if plugin_response is not None:
                 response = plugin_response
             else:
@@ -1804,7 +1804,7 @@ def create_app() -> Flask:
         if _regex_handles(intent):
             response_text = actions.execute_action(intent)
         else:
-            plugin_response = plugins.dispatch(user_input)
+            plugin_response = plugins.dispatch(user_input, user_id=uid)
             if plugin_response is not None:
                 response_text = plugin_response
             else:
@@ -3053,6 +3053,33 @@ class MyPlugin(BasePlugin):
             notes.delete(n["id"], user_id=uid)
         return {"ok": True, "deleted": len(all_notes)}, 200
 
+    # ── unowned data (saved before every code path carried the user) ───────
+
+    def _unowned_guard():
+        if not _auth_enabled:
+            return {"error": "Accounts are not enabled, so nothing is owned by a user."}, 400
+        if not _is_admin():
+            return {"error": "Admin account required."}, 403
+        return None
+
+    @app.get("/api/admin/unowned-data")
+    def unowned_data() -> tuple[dict, int]:
+        denied = _unowned_guard()
+        if denied:
+            return denied
+        return {"notes": notes.count_unowned(), "reminders": reminders.count_unowned()}, 200
+
+    @app.post("/api/admin/unowned-data/assign")
+    def assign_unowned_data() -> tuple[dict, int]:
+        """Give every ownerless note/memory/reminder to the calling admin."""
+        denied = _unowned_guard()
+        if denied:
+            return denied
+        uid = _uid()
+        moved = {"notes": notes.assign_unowned(uid), "reminders": reminders.assign_unowned(uid)}
+        logger.info("Admin %s adopted unowned data: %s", uid, moved)
+        return {"ok": True, **moved}, 200
+
     @app.patch("/api/notes/<note_id>")
     def update_note(note_id: str) -> tuple[dict, int]:
         payload = request.get_json(silent=True) or {}
@@ -3155,7 +3182,7 @@ class MyPlugin(BasePlugin):
         if _regex_handles(intent):
             response = actions.execute_action(intent)
         else:
-            plugin_response = plugins.dispatch(message)
+            plugin_response = plugins.dispatch(message, user_id=uid)
             response = plugin_response if plugin_response is not None else llm.query_llm(message, memory=_build_context(memory, user_id=uid))
         interaction_id = memory.store_interaction(message, response, intent_type=intent.get("type"), user_id=uid)
         sem_memory.index_interaction(interaction_id, message, user_id=uid)
