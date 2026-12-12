@@ -251,6 +251,17 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
     }
   }
 
+  // The token is valid but its user no longer exists server-side (account row
+  // removed / database reset). Nothing can succeed with this session, so sign
+  // out instead of letting every write fail with an unrelated error toast.
+  if (res.status === 404 && !callerAuth && path.startsWith('/api/user/')) {
+    const body = await res.clone().json().catch(() => null);
+    if (body && body.error === 'user not found') {
+      clearAuthSession();
+      window.dispatchEvent(new CustomEvent('jarvis:unauthenticated'));
+    }
+  }
+
   return res;
 }
 
