@@ -179,6 +179,21 @@ class RemindersStore:
             conn.commit()
             return cursor.rowcount > 0
 
+    def count_unowned(self) -> int:
+        with self._lock, self._connect() as conn:
+            return conn.execute(
+                "SELECT COUNT(*) FROM reminders WHERE user_id IS NULL OR user_id = ''"
+            ).fetchone()[0]
+
+    def assign_unowned(self, user_id: str) -> int:
+        """Give every ownerless reminder/timer to ``user_id``; returns how many moved."""
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                "UPDATE reminders SET user_id = ? WHERE user_id IS NULL OR user_id = ''", (user_id,)
+            )
+            conn.commit()
+            return cur.rowcount
+
     def count_pending(self, user_id: Optional[str] = None) -> int:
         with self._lock, self._connect() as conn:
             if user_id is not None:

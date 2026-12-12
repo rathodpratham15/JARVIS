@@ -170,6 +170,20 @@ class NotesStore:
             conn.commit()
             return cursor.rowcount > 0
 
+    def count_unowned(self) -> int:
+        """Notes with no owner (saved before user scoping reached every code path)."""
+        with self._lock, self._connect() as conn:
+            return conn.execute("SELECT COUNT(*) FROM notes WHERE user_id IS NULL OR user_id = ''").fetchone()[0]
+
+    def assign_unowned(self, user_id: str) -> int:
+        """Give every ownerless note (and memory) to ``user_id``; returns how many moved."""
+        with self._lock, self._connect() as conn:
+            cur = conn.execute(
+                "UPDATE notes SET user_id = ? WHERE user_id IS NULL OR user_id = ''", (user_id,)
+            )
+            conn.commit()
+            return cur.rowcount
+
     def count(self, user_id: Optional[str] = None) -> int:
         with self._lock, self._connect() as conn:
             if user_id is not None:

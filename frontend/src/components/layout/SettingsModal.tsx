@@ -133,6 +133,9 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
   const [sync, setSync] = useState<SyncStatus | null>(null);
   const [syncLoading, setSyncLoading] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  // Admin-only: notes/reminders saved with no owner (older agent runs); null = none / not admin.
+  const [unowned, setUnowned] = useState<{ notes: number; reminders: number } | null>(null);
+  const [assigningUnowned, setAssigningUnowned] = useState(false);
   const [adminSecret, setAdminSecret] = useState('');
   const [adminBusy, setAdminBusy] = useState(false);
   const [adminResult, setAdminResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -185,6 +188,15 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
     loadSync();
     refreshGoogleStatus();
   }, [embedded, settingsModalOpen, refreshGoogleStatus, loadHa, loadSync, loadInteg]);
+
+  useEffect(() => {
+    if (activeTab !== 'account' || user?.role !== 'admin') return;
+    if (!embedded && !settingsModalOpen) return;
+    api
+      .getUnownedData()
+      .then((d) => setUnowned(d.notes + d.reminders > 0 ? d : null))
+      .catch(() => setUnowned(null));
+  }, [activeTab, user?.role, embedded, settingsModalOpen]);
 
   useEffect(() => {
     if (embedded || !settingsModalOpen) return;
@@ -1165,6 +1177,37 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                   )}
                 </div>
               </div>
+
+              {unowned && (
+                <div className="p-4 rounded-2xl border border-black/10 dark:border-white/10 space-y-2.5">
+                  <p className="text-sm font-medium">Unowned items</p>
+                  <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
+                    {unowned.notes} note{unowned.notes === 1 ? '' : 's'}/memories and {unowned.reminders}{' '}
+                    reminder{unowned.reminders === 1 ? '' : 's'} were saved without an owner (for example by
+                    older background tasks), so nobody can see them. Assign them to your account to bring
+                    them back.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={assigningUnowned}
+                    onClick={async () => {
+                      setAssigningUnowned(true);
+                      try {
+                        const res = await api.assignUnownedData();
+                        toast.success(`Assigned ${res.notes} notes and ${res.reminders} reminders to you.`);
+                        setUnowned(null);
+                      } catch (err) {
+                        toast.error(err instanceof Error && err.message ? err.message : 'Could not assign.');
+                      } finally {
+                        setAssigningUnowned(false);
+                      }
+                    }}
+                    className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white disabled:opacity-50"
+                  >
+                    {assigningUnowned ? 'Assigning…' : 'Assign to my account'}
+                  </button>
+                </div>
+              )}
 
               {/* Admin access (collapsed by default) */}
               <div className="rounded-2xl border border-black/10 dark:border-white/10 overflow-hidden">

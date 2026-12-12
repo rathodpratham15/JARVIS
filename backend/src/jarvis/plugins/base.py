@@ -33,7 +33,10 @@ class BasePlugin(ABC):
     def get_manifest(self) -> PluginManifest: ...
 
     @abstractmethod
-    def run(self, query: str, **kwargs: Any) -> Any: ...
+    def run(self, query: str, **kwargs: Any) -> Any:
+        """Handle ``query``. ``kwargs`` includes ``user_id`` (the signed-in user, or None on a
+        single-user install) - use it to keep any data your plugin stores separate per user.
+        """
 
     def can_handle(self, query: str) -> bool:
         """Default: keyword-match against the manifest's keywords list."""

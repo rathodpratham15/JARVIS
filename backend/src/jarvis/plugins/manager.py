@@ -89,8 +89,14 @@ class PluginManager:
             out.append(data)
         return out
 
-    def dispatch(self, query: str) -> Optional[str]:
-        """Run the highest-priority enabled plugin that can handle `query`."""
+    def dispatch(self, query: str, user_id: Optional[str] = None) -> Optional[str]:
+        """Run the highest-priority enabled plugin that can handle `query`.
+
+        ``user_id`` is the signed-in user (None on a single-user install). It is passed to the
+        plugin as a ``user_id`` keyword when its ``run`` accepts one (an explicit parameter or
+        ``**kwargs``), so plugins can keep per-user data. Older ``run(self, query)`` plugins
+        keep working unchanged.
+        """
         candidates = [
             (name, p) for name, p in self.plugins.items()
             if self._enabled.get(name, True) and p.can_handle(query)
@@ -99,11 +105,20 @@ class PluginManager:
             return None
         winner_name, winner = max(candidates, key=lambda nm_p: nm_p[1].get_manifest().priority)
         try:
-            result = winner.run(query)
+            result = winner.run(query, **self._user_kwargs(winner, user_id))
         except Exception as exc:
             logger.exception("Plugin %s raised", winner_name)
             return f"Plugin error: {exc}"
         return result if isinstance(result, str) else str(result)
+
+    @staticmethod
+    def _user_kwargs(plugin: BasePlugin, user_id: Optional[str]) -> dict:
+        try:
+            params = inspect.signature(plugin.run).parameters.values()
+        except (TypeError, ValueError):
+            return {}
+        accepts = any(p.kind is inspect.Parameter.VAR_KEYWORD or p.name == "user_id" for p in params)
+        return {"user_id": user_id} if accepts else {}
 
     def get(self, name: str) -> Optional[BasePlugin]:
         return self.plugins.get(name)
