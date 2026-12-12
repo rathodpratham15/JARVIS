@@ -22,6 +22,8 @@ from __future__ import annotations
 import base64
 import io
 import logging
+import subprocess
+import sys
 from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
@@ -191,3 +193,94 @@ def perform_action(action: str, **kwargs: Any) -> str:
     except Exception as exc:
         logger.exception("OS action %r failed", action)
         return f"Action failed: {exc}"
+
+
+# ── Focus helpers (macOS) ────────────────────────────────────────────────────
+# Computer Use pauses to ask the user before risky steps. The user approves in a browser tab,
+# which pulls the browser to the front, and the next key press would land in the wrong app.
+# These remember the app that was in front, and show the question on top of it instead.
+
+def _osascript(script: str, timeout: float = 5.0) -> Optional[str]:
+    if sys.platform != "darwin":
+        return None
+    try:
+        out = subprocess.run(
+            ["osascript", "-e", script], capture_output=True, text=True, timeout=timeout
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout.strip() if out.returncode == 0 else None
+
+
+def _as_quoted(text: str) -> str:
+    """AppleScript string literal."""
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def frontmost_app() -> Optional[str]:
+    """Name of the app currently in front, or None (non-macOS / unavailable)."""
+    return _osascript(
+        'tell application "System Events" to get name of first application process whose frontmost is true'
+    ) or None
+
+
+def activate_app(name: Optional[str]) -> bool:
+    """Bring ``name`` to the front. Returns whether the OS accepted it."""
+    if not name:
+        return False
+    return _osascript(f"tell application {_as_quoted(name)} to activate") is not None
+
+
+class NativePrompt:
+    """A yes/no dialog shown over whatever app is in front (macOS only; no-op elsewhere).
+
+    ``on_result(approved)`` runs once, from a background thread, when the user clicks a button.
+    A timeout, a failure to show the dialog, or ``cancel()`` never calls it.
+    """
+
+    def __init__(self, message: str, on_result, timeout: int = 110, title: str = "JARVIS needs your approval") -> None:
+        self._message, self._on_result, self._timeout, self._title = message, on_result, timeout, title
+        self._proc: Optional[subprocess.Popen] = None
+        self._cancelled = False
+
+    def start(self) -> bool:
+        if sys.platform != "darwin":
+            return False
+        script = (
+            'tell application "System Events" to display dialog '
+            f"{_as_quoted(self._message)} with title {_as_quoted(self._title)} "
+            'buttons {"Deny", "Approve"} default button "Deny" with icon caution '
+            f"giving up after {int(self._timeout)}"
+        )
+        try:
+            self._proc = subprocess.Popen(
+                ["osascript", "-e", script], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True
+            )
+        except OSError:
+            return False
+        import threading
+        threading.Thread(target=self._wait, daemon=True, name="cu-native-prompt").start()
+        return True
+
+    def _wait(self) -> None:
+        proc = self._proc
+        if proc is None:
+            return
+        out, _ = proc.communicate()
+        if self._cancelled or proc.returncode != 0:
+            return
+        if "gave up:true" in out:
+            return
+        if "button returned:Approve" in out:
+            self._on_result(True)
+        elif "button returned:Deny" in out:
+            self._on_result(False)
+
+    def cancel(self) -> None:
+        """Close the dialog (the question was answered somewhere else)."""
+        self._cancelled = True
+        if self._proc is not None and self._proc.poll() is None:
+            try:
+                self._proc.terminate()
+            except OSError:
+                pass
