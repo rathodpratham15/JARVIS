@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Optional
 
@@ -87,19 +88,49 @@ class ReActAgent:
             from jarvis.core.tool_definitions import TOOLS
             tools = TOOLS
         # The agent runs *as* a background task: it must not be able to start more.
-        from jarvis.core.tool_definitions import BACKGROUND_TASK_TOOL
-        self.tools = [t for t in tools if t.get("function", {}).get("name") != BACKGROUND_TASK_TOOL]
+        from jarvis.core.tool_definitions import CHAT_ONLY_TOOLS, SENSITIVE_TOOLS
+        # Nobody approves an unattended agent's actions, so it does not get tools that send
+        # messages or change the OS unless the operator explicitly opts in.
+        self.allow_sensitive = os.getenv("JARVIS_AGENT_ALLOW_SENSITIVE_TOOLS", "").strip().lower() in ("1", "true", "yes")
+        blocked = set(CHAT_ONLY_TOOLS) | (set() if self.allow_sensitive else set(SENSITIVE_TOOLS))
+        self.tools = [t for t in tools if t.get("function", {}).get("name") not in blocked]
+        self._tool_names = {t["function"]["name"] for t in self.tools}
         # Separate client/model used only for tool-calling steps.
         # Allows routing agent tool calls through Gemini (reliable JSON args)
         # while keeping Groq for regular chat.
         self.tool_client = tool_client or llm.client
         self.tool_model = tool_model or llm.model
 
-    def run(self, goal: str, memory_context: Optional[str] = None) -> AgentResult:
+    def run_tool(self, tool_name: str, tool_args: dict, user_id: Optional[str] = None) -> str:
+        """Execute one tool call on behalf of ``user_id``.
+
+        Only tools this agent was offered can run (a model can emit any name, including
+        ones filtered out of its tool list), and the intent carries the owner's id so the
+        handlers see that user's data and not everyone's.
+        """
+        if tool_name not in self._tool_names:
+            logger.warning("Agent tried unavailable tool %r - refused", tool_name)
+            return (
+                f"The tool '{tool_name}' is not available to background tasks. "
+                "Do not retry it; finish with what you can do and say what needs the user."
+            )
+        from jarvis.core.tool_definitions import tool_call_to_intent
+        intent = tool_call_to_intent(tool_name, tool_args)
+        intent["_user_id"] = user_id
+        return self.actions.execute_action(intent)
+
+    def run_intent(self, intent: dict, user_id: Optional[str] = None) -> str:
+        """Run an already-parsed (regex) intent for the no-LLM demo path, same rules as tools."""
+        from jarvis.core.tool_definitions import SENSITIVE_TOOLS
+        if intent.get("type") in SENSITIVE_TOOLS and not self.allow_sensitive:
+            return "That needs a tool background tasks cannot use."
+        return self.actions.execute_action({**intent, "_user_id": user_id})
+
+    def run(self, goal: str, memory_context: Optional[str] = None, user_id: Optional[str] = None) -> AgentResult:
         """Execute the agent loop for `goal` and return a structured result."""
         if not self.llm.client:
             # No LLM available — fall back to single-turn tool dispatch
-            return self._no_llm_fallback(goal)
+            return self._no_llm_fallback(goal, user_id)
 
         steps: list[AgentStep] = []
         messages = self._initial_messages(goal, memory_context)
@@ -152,10 +183,7 @@ class ReActAgent:
 
                 logger.info("AgentLoop step %d: tool=%s args=%s", i + 1, tool_name, tool_args)
 
-                # Execute via ActionEngine
-                from jarvis.core.tool_definitions import tool_call_to_intent
-                tool_intent = tool_call_to_intent(tool_name, tool_args)
-                tool_result = self.actions.execute_action(tool_intent)
+                tool_result = self.run_tool(tool_name, tool_args, user_id)
 
                 steps.append(AgentStep(
                     step=i + 1,
@@ -221,12 +249,12 @@ class ReActAgent:
         messages.append({"role": "user", "content": goal})
         return messages
 
-    def _no_llm_fallback(self, goal: str) -> AgentResult:
+    def _no_llm_fallback(self, goal: str, user_id: Optional[str] = None) -> AgentResult:
         """Single-turn fallback when no LLM client is available."""
         from jarvis.core.intent_parser import IntentParser
         intent = IntentParser().parse_intent(goal)
         if intent.get("action_required"):
-            result = self.actions.execute_action(intent)
+            result = self.run_intent(intent, user_id)
         else:
             result = "I'm in demo mode — set OPENAI_API_KEY or GROQ_API_KEY for full agent capabilities."
         return AgentResult(final_answer=result, steps=[])
