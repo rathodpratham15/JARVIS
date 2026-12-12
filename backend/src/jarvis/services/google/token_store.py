@@ -152,9 +152,23 @@ class GoogleTokenStore:
             return None
 
         scopes = json.loads(row["scopes"] or "[]")
+        access_token = secret_box.decrypt(row["access_token"]) or None
+        refresh_token = secret_box.decrypt(row["refresh_token"]) or None
+        if not refresh_token:
+            # Row exists but its secret can't be read: the encryption key changed
+            # or was lost (e.g. a redeploy regenerated data/secret_box.key).
+            # Report "not connected" so the user reconnects, instead of handing
+            # out credentials that fail later with a cryptic RefreshError.
+            self.last_refresh_error[user_id] = (
+                "Stored Google credentials can't be decrypted (the server's encryption key "
+                "changed). Disconnect and connect Google again. To make this permanent, set "
+                "JARVIS_ENCRYPTION_KEY on the server."
+            )
+            logger.error("Google token for user %s is unreadable (encryption key changed?)", user_id)
+            return None
         creds = Credentials(
-            token=secret_box.decrypt(row["access_token"]) or None,
-            refresh_token=secret_box.decrypt(row["refresh_token"]) or None,
+            token=access_token,
+            refresh_token=refresh_token,
             token_uri="https://oauth2.googleapis.com/token",
             client_id=client_id,
             client_secret=client_secret,
