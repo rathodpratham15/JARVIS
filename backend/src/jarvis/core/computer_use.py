@@ -429,7 +429,6 @@ class ComputerUseManager:
             resp = self._anthropic.messages.create(
                 model=self._anthropic_model,
                 max_tokens=max_tokens,
-                temperature=0.1,
                 system=_SYSTEM_PROMPT,
                 messages=[{"role": "user", "content": [
                     {"type": "image", "source": {
