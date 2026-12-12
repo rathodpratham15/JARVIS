@@ -435,7 +435,26 @@ def create_app() -> Flask:
     from jarvis.core.computer_use import ComputerUseManager
     _cu_client = _gemini_pool or llm.client
     vision_model = os.getenv("JARVIS_VISION_MODEL", "models/gemini-3.6-flash" if _gemini_pool else "openai/gpt-oss-120b")
-    cu_mgr = ComputerUseManager(llm_client=_cu_client, vision_model=vision_model)
+    # Claude can read the screen instead of Gemini: JARVIS_COMPUTER_USE_PROVIDER=anthropic
+    # (+ ANTHROPIC_API_KEY; model via JARVIS_COMPUTER_USE_MODEL).
+    _cu_anthropic = None
+    _cu_anthropic_model = None
+    if os.getenv("JARVIS_COMPUTER_USE_PROVIDER", "").strip().lower() == "anthropic":
+        _anth_key = os.getenv("ANTHROPIC_API_KEY", "").strip()
+        if not _anth_key:
+            logger.warning("JARVIS_COMPUTER_USE_PROVIDER=anthropic but ANTHROPIC_API_KEY is not set; using the default provider")
+        else:
+            try:
+                import anthropic as _anthropic_sdk
+                _cu_anthropic = _anthropic_sdk.Anthropic(api_key=_anth_key, max_retries=1, timeout=60.0)
+                _cu_anthropic_model = os.getenv("JARVIS_COMPUTER_USE_MODEL", "claude-sonnet-5-5").strip()
+                logger.info("Computer Use will use Claude (%s)", _cu_anthropic_model)
+            except ImportError:
+                logger.warning("anthropic package not installed; using the default Computer Use provider")
+    cu_mgr = ComputerUseManager(
+        llm_client=_cu_client, vision_model=vision_model,
+        anthropic_client=_cu_anthropic, anthropic_model=_cu_anthropic_model,
+    )
 
     from jarvis.core.scheduler import Scheduler
     sched = Scheduler(
