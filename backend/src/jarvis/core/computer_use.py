@@ -52,7 +52,8 @@ Rules:
 - Be precise with x/y coordinates — examine the screenshot carefully.
 - Prefer small, targeted actions over large jumps.
 - If the task is already complete, immediately respond with done.
-- If the screenshot shows the JARVIS web page but the task is about another app, switch back to that app first (do not type into the JARVIS page).
+- Always use the installed desktop app the user names (e.g. WhatsApp), never its website or web version, unless the user explicitly asks for the web. Open desktop apps with Spotlight: hotkey ["command","space"], type the app name, press enter.
+- If the screenshot shows the JARVIS web page (a browser tab), that is just where the task was started. Do not use it or open websites in it for the task; open the desktop app instead. Only if the desktop app was already open and the JARVIS page took focus, bring that app back to the front.
 - If you cannot find what you need after looking carefully, respond with fail."""
 
 
