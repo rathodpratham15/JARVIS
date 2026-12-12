@@ -7,6 +7,10 @@ to the action engine rather than answered as plain text.
 
 from __future__ import annotations
 
+# Name of the tool that hands work to the background agent. The agent itself never
+# sees it (see ReActAgent), so tasks can't spawn tasks.
+BACKGROUND_TASK_TOOL = "start_background_task"
+
 TOOLS: list[dict] = [
     {
         "type": "function",
@@ -676,6 +680,43 @@ TOOLS: list[dict] = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": BACKGROUND_TASK_TOOL,
+            "description": (
+                "Hand a bigger job to a background agent that can use every other tool "
+                "(web search, research, email, calendar, files ...) over several steps and "
+                "then posts the finished result back into this chat. Use it when the request "
+                "is open-ended or needs multi-step work: searching many sources, finding and "
+                "comparing options (e.g. job openings, products, venues), compiling a list or "
+                "report, or anything the user says to do 'in the background'. Do NOT use it "
+                "for a quick one-shot answer (weather, a single fact, a reminder, opening an "
+                "app) - call that tool directly instead."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "goal": {
+                        "type": "string",
+                        "description": (
+                            "The complete, self-contained job for the agent, with every detail "
+                            "from the user's request (role, location, constraints, desired output "
+                            "format). The agent cannot see this conversation."
+                        ),
+                    },
+                },
+                "required": ["goal"],
+            },
+        },
+    },
+]
+
+# Tools for contexts with no UI to receive a delayed result (voice) - nothing is hidden
+# from the chat itself.
+TOOLS_WITHOUT_BACKGROUND: list[dict] = [
+    t for t in TOOLS if t["function"]["name"] != BACKGROUND_TASK_TOOL
 ]
 
 # Map tool function names → intent dicts that ActionEngine understands
@@ -689,6 +730,9 @@ def tool_call_to_intent(name: str, args: dict) -> dict:
     if name == "get_time_or_date":
         kind = args.get("kind", "time")
         return {**base, "type": kind}
+
+    if name == BACKGROUND_TASK_TOOL:
+        return {**base, "type": "background_task", "goal": (args.get("goal") or "").strip()}
 
     if name == "calculate":
         return {**base, "type": "calculation", "expression": args.get("expression", "")}

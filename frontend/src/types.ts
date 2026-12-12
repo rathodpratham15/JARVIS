@@ -103,6 +103,8 @@ export interface StreamEvent {
   tool_used?: string;
   memory_recalled?: boolean;
   conversation_id?: string;
+  /** Set when this turn started a background agent task whose result will arrive later. */
+  background_task_id?: string;
 }
 
 export interface VoiceInteraction {
@@ -235,6 +237,7 @@ export interface AgentTask {
   max_steps?: number;
   steps: AgentTaskStep[];
   final_answer: string;
+  error?: string;
   created_at: string;
   updated_at?: string;
 }
