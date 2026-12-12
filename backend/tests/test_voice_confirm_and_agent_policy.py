@@ -172,3 +172,38 @@ def test_handlers_refuse_without_a_user_when_auth_is_on(tmp_path):
     assert "private note" in guarded["list_notes"]({"_user_id": "u1"})
     open_ = build_handlers(require_user=False, **kw)  # single-user install: unchanged
     assert "private note" in open_["list_notes"]({})
+
+
+# ── a finished task is recorded for its owner, once ──────────────────────────
+def _tm_with_recorder(monkeypatch):
+    stored, indexed = [], []
+    mem = SimpleNamespace(store_interaction=lambda **k: stored.append(k) or "iid")
+    sem = SimpleNamespace(index_interaction=lambda *a, **k: indexed.append((a, k)))
+    llm = SimpleNamespace(client=None, model="m", temperature=0, max_tokens=10, system_prompt="s", conversation_history=[])
+    agent = ReActAgent(llm=llm, actions=SimpleNamespace(execute_action=lambda i: "x"))
+    tm = TaskManager(agent=agent, memory=mem, sem_memory=sem)
+    from jarvis.core.agent import AgentResult
+    monkeypatch.setattr(TaskManager, "_run_with_cancel_check", lambda self, a, t: AgentResult(final_answer="ANS", steps=[]))
+    return tm, stored, indexed
+
+
+def test_task_history_is_saved_under_the_owner(monkeypatch):
+    tm, stored, indexed = _tm_with_recorder(monkeypatch)
+    task = Task(id="t", goal="find x", status=TaskStatus.PENDING, created_at="now", user_id="owner-1")
+    tm._tasks["t"] = task
+    tm._run(task, 3)
+    assert task.status == TaskStatus.DONE
+    assert stored[0]["user_id"] == "owner-1"
+    assert indexed[0][1]["user_id"] == "owner-1"
+
+
+def test_chat_started_task_is_not_saved_twice(monkeypatch):
+    tm, stored, _ = _tm_with_recorder(monkeypatch)
+    delivered = []
+    tm.on_complete = lambda t: delivered.append(t.id)
+    task = Task(id="t", goal="find x", status=TaskStatus.PENDING, created_at="now",
+                user_id="owner-1", conversation_id="conv-1")
+    tm._tasks["t"] = task
+    tm._run(task, 3)
+    assert stored == []          # the in-thread delivery is the single record
+    assert delivered == ["t"]

@@ -253,18 +253,21 @@ class TaskManager:
 
                 task.result = result
 
-                # Persist to memory
-                interaction_id = self._memory.store_interaction(
-                    user_input=task.goal,
-                    response=result.final_answer,
-                    intent_type="background_agent",
-                    metadata={
-                        "task_id": task.id,
-                        "steps": len(result.steps),
-                        "stopped_early": result.stopped_early,
-                    },
-                )
-                self._sem.index_interaction(interaction_id, task.goal)
+                # Persist to the owner's history. A task started from chat is instead posted
+                # into that conversation (see _maybe_deliver), so skip the stand-alone copy.
+                if not task.conversation_id:
+                    interaction_id = self._memory.store_interaction(
+                        user_input=task.goal,
+                        response=result.final_answer,
+                        intent_type="background_agent",
+                        metadata={
+                            "task_id": task.id,
+                            "steps": len(result.steps),
+                            "stopped_early": result.stopped_early,
+                        },
+                        user_id=task.user_id,
+                    )
+                    self._sem.index_interaction(interaction_id, task.goal, user_id=task.user_id)
 
                 with self._lock:
                     task.status = TaskStatus.DONE

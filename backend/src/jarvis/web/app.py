@@ -424,7 +424,7 @@ def create_app() -> Flask:
             )
         else:
             body = f"The background task could not be completed: {task.error or 'unknown error'}"
-        memory.store_interaction_conv(
+        interaction_id, _ = memory.store_interaction_conv(
             user_input=f"Background task: {task.goal}",
             response=body,
             intent_type="background_agent",
@@ -432,6 +432,7 @@ def create_app() -> Flask:
             user_id=task.user_id,
             conversation_id=task.conversation_id,
         )
+        sem_memory.index_interaction(interaction_id, task.goal, user_id=task.user_id)
 
     task_mgr.on_complete = _deliver_task_result
 

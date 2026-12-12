@@ -96,6 +96,7 @@ export function ChatPage() {
     updateMessage,
     clearThreadMessages,
     refreshMemoryCount,
+    refreshBadges,
     refreshGoogleStatus,
     settings,
     updateSettings,
@@ -191,6 +192,7 @@ export function ChatPage() {
       if (temp) setTempMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
       else if (threadId) appendMessage(threadId, msg);
       toast.success(failed ? 'Background task ended.' : 'Background task finished.');
+      void refreshBadges();
     };
     const tick = async () => {
       if (Date.now() - startedAt > 15 * 60_000) return;
@@ -358,6 +360,9 @@ export function ChatPage() {
             if (ev.background_task_id) {
               watchBackgroundTask(ev.background_task_id, resolvedThreadId, temporaryChat);
             }
+            // A tool may have created a reminder / task / note: update the sidebar counts now
+            // instead of waiting for the next poll.
+            if (ev.tool_used || ev.background_task_id) void refreshBadges();
 
             if (settings.speak_replies && accumulated) {
               speakText(accumulated);
