@@ -43,6 +43,7 @@ def _parse_expiry(value: Optional[str]) -> Optional[datetime]:
 class GoogleTokenStore:
     def __init__(self, db_path: str = "data/auth.db") -> None:
         self._db_path = db_path
+        self.last_refresh_error: dict[str, str] = {}   # user_id -> why the last refresh failed
         with self._connect() as conn:
             conn.executescript(_SCHEMA)
         self._run_migrations()
@@ -172,6 +173,7 @@ class GoogleTokenStore:
                 self.save(user_id, creds.token, creds.refresh_token, expiry_iso, scopes)
             except Exception as exc:
                 logger.warning("Token refresh failed for user %s: %s", user_id, exc)
+                self.last_refresh_error[user_id] = f"{type(exc).__name__}: {exc}"
                 return None
         return creds
 
