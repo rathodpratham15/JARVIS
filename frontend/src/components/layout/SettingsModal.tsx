@@ -123,6 +123,8 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
   }, []);
   const [haDevices, setHaDevices] = useState<HomeAssistantDevice[]>([]);
   const [googleExpanded, setGoogleExpanded] = useState(true);
+  const [googleTesting, setGoogleTesting] = useState(false);
+  const [googleDiag, setGoogleDiag] = useState<{ ok: boolean; steps: { step: string; ok: boolean; detail: string }[] } | null>(null);
   const [haExpanded, setHaExpanded] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [clearChatsOpen, setClearChatsOpen] = useState(false);
@@ -625,6 +627,25 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                         <span>Reconnect</span>
                       </button>
                     )}
+                    {googleStatus.connected && (
+                      <button
+                        type="button"
+                        disabled={googleTesting}
+                        onClick={async () => {
+                          setGoogleTesting(true);
+                          try {
+                            setGoogleDiag(await api.diagnoseGoogle());
+                          } catch {
+                            toast.error('Could not run the connection test.');
+                          } finally {
+                            setGoogleTesting(false);
+                          }
+                        }}
+                        className="px-3.5 py-1.5 text-xs font-medium rounded-full border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 whitespace-nowrap disabled:opacity-50"
+                      >
+                        {googleTesting ? 'Testing…' : 'Test'}
+                      </button>
+                    )}
                     {googleStatus.connected ? (
                       <button
                         type="button"
@@ -656,6 +677,22 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                     )}
                   </div>
                 </div>
+
+                {googleDiag && (
+                  <div className="mt-2 rounded-xl border border-black/10 dark:border-white/10 p-3 space-y-1.5 text-xs">
+                    {googleDiag.steps.map((st) => (
+                      <div key={st.step} className="flex gap-2">
+                        <span className={st.ok ? 'text-emerald-600' : 'text-red-500'}>{st.ok ? '✓' : '✗'}</span>
+                        <div className="min-w-0">
+                          <span className="font-medium">{st.step}</span>
+                          {st.detail && (
+                            <p className="text-[#676767] dark:text-[#9b9b9b] break-words">{st.detail}</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {googleExpanded && (
                   <div className="px-4 pb-4 pt-2 border-t border-black/10 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2 bg-black/[0.02] dark:bg-white/[0.02]">
