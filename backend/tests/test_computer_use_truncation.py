@@ -75,3 +75,16 @@ def test_claude_truncated_reply_is_retried_with_a_bigger_budget():
     assert out["keys"] == ["command", "space"]
     assert calls[0]["max_tokens"] < calls[1]["max_tokens"]
     assert calls[0]["messages"][0]["content"][0]["source"]["media_type"] == "image/png"
+
+
+def test_claude_call_only_uses_arguments_the_installed_sdk_accepts():
+    """Regression: anthropic 2.x removed `temperature` from messages.create."""
+    import inspect
+
+    import pytest
+    anthropic = pytest.importorskip("anthropic")
+    allowed = set(inspect.signature(anthropic.resources.messages.Messages.create).parameters)
+    claude, calls = _anthropic_client([('{"action": "done", "result": "ok"}', "end_turn")])
+    ComputerUseManager(llm_client=None, anthropic_client=claude, anthropic_model="m")._ask_vision(
+        "g", "/9j/AAAA", 100, 100, "None yet.", 1)
+    assert set(calls[0]) <= allowed, set(calls[0]) - allowed
