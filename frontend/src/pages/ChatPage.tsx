@@ -35,6 +35,7 @@ import type {
 } from '../types';
 import { ChatComposer } from '../components/chat/ChatComposer';
 import { MarkdownRenderer } from '../components/chat/MarkdownRenderer';
+import { OpenAllLinks } from '../components/chat/OpenAllLinks';
 import { ToolConfirmModal } from '../components/chat/ToolConfirmModal';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { formatDateTime } from '../lib/utils';
@@ -812,7 +813,10 @@ export function ChatPage() {
                             <span>Waiting for your approval to continue...</span>
                           </div>
                         ) : (
-                          <MarkdownRenderer content={msg.content} streaming={isCurrentlyStreaming} />
+                          <>
+                            <MarkdownRenderer content={msg.content} streaming={isCurrentlyStreaming} />
+                            {!isCurrentlyStreaming && <OpenAllLinks content={msg.content} />}
+                          </>
                         )}
                       </div>
 

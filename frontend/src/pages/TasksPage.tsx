@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { MarkdownRenderer } from '../components/chat/MarkdownRenderer';
+import { OpenAllLinks } from '../components/chat/OpenAllLinks';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { useAppContext } from '../hooks/useAppContext';
 import { api } from '../lib/api';
@@ -422,6 +423,7 @@ export function TasksPage() {
                             Final answer
                           </h3>
                           <MarkdownRenderer content={task.final_answer} />
+                          <OpenAllLinks content={task.final_answer} />
                         </div>
                       )}
                     </div>
