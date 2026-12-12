@@ -37,7 +37,6 @@ from jarvis.core.tool_definitions import (
     COMPUTER_TASK_TOOL,
     SENSITIVE_TOOLS,
     TOOLS,
-    TOOLS_WITHOUT_BACKGROUND,
     tool_call_to_intent,
 )
 from jarvis.core.agent import ReActAgent
@@ -1465,7 +1464,10 @@ def create_app() -> Flask:
         "You are Jarvis, a voice assistant. "
         "Reply in 1-2 short sentences only — no lists, no markdown, no filler. "
         "Be direct and natural, as if speaking aloud. "
-        "When you can act using a tool, do so immediately — do not narrate the action."
+        "When you can act using a tool, do so immediately — do not narrate the action. "
+        "You have every tool the chat has. For research or anything slow, start a background task "
+        "and say it has started; the full result is saved to the user's chat history and Agent Tasks page, "
+        "so do not read long results aloud."
     )
 
     _WEARABLE_SYSTEM_PROMPT_SUFFIX = (
@@ -1514,7 +1516,7 @@ def create_app() -> Flask:
                     return _run_chat_tool(t_name, t_args, uid, confirmed=ok)
 
                 spoken, last = llm.run_tool_loop(
-                    pend["user_input"], tools=TOOLS_WITHOUT_BACKGROUND, execute_tool=_exec_approved,
+                    pend["user_input"], tools=TOOLS, execute_tool=_exec_approved,
                     memory=pend["ctx"], system_prompt_override=voice_sys,
                     max_tokens_override=60 if wearable_mode else 80, max_steps=3,
                     first_tool_name=pend["tool_name"], first_tool_args=pend["tool_args"],
@@ -1524,7 +1526,7 @@ def create_app() -> Flask:
 
         text, tool_name, tool_args = llm.query_with_tools(
             user_input,
-            tools=TOOLS_WITHOUT_BACKGROUND,
+            tools=TOOLS,
             memory=ctx,
             system_prompt_override=voice_sys,
             max_tokens_override=80 if wearable_mode else 120,
@@ -1546,7 +1548,7 @@ def create_app() -> Flask:
 
             response, last_tool = llm.run_tool_loop(
                 user_input,
-                tools=TOOLS_WITHOUT_BACKGROUND,
+                tools=TOOLS,
                 execute_tool=_exec_tool_voice,
                 memory=ctx,
                 system_prompt_override=voice_sys,
@@ -1565,6 +1567,10 @@ def create_app() -> Flask:
             intent_type="voice",
             user_id=uid,
         )
+        bg_task_id = getattr(g, "background_task_id", None)
+        if bg_task_id:
+            # A new interaction is its own conversation; the finished result is posted there.
+            task_mgr.attach_conversation(bg_task_id, interaction_id)
         sem_memory.index_interaction(interaction_id, user_input, user_id=uid)
         result: dict = {"id": interaction_id, "response": response}
         if tool_used:
