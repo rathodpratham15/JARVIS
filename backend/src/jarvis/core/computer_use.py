@@ -172,8 +172,14 @@ def _parse_action(text: str) -> Optional[dict]:
 class ComputerUseManager:
     """Thread-safe registry + executor for computer use tasks."""
 
-    def __init__(self, llm_client, vision_model: str = "llama-3.2-11b-vision-preview", max_steps: int = 20):
+    def __init__(self, llm_client, vision_model: str = "llama-3.2-11b-vision-preview", max_steps: int = 20,
+                 anthropic_client=None, anthropic_model: Optional[str] = None):
+        # ``llm_client`` speaks the OpenAI chat API (Gemini / OpenAI / Groq). When
+        # ``anthropic_client`` (the official anthropic SDK client) is given, Claude is used
+        # for the screen-reading step instead.
         self._client = llm_client
+        self._anthropic = anthropic_client
+        self._anthropic_model = anthropic_model
         self._vision_model = vision_model
         self._max_steps = max_steps
         self._tasks: dict[str, ComputerUseTask] = {}
@@ -342,7 +348,7 @@ class ComputerUseManager:
 
     def _ask_vision(self, goal: str, b64: str, w: int, h: int,
                     history: str, step: int) -> Optional[dict]:
-        if not self._client:
+        if not self._client and not self._anthropic:
             return {"action": "fail", "reason": "No LLM client available."}
 
         user_text = (
@@ -353,36 +359,72 @@ class ComputerUseManager:
             "What is the next action?"
         )
 
-        for attempt in range(3):
+        # Token budget per try. Gemini "thinking" models spend part of max_tokens on their own
+        # reasoning, so a small cap can cut the JSON off mid-answer ({"action": "hotkey", "keys": [").
+        # Start modest for speed and grow only when the reply was truncated or unparseable.
+        budgets = (600, 1500, 3000)
+        attempt = 0
+        budget_idx = 0
+        while attempt < 4:
             try:
-                response = self._client.chat.completions.create(
-                    model=self._vision_model,
-                    messages=[
-                        {"role": "system", "content": _SYSTEM_PROMPT},
-                        {"role": "user", "content": [
-                            {"type": "text", "text": user_text},
-                            {"type": "image_url", "image_url": {
-                                "url": f"data:image/jpeg;base64,{b64}"
-                            }},
-                        ]},
-                    ],
-                    max_tokens=300,
-                    temperature=0.1,
-                )
-                raw = response.choices[0].message.content or ""
+                raw, finish = self._complete(user_text, b64, budgets[budget_idx])
                 parsed = _parse_action(raw)
-                if parsed is None:
-                    logger.warning("Vision LLM response unparseable (step %d): %s", step, raw[:300])
-                return parsed
+                if parsed is not None:
+                    return parsed
+                truncated = finish in ("length", "max_tokens") or not raw.rstrip().endswith("}")
+                logger.warning(
+                    "Vision LLM response unparseable (step %d, max_tokens=%d, finish=%s): %s",
+                    step, budgets[budget_idx], finish, raw[:300],
+                )
+                if truncated and budget_idx < len(budgets) - 1:
+                    budget_idx += 1
+                    attempt += 1
+                    continue
+                return None
             except Exception as exc:
                 status = getattr(getattr(exc, "response", None), "status_code", None)
-                if status == 503 and attempt < 2:
-                    logger.warning("Vision LLM 503, retrying in %ds (attempt %d/3)", 2 * (attempt + 1), attempt + 1)
+                if status in (503, 529) and attempt < 3:
+                    logger.warning("Vision LLM 503, retrying in %ds (attempt %d/4)", 2 * (attempt + 1), attempt + 1)
                     time.sleep(2 * (attempt + 1))
+                    attempt += 1
                     continue
                 logger.error("Vision LLM call failed: %s", exc)
                 return None
         return None
+
+    def _complete(self, user_text: str, b64: str, max_tokens: int) -> tuple[str, Optional[str]]:
+        """One vision call. Returns (text, finish_reason) for whichever provider is active."""
+        if self._anthropic is not None:
+            resp = self._anthropic.messages.create(
+                model=self._anthropic_model,
+                max_tokens=max_tokens,
+                temperature=0.1,
+                system=_SYSTEM_PROMPT,
+                messages=[{"role": "user", "content": [
+                    {"type": "image", "source": {
+                        "type": "base64",
+                        "media_type": "image/jpeg" if b64.startswith("/9j/") else "image/png",
+                        "data": b64,
+                    }},
+                    {"type": "text", "text": user_text},
+                ]}],
+            )
+            text = "".join(getattr(b, "text", "") for b in resp.content if getattr(b, "type", "") == "text")
+            return text, resp.stop_reason
+        response = self._client.chat.completions.create(
+            model=self._vision_model,
+            messages=[
+                {"role": "system", "content": _SYSTEM_PROMPT},
+                {"role": "user", "content": [
+                    {"type": "text", "text": user_text},
+                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
+                ]},
+            ],
+            max_tokens=max_tokens,
+            temperature=0.1,
+        )
+        choice = response.choices[0]
+        return choice.message.content or "", getattr(choice, "finish_reason", None)
 
     @staticmethod
     def _execute(action: dict, perform_action) -> str:
