@@ -353,7 +353,13 @@ class ComputerUseManager:
             "What is the next action?"
         )
 
-        for attempt in range(3):
+        # Token budget per try. Gemini "thinking" models spend part of max_tokens on their own
+        # reasoning, so a small cap can cut the JSON off mid-answer ({"action": "hotkey", "keys": [").
+        # Start modest for speed and grow only when the reply was truncated or unparseable.
+        budgets = (600, 1500, 3000)
+        attempt = 0
+        budget_idx = 0
+        while attempt < 4:
             try:
                 response = self._client.chat.completions.create(
                     model=self._vision_model,
@@ -366,19 +372,30 @@ class ComputerUseManager:
                             }},
                         ]},
                     ],
-                    max_tokens=300,
+                    max_tokens=budgets[budget_idx],
                     temperature=0.1,
                 )
-                raw = response.choices[0].message.content or ""
+                choice = response.choices[0]
+                raw = choice.message.content or ""
                 parsed = _parse_action(raw)
-                if parsed is None:
-                    logger.warning("Vision LLM response unparseable (step %d): %s", step, raw[:300])
-                return parsed
+                if parsed is not None:
+                    return parsed
+                truncated = getattr(choice, "finish_reason", None) == "length" or not raw.rstrip().endswith("}")
+                logger.warning(
+                    "Vision LLM response unparseable (step %d, max_tokens=%d, finish=%s): %s",
+                    step, budgets[budget_idx], getattr(choice, "finish_reason", None), raw[:300],
+                )
+                if truncated and budget_idx < len(budgets) - 1:
+                    budget_idx += 1
+                    attempt += 1
+                    continue
+                return None
             except Exception as exc:
                 status = getattr(getattr(exc, "response", None), "status_code", None)
-                if status == 503 and attempt < 2:
-                    logger.warning("Vision LLM 503, retrying in %ds (attempt %d/3)", 2 * (attempt + 1), attempt + 1)
+                if status == 503 and attempt < 3:
+                    logger.warning("Vision LLM 503, retrying in %ds (attempt %d/4)", 2 * (attempt + 1), attempt + 1)
                     time.sleep(2 * (attempt + 1))
+                    attempt += 1
                     continue
                 logger.error("Vision LLM call failed: %s", exc)
                 return None
