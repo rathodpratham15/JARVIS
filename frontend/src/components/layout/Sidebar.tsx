@@ -238,7 +238,7 @@ export function Sidebar() {
 
   const sidebarContent = (
     <div className="flex flex-col h-full w-[260px] bg-white dark:bg-[#171717] border-r border-black/10 dark:border-white/10 select-none">
-      {/* Top Row: JARVIS wordmark + search + collapse */}
+      {/* Top Row: SAKHA wordmark + search + collapse */}
       <div className="flex items-center justify-between px-3.5 h-14 shrink-0">
         <button
           type="button"

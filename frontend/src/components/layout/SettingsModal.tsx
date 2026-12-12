@@ -270,7 +270,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
   };
 
   const handleSendTestNotification = () => {
-    const title = 'JARVIS test notification';
+    const title = 'SAKHA test notification';
     const body = 'Notifications are configured and delivering properly.';
     addNotification({ type: 'info', title, body, route: '/chat' });
     toast.success(title);
@@ -477,7 +477,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                 <div className="flex items-center gap-3">
                   <span className="w-6 h-6 rounded-full bg-accent ring-2 ring-accent/40 ring-offset-2 ring-offset-white dark:ring-offset-[#2f2f2f]" />
                   <span className="text-sm text-[#676767] dark:text-[#9b9b9b]">
-                    Black & white — signature JARVIS look
+                    Black & white — signature SAKHA look
                   </span>
                 </div>
               </div>
@@ -920,7 +920,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                 <div>
                   <p className="text-sm font-medium">Web Push delivery</p>
                   <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
-                    Register VAPID push subscription with the JARVIS backend for background alerts.
+                    Register VAPID push subscription with the SAKHA backend for background alerts.
                   </p>
                 </div>
                 <button
@@ -1215,7 +1215,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
       <ConfirmDialog
         open={clearMemoriesOpen}
         title="Clear all memories?"
-        description="This permanently erases every stored semantic memory from JARVIS."
+        description="This permanently erases every stored semantic memory from SAKHA."
         confirmLabel="Clear all memories"
         destructive
         onConfirm={async () => {

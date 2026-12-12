@@ -81,7 +81,7 @@ export function QuickTaskModal() {
           required
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
-          placeholder="Describe a multi-step goal for JARVIS to execute in the background…"
+          placeholder="Describe a multi-step goal for SAKHA to execute in the background…"
           className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
         />
 

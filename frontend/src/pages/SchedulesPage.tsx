@@ -469,7 +469,7 @@ export function SchedulesPage() {
                   required
                   value={remTitle}
                   onChange={(e) => setRemTitle(e.target.value)}
-                  placeholder="What should JARVIS remind you about?"
+                  placeholder="What should SAKHA remind you about?"
                   className="sm:col-span-6 px-3.5 py-2 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
                 />
                 <input
@@ -559,7 +559,7 @@ export function SchedulesPage() {
                   <Bell className="w-8 h-8 mx-auto text-[#676767] dark:text-[#9b9b9b] opacity-60" />
                   <p className="text-sm font-medium">No upcoming reminders</p>
                   <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
-                    Use the form above or ask JARVIS in chat to set a reminder.
+                    Use the form above or ask SAKHA in chat to set a reminder.
                   </p>
                 </div>
               ) : (

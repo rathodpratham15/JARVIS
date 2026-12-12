@@ -159,7 +159,7 @@ export function ChatPage() {
     }
   }, [searchParams, setSearchParams, openSettingsModal, refreshGoogleStatus]);
 
-  // Consume prompt passed from Research ("Ask JARVIS about this")
+  // Consume prompt passed from Research ("Ask SAKHA about this")
   useEffect(() => {
     if (pendingChatPrompt) {
       setInput(pendingChatPrompt);
@@ -466,9 +466,9 @@ export function ChatPage() {
       toast.info('Nothing to export yet.');
       return;
     }
-    const title = activeThread?.title || 'JARVIS conversation';
+    const title = activeThread?.title || 'SAKHA conversation';
     const body = messages
-      .map((m) => `**${m.role === 'user' ? 'You' : 'JARVIS'}**\n\n${m.content}`)
+      .map((m) => `**${m.role === 'user' ? 'You' : 'SAKHA'}**\n\n${m.content}`)
       .join('\n\n---\n\n');
     const blob = new Blob([`# ${title}\n\n${body}\n`], { type: 'text/markdown' });
     const url = URL.createObjectURL(blob);
@@ -657,7 +657,7 @@ export function ChatPage() {
                         Connect Google Workspace
                       </p>
                       <p className="text-xs text-[#676767] dark:text-[#9b9b9b] truncate">
-                        Let JARVIS read your mail, calendar, Drive, and contacts.
+                        Let SAKHA read your mail, calendar, Drive, and contacts.
                       </p>
                     </div>
                   </div>
@@ -929,7 +929,7 @@ export function ChatPage() {
                 isNewChat={false}
               />
               <p className="mt-2 text-center text-[11px] text-[#676767] dark:text-[#9b9b9b]">
-                JARVIS can make mistakes. Verify sensitive tool confirmations before approving.
+                SAKHA can make mistakes. Verify sensitive tool confirmations before approving.
               </p>
             </div>
           </>

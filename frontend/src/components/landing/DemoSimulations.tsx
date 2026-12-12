@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 // ── Voice Mode ────────────────────────────────────────────────────────────────
 
 const VOICE_SCRIPT = [
-  { role: "user", text: "Hey JARVIS, what's on my schedule today?" },
+  { role: "user", text: "Hey SAKHA, what's on my schedule today?" },
   { role: "jarvis", text: "Good morning. You have three items: a standup at 9am, a product review at 2pm, and a 1-on-1 at 5pm. Arc Reactor output is stable." },
   { role: "user", text: "Set a reminder for the product review." },
   { role: "jarvis", text: "Done. Reminder set for 1:45pm — fifteen minutes before the product review." },
@@ -282,7 +282,7 @@ export const AgentDemo: React.FC = () => {
 
   return (
     <div className="h-full p-3 flex flex-col gap-1 overflow-hidden bg-[#050608]">
-      <div className="text-[10px] text-white/30 tracking-widest mb-2">JARVIS REACT AGENT // LOG STREAM</div>
+      <div className="text-[10px] text-white/30 tracking-widest mb-2">SAKHA REACT AGENT // LOG STREAM</div>
       <div className="flex-1 space-y-1.5 overflow-hidden font-mono text-[11px]">
         {lines.map((l, i) => (
           <div key={i} className={`${colorMap[l.type]} leading-relaxed`}>
@@ -412,7 +412,7 @@ const COMPUTER_STEPS = [
   { action: "EXECUTE", detail: "click(1320, 82) — modal opened", cursor: { x: 88, y: 12 } },
   { action: "ANALYZE", detail: "To: field active. Recipient: investor@vc.com", cursor: { x: 50, y: 35 } },
   { action: "TYPE", detail: "type('investor@vc.com') + Tab", cursor: { x: 50, y: 35 } },
-  { action: "TYPE", detail: "type('Q3 Update — JARVIS traction metrics attached')", cursor: { x: 50, y: 50 } },
+  { action: "TYPE", detail: "type('Q3 Update — SAKHA traction metrics attached')", cursor: { x: 50, y: 50 } },
   { action: "CLICK", detail: "click(Send) — email dispatched ✓", cursor: { x: 75, y: 80 } },
   { action: "DONE", detail: "Task complete. Email sent to investor@vc.com.", cursor: { x: 50, y: 50 } },
 ];

@@ -38,7 +38,7 @@ export function ToolConfirmModal({ request, submitting, onDecision }: ToolConfir
                 Confirmation required — {request.tool}
               </h2>
               <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
-                Review the action payload before JARVIS executes it.
+                Review the action payload before SAKHA executes it.
               </p>
             </div>
           </div>

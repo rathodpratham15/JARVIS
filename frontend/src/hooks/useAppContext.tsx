@@ -509,7 +509,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     await api.logout();
     setUser(null);
-    toast.success('Signed out of JARVIS.');
+    toast.success('Signed out of SAKHA.');
   }, []);
 
   const updateSettings = useCallback(async (patch: Partial<JarvisSettings>) => {

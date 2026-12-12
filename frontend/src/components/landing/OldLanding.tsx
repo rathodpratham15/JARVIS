@@ -30,9 +30,9 @@ const FEATURE_DATA: Record<string, {
     hudMode: "[SUBROUTINE: VOICE_MODE_ACTIVE]",
     hudSub: "SYNTHETIC AUDIO WAVEFORM ENGINE",
     hudIcon: "🎤",
-    hudStatus: '"Hey JARVIS, what is on my calendar today?"',
+    hudStatus: '"Hey SAKHA, what is on my calendar today?"',
     bullets: [
-      'Wake-word activation: <strong class="text-white">"Hey JARVIS"</strong>',
+      'Wake-word activation: <strong class="text-white">"Hey SAKHA"</strong>',
       'Speech-to-text via <strong class="text-white">Whisper</strong>',
       '<strong class="text-white">ElevenLabs</strong> neural TTS response',
       "Full hands-free conversation loop",
@@ -104,7 +104,7 @@ const FEATURE_DATA: Record<string, {
     hudIcon: "🖥️",
     hudStatus: "LOCATED BUTTON [EXPORT]. DISPATCHING SYNTHETIC CLICK...",
     bullets: [
-      "JARVIS captures a screenshot of the current screen",
+      "SAKHA captures a screenshot of the current screen",
       '<strong class="text-white">Gemini Vision</strong> interprets what is visible',
       "Agent plans: click, type, or scroll — then executes",
       '<strong class="text-white">PyAutoGUI</strong> acts and repeats until task is done',
@@ -143,7 +143,7 @@ const STACK = [
   "Spotify API", "Home Assistant", "Capacitor", "PWA",
 ];
 
-const GITHUB = "https://github.com/rathodpratham15/JARVIS";
+const GITHUB = "https://github.com/rathodpratham15/SAKHA";
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
   const [activeTab, setActiveTab] = useState<TabKey>("voice");
@@ -200,7 +200,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
           </h1>
 
           <p className="max-w-2xl mx-auto text-lg sm:text-xl text-neutral-500 leading-relaxed">
-            Talk to it, show it things, and let it act. JARVIS combines neural voice, computer vision, deep web research, and autonomous agents in one{" "}
+            Talk to it, show it things, and let it act. SAKHA combines neural voice, computer vision, deep web research, and autonomous agents in one{" "}
             <span className="text-black underline decoration-emerald-500 decoration-2 underline-offset-4">self-hosted</span> assistant.
           </p>
 
@@ -301,7 +301,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
         <div className="max-w-6xl mx-auto space-y-12">
           <div className="text-center max-w-2xl mx-auto space-y-3">
             <div className={eyebrow}>Capabilities</div>
-            <h2 className="text-4xl sm:text-5xl font-medium tracking-tight">What JARVIS can do</h2>
+            <h2 className="text-4xl sm:text-5xl font-medium tracking-tight">What SAKHA can do</h2>
             <p className="text-neutral-500">Eight integrated subsystems for autonomous work.</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -388,7 +388,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
               <h2 className="text-3xl sm:text-4xl font-medium tracking-tight">Pratham Rathod</h2>
             </div>
             <p className="text-white/60 leading-relaxed">
-              MS Computer Science @ Northeastern University. Building AI systems that actually work — not demos. JARVIS is a full-stack, production-grade personal AI OS built entirely from scratch.
+              MS Computer Science @ Northeastern University. Building AI systems that actually work — not demos. SAKHA is a full-stack, production-grade personal AI OS built entirely from scratch.
             </p>
             <div className="flex flex-wrap gap-5">
               {[

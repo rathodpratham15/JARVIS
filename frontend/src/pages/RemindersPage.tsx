@@ -435,7 +435,7 @@ export function RemindersPage() {
             <button
               type="button"
               onClick={() => {
-                playChime(chime, `Reminder chime test: ${title || 'JARVIS alarm active.'}`);
+                playChime(chime, `Reminder chime test: ${title || 'SAKHA alarm active.'}`);
                 toast.info(`Playing ${chime} chime + TTS.`);
               }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 whitespace-nowrap"

@@ -115,7 +115,7 @@ export function PublicScanPage() {
   return (
     <div className="min-h-screen w-full bg-black text-white flex flex-col items-center justify-between p-6 select-none">
       <header className="w-full max-w-md flex items-center justify-between">
-        <span className="text-sm font-semibold tracking-tight text-white/90">JARVIS Scanner</span>
+        <span className="text-sm font-semibold tracking-tight text-white/90">SAKHA Scanner</span>
         <span className="text-xs text-white/60 truncate max-w-[200px]">{eventName}</span>
       </header>
 

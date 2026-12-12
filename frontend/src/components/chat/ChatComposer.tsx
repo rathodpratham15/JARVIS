@@ -392,7 +392,7 @@ export function ChatComposer({
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
-            aria-label="Message JARVIS"
+            aria-label="Message SAKHA"
             className="flex-1 resize-none bg-transparent py-1.5 text-[15px] leading-6 text-[#0d0d0d] dark:text-[#ececec] placeholder:text-[#676767] dark:placeholder:text-[#9b9b9b] focus:outline-none max-h-44"
           />
 

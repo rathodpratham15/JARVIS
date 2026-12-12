@@ -1177,7 +1177,7 @@ export function VisionPage() {
 
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
-                    Opens a minimal scanner — camera only, no JARVIS access.
+                    Opens a minimal scanner — camera only, no SAKHA access.
                   </p>
                   <a
                     href={`/scan?token=${encodeURIComponent(scannerLink.token)}&event=${encodeURIComponent(linkEventName)}`}

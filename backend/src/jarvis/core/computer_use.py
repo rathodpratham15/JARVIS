@@ -32,7 +32,7 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-_SYSTEM_PROMPT = """You are JARVIS, an AI assistant that controls a computer screen on behalf of the user.
+_SYSTEM_PROMPT = """You are SAKHA, an AI assistant that controls a computer screen on behalf of the user.
 
 You will see a screenshot of the current screen and a task to complete. Analyse the screenshot carefully, then respond with EXACTLY ONE action in JSON — nothing else before or after the JSON.
 
