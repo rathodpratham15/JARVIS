@@ -20,7 +20,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 import urllib.parse
 
-from flask import Flask, request, send_file
+from flask import Flask, g, has_request_context, request, send_file
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
 
@@ -31,7 +31,12 @@ from jarvis.core.auth import AuthManager
 from jarvis.core.contacts import ContactStore
 from jarvis.core.intent_parser import IntentParser
 from jarvis.core.llm_core import LLMCore
-from jarvis.core.tool_definitions import TOOLS, tool_call_to_intent
+from jarvis.core.tool_definitions import (
+    BACKGROUND_TASK_TOOL,
+    TOOLS,
+    TOOLS_WITHOUT_BACKGROUND,
+    tool_call_to_intent,
+)
 from jarvis.core.agent import ReActAgent
 from jarvis.core.task_manager import TaskManager
 from jarvis.core.memory import Memory
@@ -376,6 +381,56 @@ def create_app() -> Flask:
         tool_model=_agent_tool_model,
     )
     task_mgr = TaskManager(agent=agent, memory=memory, sem_memory=sem_memory)
+
+    # ── chat -> background agent task ─────────────────────────────────
+    _MAX_ACTIVE_CHAT_TASKS = 3
+
+    def _start_background_task(intent: dict) -> str:
+        """Action handler for the start_background_task chat tool."""
+        goal = (intent.get("goal") or "").strip()
+        if not goal:
+            return "What should I work on in the background?"
+        uid_ = intent.get("_user_id")
+        active = [
+            t for t in task_mgr.list_all(user_id=uid_)
+            if t["status"] in ("pending", "running")
+        ]
+        if len(active) >= _MAX_ACTIVE_CHAT_TASKS:
+            return (
+                f"You already have {len(active)} background tasks running. "
+                "Tell the user to wait for one to finish (or cancel one on the Agent Tasks page) "
+                "before starting another."
+            )
+        task_id = task_mgr.submit(goal, max_steps=8, user_id=uid_)
+        if has_request_context():
+            g.background_task_id = task_id
+        return (
+            f"Background task started (id {task_id[:8]}). It runs on its own and its full result "
+            "will appear in this chat when it finishes, usually within a minute or two. "
+            "Tell the user it has started and what it is searching for. "
+            "Do NOT invent or guess any results yourself."
+        )
+
+    actions.actions["background_task"] = _start_background_task
+
+    def _deliver_task_result(task) -> None:
+        """Post a finished chat-started task back into its conversation."""
+        if task.status.value == "done" and task.result is not None:
+            body = (task.result.final_answer or "").strip() or (
+                "The background task finished but did not produce an answer."
+            )
+        else:
+            body = f"The background task could not be completed: {task.error or 'unknown error'}"
+        memory.store_interaction_conv(
+            user_input=f"Background task: {task.goal}",
+            response=body,
+            intent_type="background_agent",
+            metadata={"task_id": task.id},
+            user_id=task.user_id,
+            conversation_id=task.conversation_id,
+        )
+
+    task_mgr.on_complete = _deliver_task_result
 
     from jarvis.core.computer_use import ComputerUseManager
     _cu_client = _gemini_pool or llm.client
@@ -1275,6 +1330,15 @@ def create_app() -> Flask:
         )
         t.start()
 
+    def _regex_handles(intent: dict) -> bool:
+        """True when the regex parser's intent should run directly, skipping the LLM.
+
+        Plain "search for X" is excluded: that handler only opens a Google tab on the
+        machine running the backend (nothing for a hosted user), while the model can
+        answer with real results via search_web or hand the job to a background task.
+        """
+        return bool(intent.get("action_required")) and intent.get("type") != "search"
+
     @app.post("/api/chat")
     def chat() -> tuple[dict, int]:
         payload = request.get_json(silent=True) or {}
@@ -1294,7 +1358,7 @@ def create_app() -> Flask:
         ctx = _build_context(memory, user_id=uid)
         tool_used: str | None = None
 
-        if intent.get("action_required"):
+        if _regex_handles(intent):
             # Regex matched confidently — dispatch directly, no LLM needed
             response = actions.execute_action(intent)
         else:
@@ -1339,6 +1403,9 @@ def create_app() -> Flask:
         }
         if tool_used:
             result["tool_used"] = tool_used
+        bg_task_id = getattr(g, "background_task_id", None)
+        if bg_task_id:
+            result["background_task_id"] = bg_task_id
         return result, 200
 
     _VOICE_SYSTEM_PROMPT = (
@@ -1372,7 +1439,7 @@ def create_app() -> Flask:
 
         text, tool_name, tool_args = llm.query_with_tools(
             user_input,
-            tools=TOOLS,
+            tools=TOOLS_WITHOUT_BACKGROUND,
             memory=ctx,
             system_prompt_override=voice_sys,
             max_tokens_override=80 if wearable_mode else 120,
@@ -1386,7 +1453,7 @@ def create_app() -> Flask:
 
             response, last_tool = llm.run_tool_loop(
                 user_input,
-                tools=TOOLS,
+                tools=TOOLS_WITHOUT_BACKGROUND,
                 execute_tool=_exec_tool_voice,
                 memory=ctx,
                 system_prompt_override=voice_sys,
@@ -1619,7 +1686,7 @@ def create_app() -> Flask:
 
         # Action-engine / plugin intents return instantly — no streaming needed.
         # Wrap as a single SSE event so the frontend can use one code path.
-        if intent.get("action_required"):
+        if _regex_handles(intent):
             response_text = actions.execute_action(intent)
         else:
             plugin_response = plugins.dispatch(user_input)
@@ -1730,10 +1797,17 @@ def create_app() -> Flask:
             )
             sem_memory.index_interaction(interaction_id, user_input, user_id=uid)
             _maybe_extract_memory(user_input, response_text, uid)
+            # A task started from this turn posts its result back into this conversation.
+            bg_task_id = getattr(g, "background_task_id", None)
+            if bg_task_id:
+                task_mgr.attach_conversation(bg_task_id, conv_id)
 
             def _tool_stream():
                 yield from _fake_stream_text(response_text)
-                yield f"data: {_json.dumps({'done': True, 'id': interaction_id, 'intent': intent.get('type'), 'tool_used': tool_name, 'conversation_id': conv_id})}\n\n"
+                done_event = {'done': True, 'id': interaction_id, 'intent': intent.get('type'), 'tool_used': tool_name, 'conversation_id': conv_id}
+                if bg_task_id:
+                    done_event['background_task_id'] = bg_task_id
+                yield f"data: {_json.dumps(done_event)}\n\n"
 
             return Response(
                 stream_with_context(_tool_stream()),
@@ -2963,7 +3037,7 @@ class MyPlugin(BasePlugin):
         uid = _uid()
         intent = parser.parse_intent(message)
         intent["_user_id"] = uid
-        if intent.get("action_required"):
+        if _regex_handles(intent):
             response = actions.execute_action(intent)
         else:
             plugin_response = plugins.dispatch(message)

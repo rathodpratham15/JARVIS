@@ -474,6 +474,7 @@ function normalizeTask(raw: unknown): AgentTask {
       result: typeof s.result === 'string' ? s.result : s.result ? JSON.stringify(s.result) : '',
     })),
     final_answer: str(r.final_answer),
+    error: r.error ? str(r.error) : undefined,
     created_at: str(r.created_at, new Date().toISOString()),
     updated_at: r.updated_at ? str(r.updated_at) : undefined,
   };
@@ -1197,6 +1198,10 @@ export const api = {
   async listTasks(): Promise<AgentTask[]> {
     const data = await apiJson<unknown>('/api/tasks');
     return pick<unknown>(data, 'tasks').map(normalizeTask);
+  },
+
+  async getTask(id: string): Promise<AgentTask> {
+    return normalizeTask(await apiJson<unknown>(`/api/tasks/${encodeURIComponent(id)}`));
   },
 
   async createTask(goal: string): Promise<{ task_id: string; status: string }> {

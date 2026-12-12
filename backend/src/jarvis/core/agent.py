@@ -86,7 +86,9 @@ class ReActAgent:
         if tools is None:
             from jarvis.core.tool_definitions import TOOLS
             tools = TOOLS
-        self.tools = tools
+        # The agent runs *as* a background task: it must not be able to start more.
+        from jarvis.core.tool_definitions import BACKGROUND_TASK_TOOL
+        self.tools = [t for t in tools if t.get("function", {}).get("name") != BACKGROUND_TASK_TOOL]
         # Separate client/model used only for tool-calling steps.
         # Allows routing agent tool calls through Gemini (reliable JSON args)
         # while keeping Groq for regular chat.

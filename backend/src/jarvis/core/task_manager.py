@@ -26,7 +26,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Callable, Optional
 
 if TYPE_CHECKING:
     from jarvis.core.agent import AgentResult, ReActAgent
@@ -59,6 +59,10 @@ class Task:
     error: Optional[str] = None
     label: Optional[str] = None
     user_id: Optional[str] = None
+    # Chat conversation that asked for this task (set for tasks started from chat);
+    # the finished result is posted back into it.
+    conversation_id: Optional[str] = None
+    delivered: bool = False
     live_steps: list = field(default_factory=list)
     _cancel_event: threading.Event = field(default_factory=threading.Event, repr=False)
 
@@ -117,6 +121,8 @@ class TaskManager:
         self._sem = sem_memory
         self._tasks: dict[str, Task] = {}
         self._lock = threading.RLock()
+        # Called once with a finished (done/failed) task that belongs to a chat conversation.
+        self.on_complete: Optional[Callable[[Task], None]] = None
         self._semaphore = threading.Semaphore(max_workers)
 
     # ── public API ─────────────────────────────────────────────────────────
@@ -144,6 +150,35 @@ class TaskManager:
         thread.start()
         logger.info("Task %s submitted: %r", task_id, goal[:60])
         return task_id
+
+    def attach_conversation(self, task_id: str, conversation_id: str) -> None:
+        """Bind a task to the chat conversation that should receive its result.
+
+        If the task already finished by the time the conversation id is known,
+        deliver right away.
+        """
+        with self._lock:
+            task = self._tasks.get(task_id)
+            if task is None:
+                return
+            task.conversation_id = conversation_id
+        self._maybe_deliver(task)
+
+    def _maybe_deliver(self, task: Task) -> None:
+        with self._lock:
+            if (
+                task.delivered
+                or not task.conversation_id
+                or task.status not in (TaskStatus.DONE, TaskStatus.FAILED)
+                or self.on_complete is None
+            ):
+                return
+            task.delivered = True
+            hook = self.on_complete
+        try:
+            hook(task)
+        except Exception:
+            logger.exception("Task %s result delivery failed", task.id)
 
     def get(self, task_id: str, user_id: Optional[str] = None) -> Optional[Task]:
         """Return the task; when ``user_id`` is given, only if owned by that user."""
@@ -235,6 +270,7 @@ class TaskManager:
                     task.status = TaskStatus.DONE
                     task.finished_at = datetime.now(timezone.utc).isoformat()
                 logger.info("Task %s done in %d steps", task.id, len(result.steps))
+                self._maybe_deliver(task)
 
             except Exception as exc:
                 logger.exception("Task %s failed: %s", task.id, exc)
@@ -242,6 +278,7 @@ class TaskManager:
                     task.status = TaskStatus.FAILED
                     task.error = str(exc)
                     task.finished_at = datetime.now(timezone.utc).isoformat()
+                self._maybe_deliver(task)
 
     @staticmethod
     def _parse_xml_tool_call(content: str):

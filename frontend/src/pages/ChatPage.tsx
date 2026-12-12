@@ -171,6 +171,52 @@ export function ChatPage() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, isStreaming]);
 
+  /**
+   * A chat turn can hand a long job to the background agent. Poll it and, when it
+   * finishes, post the result into the same conversation as a normal assistant message.
+   */
+  const watchBackgroundTask = (taskId: string, threadId: string | undefined, temp: boolean) => {
+    const startedAt = Date.now();
+    const deliver = (content: string, failed: boolean) => {
+      const msg: ChatMessage = {
+        id: `bg_${taskId}`,
+        role: 'assistant',
+        content,
+        createdAt: new Date().toISOString(),
+        tool_used: 'start_background_task',
+        intent: 'background_agent',
+        error: failed || undefined,
+      };
+      if (temp) setTempMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+      else if (threadId) appendMessage(threadId, msg);
+      toast.success(failed ? 'Background task ended.' : 'Background task finished.');
+    };
+    const tick = async () => {
+      if (Date.now() - startedAt > 15 * 60_000) return;
+      try {
+        const task = await api.getTask(taskId);
+        if (task.status === 'done') {
+          deliver(task.final_answer || 'The background task finished without an answer.', false);
+          return;
+        }
+        if (task.status === 'failed' || task.status === 'cancelled') {
+          deliver(
+            task.status === 'cancelled'
+              ? 'The background task was cancelled.'
+              : `The background task could not be completed${task.error ? `: ${task.error}` : '.'}`,
+            true
+          );
+          return;
+        }
+      } catch (err) {
+        // Task gone (server restarted) - stop quietly; otherwise retry on the next tick.
+        if (err instanceof ApiError && err.status === 404) return;
+      }
+      setTimeout(tick, 3000);
+    };
+    setTimeout(tick, 3000);
+  };
+
   const sendMessage = async (textToSend: string, attachments: ChatAttachment[] = []) => {
     const clean = textToSend.trim();
     if (!clean && attachments.length === 0) return;
@@ -306,6 +352,10 @@ export function ChatPage() {
                 tool_used: ev.tool_used,
                 memory_recalled: ev.memory_recalled,
               }));
+            }
+
+            if (ev.background_task_id) {
+              watchBackgroundTask(ev.background_task_id, resolvedThreadId, temporaryChat);
             }
 
             if (settings.speak_replies && accumulated) {
