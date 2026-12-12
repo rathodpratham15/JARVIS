@@ -10,6 +10,10 @@ from __future__ import annotations
 # Name of the tool that hands work to the background agent. The agent itself never
 # sees it (see ReActAgent), so tasks can't spawn tasks.
 BACKGROUND_TASK_TOOL = "start_background_task"
+COMPUTER_TASK_TOOL = "start_computer_task"
+# Tools only the interactive chat may use: the background agent and voice have no way to
+# receive a delayed result or to ask the user to confirm, so they never see these.
+CHAT_ONLY_TOOLS = frozenset({BACKGROUND_TASK_TOOL, COMPUTER_TASK_TOOL})
 
 TOOLS: list[dict] = [
     {
@@ -703,10 +707,132 @@ TOOLS: list[dict] = [
                         "description": (
                             "The complete, self-contained job for the agent, with every detail "
                             "from the user's request (role, location, constraints, desired output "
-                            "format). The agent cannot see this conversation."
+                            "format). If the user wants to open or visit the results, tell the "
+                            "agent to return every result as a markdown link [title](direct URL) "
+                            "to its actual listing. The agent cannot see this conversation."
                         ),
                     },
                 },
+                "required": ["goal"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_notes",
+            "description": (
+                "Show or search the user's saved notes (the Notes page). Use for 'what are my notes', 'show my notes about X', 'did I note down ...'. To save a new note use save_note."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"query": {"type": "string", "description": 'Optional words to filter notes by; omit to list the newest notes.'}},
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_reminders",
+            "description": (
+                "List the user's pending reminders and timers. Use for 'what reminders do I have', 'what's coming up'. To create one use set_reminder."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {},
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "cancel_reminder",
+            "description": (
+                "Cancel / delete a pending reminder, identified by words from its text (e.g. 'cancel my dentist reminder')."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"query": {"type": "string", "description": "Words from the reminder's text identifying which one to cancel."}},
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "remember_fact",
+            "description": (
+                "Save a lasting fact about the user to long-term memory (the Memory page), e.g. 'remember that I'm vegetarian', 'my sister's birthday is June 3'. Not for one-off to-dos - use set_reminder or save_note for those."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"fact": {"type": "string", "description": "The fact, written as a short standalone sentence."}},
+                "required": ["fact"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "recall_memories",
+            "description": (
+                "Look up what is saved in the user's long-term memory. Use for 'what do you remember about me', 'what do you know about my diet'."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"query": {"type": "string", "description": 'Optional words to filter memories by; omit to list the latest.'}},
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "forget_memory",
+            "description": (
+                "Delete one saved memory, identified by words from it (e.g. 'forget that I'm vegetarian')."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"query": {"type": "string", "description": 'Words from the memory to delete.'}},
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "lookup_my_contacts",
+            "description": (
+                "Look up people enrolled in the user's My Contacts (faces enrolled in Vision, with role and organization). Use for 'who do I have enrolled', 'who is Dhruv', 'who works at Acme'. For Google address-book contacts use search_google_contacts instead."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"query": {"type": "string", "description": 'Name, role or organization to look for; omit to list everyone.'}},
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": COMPUTER_TASK_TOOL,
+            "description": (
+                "Control the computer's screen (mouse, keyboard, apps) to carry out a task, e.g. 'open Safari and go to ...'. Slow and powerful: the user is asked to confirm first. Only use when the user clearly wants something done on the screen; prefer open_application or control_app for simple things."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"goal": {"type": "string", "description": "What to do on the screen, in plain words."}},
                 "required": ["goal"],
             },
         },
@@ -716,7 +842,7 @@ TOOLS: list[dict] = [
 # Tools for contexts with no UI to receive a delayed result (voice) - nothing is hidden
 # from the chat itself.
 TOOLS_WITHOUT_BACKGROUND: list[dict] = [
-    t for t in TOOLS if t["function"]["name"] != BACKGROUND_TASK_TOOL
+    t for t in TOOLS if t["function"]["name"] not in CHAT_ONLY_TOOLS
 ]
 
 # Map tool function names → intent dicts that ActionEngine understands
@@ -733,6 +859,24 @@ def tool_call_to_intent(name: str, args: dict) -> dict:
 
     if name == BACKGROUND_TASK_TOOL:
         return {**base, "type": "background_task", "goal": (args.get("goal") or "").strip()}
+
+    if name == COMPUTER_TASK_TOOL:
+        return {**base, "type": "computer_task", "goal": (args.get("goal") or "").strip()}
+
+    if name == "list_notes":
+        return {**base, "type": "list_notes", "query": (args.get("query") or "").strip()}
+    if name == "list_reminders":
+        return {**base, "type": "list_reminders"}
+    if name == "cancel_reminder":
+        return {**base, "type": "cancel_reminder", "query": (args.get("query") or "").strip()}
+    if name == "remember_fact":
+        return {**base, "type": "remember_fact", "fact": (args.get("fact") or "").strip()}
+    if name == "recall_memories":
+        return {**base, "type": "recall_memories", "query": (args.get("query") or "").strip()}
+    if name == "forget_memory":
+        return {**base, "type": "forget_memory", "query": (args.get("query") or "").strip()}
+    if name == "lookup_my_contacts":
+        return {**base, "type": "lookup_my_contacts", "query": (args.get("query") or "").strip()}
 
     if name == "calculate":
         return {**base, "type": "calculation", "expression": args.get("expression", "")}
