@@ -312,9 +312,14 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
   ];
   const hasMissingGoogleScope = googleStatus.connected && googleServices.some((s) => !s.ok);
 
-  const onboardingPct = user?.onboarding_complete
-    ? 100
-    : Math.min(95, Math.round(((user?.onboarding_step ?? 1) / 3) * 100));
+  // "Skip"/X marks onboarding complete (so the popup stops nagging) but keeps the
+  // step the user reached, so a step below 3 means it was skipped, not finished.
+  const onboardingSkipped =
+    !!user?.onboarding_complete && (user?.onboarding_step ?? 3) < 3;
+  const onboardingPct =
+    user?.onboarding_complete && !onboardingSkipped
+      ? 100
+      : Math.min(95, Math.round((Math.max(1, user?.onboarding_step ?? 1) / 3) * 100));
 
   const panel = (
     <div
@@ -1087,8 +1092,10 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                       <span>Setup progress</span>
                     </p>
                     <p className="text-xs text-[#676767] dark:text-[#9b9b9b] tabular-nums">
-                      {user?.onboarding_complete
+                      {user?.onboarding_complete && !onboardingSkipped
                         ? 'Onboarding complete (100%)'
+                        : onboardingSkipped
+                        ? `Setup skipped at step ${user?.onboarding_step ?? 1} of 3 (${onboardingPct}%)`
                         : `Step ${user?.onboarding_step ?? 1} of 3 (${onboardingPct}%)`}
                     </p>
                   </div>
@@ -1100,7 +1107,7 @@ export function SettingsModal({ embedded = false }: SettingsModalProps) {
                     }}
                     className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
                   >
-                    {user?.onboarding_complete ? 'Review onboarding' : 'Resume onboarding'}
+                    {user?.onboarding_complete && !onboardingSkipped ? 'Review onboarding' : 'Resume onboarding'}
                   </button>
                 </div>
                 <div className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
