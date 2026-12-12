@@ -58,3 +58,17 @@ def test_parse_expiry_handles_aware_and_garbage():
     assert _parse_expiry("2026-12-11T10:00:00+00:00") == datetime(2026, 12, 11, 10, 0)
     assert _parse_expiry("2026-12-11T05:00:00-05:00") == datetime(2026, 12, 11, 10, 0)
     assert _parse_expiry("nonsense") is None and _parse_expiry(None) is None
+
+
+def test_unreadable_tokens_report_disconnected_with_a_reason(tmp_path, monkeypatch):
+    from cryptography.fernet import Fernet
+
+    monkeypatch.setenv("JARVIS_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    store = GoogleTokenStore(str(tmp_path / "auth.db"))
+    store.save("u1", "access", "refresh", _iso(timedelta(minutes=30)), ["calendar"])
+    assert store.get_credentials("u1", "cid", "secret") is not None
+
+    # a redeploy regenerates the key -> the stored secrets can no longer be read
+    monkeypatch.setenv("JARVIS_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    assert store.get_credentials("u1", "cid", "secret") is None
+    assert "decrypt" in store.last_refresh_error["u1"].lower()
