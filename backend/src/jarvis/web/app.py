@@ -1404,9 +1404,8 @@ def create_app() -> Flask:
                 )
                 if tool_name:
                     def _exec_tool_chat(t_name: str, t_args: dict) -> str:
-                        t_intent = tool_call_to_intent(t_name, t_args)
-                        t_intent["_user_id"] = uid
-                        return actions.execute_action(t_intent)
+                        # No confirm UI on this endpoint: sensitive tools are refused.
+                        return _run_chat_tool(t_name, t_args, uid)
 
                     response, last_tool = llm.run_tool_loop(
                         user_input, tools=TOOLS, execute_tool=_exec_tool_chat,
@@ -1478,9 +1477,8 @@ def create_app() -> Flask:
 
         if tool_name:
             def _exec_tool_voice(t_name: str, t_args: dict) -> str:
-                t_intent = tool_call_to_intent(t_name, t_args)
-                t_intent["_user_id"] = uid
-                return actions.execute_action(t_intent)
+                # Voice cannot show a confirm dialog: sensitive tools are refused.
+                return _run_chat_tool(t_name, t_args, uid)
 
             response, last_tool = llm.run_tool_loop(
                 user_input,
@@ -1666,6 +1664,26 @@ def create_app() -> Flask:
     # Tools that require user confirmation before executing
     _CONFIRM_TOOLS: set[str] = {"gmail_send", "os_control", "send_sms", "send_whatsapp", COMPUTER_TASK_TOOL}
 
+    def _run_chat_tool(t_name: str, t_args: dict, uid, *, confirmed: bool = False) -> str:
+        """Single place chat turns execute a tool.
+
+        Tools in ``_CONFIRM_TOOLS`` only run when ``confirmed`` (the user approved that exact
+        call through /api/chat/confirm-tool). Everywhere else - later calls inside a tool loop,
+        /api/chat, voice - they are refused, and the model is told to relay that.
+        """
+        if t_name in _CONFIRM_TOOLS and not confirmed:
+            logger.warning("Refused unconfirmed sensitive tool call: %s", t_name)
+            return (
+                f"The action '{t_name}' needs the user's explicit confirmation in the app and "
+                "was NOT performed. Tell the user it was not done and to ask for it again in "
+                "the main chat so they can confirm it."
+            )
+        t_intent = tool_call_to_intent(t_name, t_args)
+        t_intent["_user_id"] = uid
+        if t_name in _CONFIRM_TOOLS:
+            t_intent["_confirmed"] = True
+        return actions.execute_action(t_intent)
+
     # Deferred tool actions waiting for user confirmation {action_id -> payload}
     _pending_tool_actions: dict = {}
     _PENDING_TTL_SECONDS = 600
@@ -1807,9 +1825,9 @@ def create_app() -> Flask:
 
             # Non-sensitive tool: run multi-step tool loop then stream the reply
             def _execute_tool(t_name: str, t_args: dict) -> str:
-                t_intent = tool_call_to_intent(t_name, t_args)
-                t_intent["_user_id"] = uid
-                return actions.execute_action(t_intent)
+                # The model's first sensitive call was already parked for confirmation above;
+                # any later one inside this loop must not run unconfirmed.
+                return _run_chat_tool(t_name, t_args, uid)
 
             response_text, last_tool = llm.run_tool_loop(
                 llm_input,
@@ -1891,13 +1909,9 @@ def create_app() -> Flask:
         if not confirmed:
             return {"response": "Action cancelled.", "tool_used": None}, 200
         def _exec_confirm(t_name: str, t_args: dict) -> str:
-            t_intent = tool_call_to_intent(t_name, t_args)
-            t_intent["_user_id"] = pending["uid"]
             # Only the exact call the user approved counts as confirmed.
-            t_intent["_confirmed"] = (
-                t_name == pending["tool_name"] and t_args == pending["tool_args"]
-            )
-            return actions.execute_action(t_intent)
+            approved = t_name == pending["tool_name"] and t_args == pending["tool_args"]
+            return _run_chat_tool(t_name, t_args, pending["uid"], confirmed=approved)
 
         response_text, last_tool = llm.run_tool_loop(
             pending.get("llm_input") or pending["user_input"],
