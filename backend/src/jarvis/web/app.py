@@ -187,7 +187,7 @@ def create_app() -> Flask:
     _google_client_id_oauth = os.getenv("GOOGLE_CLIENT_ID", "")
     _google_client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "")
     _frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
-    _backend_url = os.getenv("BACKEND_URL", "http://localhost:5050")
+    _backend_url = os.getenv("BACKEND_URL", "").strip().rstrip("/") or "http://localhost:5050"
 
     _google_svc: "GoogleServiceBundle | None" = None
     if _google_client_id_oauth and _google_client_secret:
@@ -3890,9 +3890,12 @@ class MyPlugin(BasePlugin):
         return {"publicKey": key}, 200
 
     # Start self-ping keepalive if BACKEND_URL is set (prevents idle shutdown on free tiers)
-    _backend_url = os.getenv("BACKEND_URL", "").strip()
-    if _backend_url:
-        _start_keepalive(_backend_url)
+    # NB: do not reuse the name `_backend_url` here. It is the OAuth callback base
+    # used by the route handlers above (closure), and rebinding it to "" when
+    # BACKEND_URL is unset made Google reject redirect_uri=/api/google/callback.
+    _keepalive_url = os.getenv("BACKEND_URL", "").strip()
+    if _keepalive_url:
+        _start_keepalive(_keepalive_url)
 
     return app
 
