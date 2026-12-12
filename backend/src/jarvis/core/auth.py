@@ -124,6 +124,18 @@ class AuthManager:
             )
         return self.get_user_by_id(uid) or {"id": uid, "username": username, "email": email or None, "role": role}
 
+    def _sso_user_record(self, row, name: str) -> dict:
+        """Full user record for an existing SSO user.
+
+        Must include the onboarding fields: ``create_tokens`` reads them, and a
+        record without them signs the user in as "onboarding not complete" on
+        every login even though the database says otherwise.
+        """
+        user = self.get_user_by_id(row["id"]) or {
+            "id": row["id"], "username": row["username"], "email": row["email"], "role": row["role"]}
+        user["display_name"] = name or row["display_name"]
+        return user
+
     def create_or_get_google_user(self, email: str, name: str, google_sub: str) -> dict:
         """Find existing user by Google sub or email; create one if new."""
         with self._connect() as conn:
@@ -138,8 +150,7 @@ class AuthManager:
                     "UPDATE users SET google_sub = ?, display_name = COALESCE(?, display_name) WHERE id = ?",
                     (google_sub, name or None, row["id"]),
                 )
-            return {"id": row["id"], "username": row["username"], "email": row["email"],
-                    "role": row["role"], "display_name": name or row["display_name"]}
+            return self._sso_user_record(row, name)
 
         uid = str(uuid.uuid4())
         username = email.split("@")[0]
@@ -150,7 +161,8 @@ class AuthManager:
                 (uid, username, email, "user", google_sub, name or None, now),
             )
         logger.info("New user created via Google OAuth: %s", email)
-        return {"id": uid, "username": username, "email": email, "role": "user", "display_name": name or None}
+        return self.get_user_by_id(uid) or {
+            "id": uid, "username": username, "email": email, "role": "user", "display_name": name or None}
 
     def create_or_get_saml_user(self, email: str, name: str, name_id: str, idp: str) -> dict:
         """Find or create a user authenticated via SAML 2.0 SSO."""
@@ -165,8 +177,7 @@ class AuthManager:
                     "UPDATE users SET saml_name_id = ?, saml_idp = ?, display_name = COALESCE(?, display_name) WHERE id = ?",
                     (name_id, idp, name or None, row["id"]),
                 )
-            return {"id": row["id"], "username": row["username"], "email": row["email"],
-                    "role": row["role"], "display_name": name or row["display_name"]}
+            return self._sso_user_record(row, name)
 
         uid = str(uuid.uuid4())
         username = email.split("@")[0]
@@ -177,7 +188,8 @@ class AuthManager:
                 (uid, username, email, "user", name_id, idp, name or None, now),
             )
         logger.info("New user created via SAML SSO: %s (IdP: %s)", email, idp)
-        return {"id": uid, "username": username, "email": email, "role": "user", "display_name": name or None}
+        return self.get_user_by_id(uid) or {
+            "id": uid, "username": username, "email": email, "role": "user", "display_name": name or None}
 
     def create_or_get_microsoft_user(self, email: str, name: str, microsoft_sub: str) -> dict:
         """Find or create a user authenticated via Microsoft OIDC."""
@@ -192,8 +204,7 @@ class AuthManager:
                     "UPDATE users SET microsoft_sub = ?, display_name = COALESCE(?, display_name) WHERE id = ?",
                     (microsoft_sub, name or None, row["id"]),
                 )
-            return {"id": row["id"], "username": row["username"], "email": row["email"],
-                    "role": row["role"], "display_name": name or row["display_name"]}
+            return self._sso_user_record(row, name)
 
         uid = str(uuid.uuid4())
         username = email.split("@")[0]
@@ -204,7 +215,8 @@ class AuthManager:
                 (uid, username, email, "user", microsoft_sub, name or None, now),
             )
         logger.info("New user created via Microsoft OIDC: %s", email)
-        return {"id": uid, "username": username, "email": email, "role": "user", "display_name": name or None}
+        return self.get_user_by_id(uid) or {
+            "id": uid, "username": username, "email": email, "role": "user", "display_name": name or None}
 
     # ── SCIM 2.0 user management ───────────────────────────────────────────
 
