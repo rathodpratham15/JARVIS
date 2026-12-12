@@ -94,7 +94,31 @@ def _build_context(memory: Memory, n: int = 5, query: str = "",
     return " || ".join(f"User: {r['user_input']} | Assistant: {r['response']}" for r in recent)
 
 
+def _strip_env_whitespace() -> list[str]:
+    """Trim stray leading/trailing whitespace from environment values.
+
+    A pasted dashboard value like `JARVIS_AUTH_DB= /app/data/auth.db` (note the
+    space) is a *relative* path, so the app silently created a folder named " "
+    and wrote its database to the container's ephemeral disk, losing it on every
+    deploy. No setting here is meaningful with surrounding whitespace.
+    Returns the names that were fixed.
+    """
+    fixed = []
+    for key, value in list(os.environ.items()):
+        trimmed = value.strip()
+        if trimmed != value:
+            os.environ[key] = trimmed
+            fixed.append(key)
+    if fixed:
+        logger.warning(
+            "Trimmed stray whitespace from environment variable(s): %s - fix them in your host's settings",
+            ", ".join(sorted(fixed)),
+        )
+    return fixed
+
+
 def create_app() -> Flask:
+    _strip_env_whitespace()
     # Ensure the local data/ directory exists so relative-path SQLite stores
     # can open their files on a fresh container (ephemeral FS starts empty).
     os.makedirs("data", exist_ok=True)
