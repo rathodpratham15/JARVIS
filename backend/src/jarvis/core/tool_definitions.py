@@ -707,7 +707,9 @@ TOOLS: list[dict] = [
                         "description": (
                             "The complete, self-contained job for the agent, with every detail "
                             "from the user's request (role, location, constraints, desired output "
-                            "format). The agent cannot see this conversation."
+                            "format). If the user wants to open or visit the results, tell the "
+                            "agent to return every result as a markdown link [title](direct URL) "
+                            "to its actual listing. The agent cannot see this conversation."
                         ),
                     },
                 },
