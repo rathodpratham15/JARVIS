@@ -1633,6 +1633,13 @@ export const api = {
     return { url: res.url || res.auth_url, connected: false };
   },
 
+  async diagnoseGoogle(): Promise<{
+    ok: boolean;
+    steps: { step: string; ok: boolean; detail: string }[];
+  }> {
+    return apiJson('/api/google/diagnose');
+  },
+
   async disconnectGoogle(): Promise<void> {
     await apiFetch('/api/google/disconnect', { method: 'DELETE' });
   },

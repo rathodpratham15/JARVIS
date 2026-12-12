@@ -3355,6 +3355,58 @@ class MyPlugin(BasePlugin):
 
     # ── Google integration endpoints ──────────────────────────────────────
 
+    @app.get("/api/google/diagnose")
+    def google_diagnose() -> tuple[dict, int]:
+        """Run a real Calendar call and report each step, including Google's raw error.
+
+        Never returns tokens. Meant for the Settings "Test connection" button.
+        """
+        uid = _uid()
+        steps: list[dict] = []
+
+        def add(name: str, ok: bool, detail: str = "") -> bool:
+            steps.append({"step": name, "ok": ok, "detail": detail})
+            return ok
+
+        if uid is None:
+            add("Signed in", False, "No logged-in user.")
+            return {"ok": False, "steps": steps}, 200
+        if _google_svc is None:
+            add("Server configured", False, "GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are not set on the server.")
+            return {"ok": False, "steps": steps}, 200
+        store = _google_svc.token_store
+        if not add("Token stored", store.has_tokens(uid), "" if store.has_tokens(uid) else "No Google token for this user. Connect Google first."):
+            return {"ok": False, "steps": steps}, 200
+        creds = store.get_credentials(uid, _google_client_id_oauth, _google_client_secret)
+        if not add(
+            "Access token valid / refreshed",
+            creds is not None,
+            "" if creds is not None else (store.last_refresh_error.get(uid) or "Refresh failed."),
+        ):
+            return {"ok": False, "steps": steps}, 200
+        add("Scopes granted", True, ", ".join(s.rsplit("/", 1)[-1] for s in (creds.scopes or [])) or "none recorded")
+        try:
+            from googleapiclient.discovery import build as _gbuild
+            svc = _gbuild("calendar", "v3", credentials=creds, cache_discovery=False)
+            cals = svc.calendarList().list(maxResults=5).execute().get("items", [])
+            add("Calendar API reachable", True, f"{len(cals)} calendar(s) visible")
+        except Exception as exc:
+            detail = f"{type(exc).__name__}: {exc}"
+            content = getattr(exc, "content", None)
+            if content:
+                try:
+                    detail += " | " + (content.decode() if isinstance(content, bytes) else str(content))[:600]
+                except Exception:
+                    pass
+            add("Calendar API reachable", False, detail)
+            return {"ok": False, "steps": steps}, 200
+        events = _google_svc.calendar.list_events(uid)
+        if isinstance(events, str):
+            add("List today's events", False, events)
+            return {"ok": False, "steps": steps}, 200
+        add("List today's events", True, f"{len(events)} upcoming event(s) in the next 7 days")
+        return {"ok": True, "steps": steps}, 200
+
     @app.get("/api/google/status")
     def google_status() -> tuple[dict, int]:
         uid = _uid()
