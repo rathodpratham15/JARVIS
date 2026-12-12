@@ -51,7 +51,13 @@ export function VisionPage() {
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
+  const [facingMode] = useState<'user' | 'environment'>('user');
+  // Specific camera chosen by the flip button (when the device has more than one).
+  const [deviceId, setDeviceId] = useState<string | null>(null);
+  const [videoInputs, setVideoInputs] = useState<MediaDeviceInfo[]>([]);
+  // Mirror the preview (selfie view). Front camera: on. Rear camera: off.
+  const [mirrored, setMirrored] = useState(true);
+  const cameraRequestRef = useRef(0);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
 
@@ -96,6 +102,7 @@ export function VisionPage() {
   const [copiedUrl, setCopiedUrl] = useState(false);
 
   const stopCamera = useCallback(() => {
+    cameraRequestRef.current += 1; // cancels any start still waiting on the permission prompt
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     setCameraReady(false);
@@ -108,21 +115,65 @@ export function VisionPage() {
       setCameraError('Camera API is unavailable in this browser context.');
       return;
     }
+    const requestId = ++cameraRequestRef.current;
+    const attempt = (video: MediaTrackConstraints) =>
+      navigator.mediaDevices.getUserMedia({ video, audio: false });
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode },
-        audio: false,
-      });
+      let stream: MediaStream;
+      if (deviceId) {
+        try {
+          stream = await attempt({ deviceId: { exact: deviceId } });
+        } catch {
+          // The saved camera vanished (unplugged / permissions reset): fall back.
+          stream = await attempt({ facingMode: { ideal: facingMode } });
+        }
+      } else {
+        stream = await attempt({ facingMode: { ideal: facingMode } });
+      }
+      // A newer start/stop superseded this call while the permission prompt was open.
+      if (requestId !== cameraRequestRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
+      const settings = stream.getVideoTracks()[0]?.getSettings();
+      // Mirror only the user-facing camera; webcams that don't report it are selfie-style.
+      setMirrored(settings?.facingMode !== 'environment' && !/back|rear|environment/i.test(
+        stream.getVideoTracks()[0]?.label || '',
+      ));
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play().catch(() => {});
       }
       setCameraReady(true);
+      // Labels and the full camera list are only available after permission is granted.
+      navigator.mediaDevices
+        .enumerateDevices()
+        .then((all) => {
+          if (requestId === cameraRequestRef.current) {
+            setVideoInputs(all.filter((d) => d.kind === 'videoinput'));
+          }
+        })
+        .catch(() => {});
     } catch {
-      setCameraError('Unable to access camera. Check permissions or upload a frame below.');
+      if (requestId === cameraRequestRef.current) {
+        setCameraError('Unable to access camera. Check permissions or upload a frame below.');
+      }
     }
-  }, [facingMode, stopCamera]);
+  }, [facingMode, deviceId, stopCamera]);
+
+  /** Flip: cycle through real cameras when there are several; otherwise mirror the preview. */
+  const flipCamera = useCallback(() => {
+    if (videoInputs.length > 1) {
+      const currentId =
+        deviceId || streamRef.current?.getVideoTracks()[0]?.getSettings().deviceId || '';
+      const idx = videoInputs.findIndex((d) => d.deviceId === currentId);
+      const next = videoInputs[(idx + 1) % videoInputs.length];
+      setDeviceId(next.deviceId);
+    } else {
+      setMirrored((m) => !m);
+    }
+  }, [videoInputs, deviceId]);
 
   useEffect(() => {
     if (tab === 'scan') {
@@ -474,7 +525,7 @@ export function VisionPage() {
                     autoPlay
                     playsInline
                     muted
-                    className={`w-full h-full object-cover ${cameraReady ? 'opacity-100' : 'opacity-0'}`}
+                    className={`w-full h-full object-cover ${mirrored ? '-scale-x-100' : ''} ${cameraReady ? 'opacity-100' : 'opacity-0'}`}
                   />
                   {!cameraReady && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-[#ececec]">
@@ -517,10 +568,9 @@ export function VisionPage() {
                   <div className="absolute top-3 right-3 flex items-center gap-2 z-20">
                     <button
                       type="button"
-                      onClick={() =>
-                        setFacingMode((prev) => (prev === 'user' ? 'environment' : 'user'))
-                      }
-                      aria-label="Flip front and rear camera"
+                      onClick={flipCamera}
+                      title={videoInputs.length > 1 ? 'Switch camera' : 'Mirror preview'}
+                      aria-label={videoInputs.length > 1 ? 'Switch camera' : 'Mirror preview'}
                       className="p-2 rounded-full bg-black/60 text-white hover:bg-black/80"
                     >
                       <FlipHorizontal2 className="w-4 h-4" />
