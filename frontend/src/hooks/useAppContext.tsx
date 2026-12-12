@@ -487,14 +487,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [userId, refreshBadges, refreshGoogleStatus, refreshHistory, refreshMemoryCount]);
 
+  // The profile cached in localStorage can be stale (another device, a redeploy,
+  // a finished onboarding that never got written back). Ask the server once per
+  // page load so it, not the cache, decides whether onboarding is complete.
+  const profileSyncedRef = useRef<string | null>(null);
+  const [profileChecked, setProfileChecked] = useState(false);
+  useEffect(() => {
+    if (!user?.id || profileSyncedRef.current === user.id) return;
+    profileSyncedRef.current = user.id;
+    api
+      .getMe()
+      .then((fresh) => setUser((current) => (current ? { ...current, ...fresh } : fresh)))
+      .catch(() => {
+        // Offline or transient error: keep the cached profile.
+      })
+      .finally(() => setProfileChecked(true));
+  }, [user?.id]);
+
+  // If the server says onboarding is done, never leave the modal open.
+  useEffect(() => {
+    if (user?.onboarding_complete === true) setOnboardingOpen(false);
+  }, [user?.onboarding_complete]);
+
   // Resume onboarding once per session for accounts that have not finished it.
   const onboardingPromptedRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!user || user.onboarding_complete !== false) return;
+    if (!user || !profileChecked || user.onboarding_complete !== false) return;
     if (onboardingPromptedRef.current === user.id) return;
     onboardingPromptedRef.current = user.id;
     setOnboardingOpen(true);
-  }, [user]);
+  }, [user, profileChecked]);
 
   useEffect(() => {
     const handleUnauth = () => {
