@@ -14,6 +14,10 @@ COMPUTER_TASK_TOOL = "start_computer_task"
 # Tools only the interactive chat may use: the background agent and voice have no way to
 # receive a delayed result or to ask the user to confirm, so they never see these.
 CHAT_ONLY_TOOLS = frozenset({BACKGROUND_TASK_TOOL, COMPUTER_TASK_TOOL})
+# Tools with real-world side effects that nobody sees before they happen (messages sent,
+# files/OS changed). Interactive chat only runs them after the user approves that exact call;
+# the unattended background agent does not get them unless the operator opts in.
+SENSITIVE_TOOLS = frozenset({"gmail_send", "os_control", "send_sms", "send_whatsapp"})
 
 TOOLS: list[dict] = [
     {

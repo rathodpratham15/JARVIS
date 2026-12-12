@@ -42,11 +42,11 @@ def test_plain_chat_endpoint_refuses_sensitive_tools(env):
     assert "confirmation" in body["response"]
 
 
-def test_voice_endpoint_refuses_sensitive_tools(env):
+def test_voice_asks_out_loud_before_sensitive_tools(env):
     client, executed = env
     body = client.post("/api/voice-chat", json={"message": "text my friend hi"}).get_json()
     assert executed == []
-    assert "confirmation" in body["response"]
+    assert body["awaiting_confirmation"] and "Say yes" in body["response"]
 
 
 def test_stream_parks_first_call_and_runs_nothing_until_approved(env):

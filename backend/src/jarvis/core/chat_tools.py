@@ -13,6 +13,35 @@ from typing import Callable, Optional
 _MAX_LIST = 10
 
 
+import re
+
+_YES = re.compile(
+    r"^(yes|yeah|yep|yup|yea|sure|ok|okay|confirm|confirmed|affirmative|absolutely|correct|"
+    r"do it|go ahead|go for it|send it|please do|that's right|that is right)\b"
+)
+_NO = re.compile(
+    r"^(no|nope|nah|cancel|stop|abort|never ?mind|don'?t|do not|negative|not now|"
+    r"hold on|wait)\b"
+)
+
+
+def spoken_verdict(text: str) -> Optional[str]:
+    """Classify a short spoken reply to a confirmation prompt as "yes", "no" or None.
+
+    Only short, clearly affirmative/negative utterances count. Anything longer
+    ("yes but change the subject to ...") is treated as a new request, never as consent.
+    """
+    t = re.sub(r"[^\w' ]", " ", (text or "").lower())
+    t = " ".join(t.split())
+    if not t or len(t.split()) > 5:
+        return None
+    if _NO.match(t):
+        return "no"
+    if _YES.match(t):
+        return "yes"
+    return None
+
+
 def _norm(s: str) -> str:
     return " ".join((s or "").lower().split())
 
@@ -43,8 +72,13 @@ def build_handlers(
     reminders,
     enrolled_people: Callable[[], list],
     start_computer_task: Callable[[str, Optional[str]], str],
+    require_user: bool = False,
 ) -> dict[str, Callable[[dict], str]]:
-    """Return ``{intent_type: handler}`` for the chat tools."""
+    """Return ``{intent_type: handler}`` for the chat tools.
+
+    With ``require_user`` (auth enabled) every handler refuses when the intent carries no
+    user id: the stores treat a missing id as "all users", which must never be reachable.
+    """
 
     # ── Notes ─────────────────────────────────────────────────────────────
 
@@ -175,7 +209,7 @@ def build_handlers(
             )
         return start_computer_task(goal, intent.get("_user_id"))
 
-    return {
+    handlers = {
         "list_notes": list_notes,
         "list_reminders": list_reminders,
         "cancel_reminder": cancel_reminder,
@@ -185,3 +219,15 @@ def build_handlers(
         "lookup_my_contacts": lookup_my_contacts,
         "computer_task": computer_task,
     }
+
+    if not require_user:
+        return handlers
+
+    def _guard(fn: Callable[[dict], str]) -> Callable[[dict], str]:
+        def guarded(intent: dict) -> str:
+            if not intent.get("_user_id"):
+                return "I can't do that without a signed-in account."
+            return fn(intent)
+        return guarded
+
+    return {name: _guard(fn) for name, fn in handlers.items()}

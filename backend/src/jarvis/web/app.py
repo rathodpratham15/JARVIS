@@ -31,9 +31,11 @@ from jarvis.core.auth import AuthManager
 from jarvis.core.contacts import ContactStore
 from jarvis.core.intent_parser import IntentParser
 from jarvis.core.llm_core import LLMCore
+from jarvis.core.chat_tools import spoken_verdict
 from jarvis.core.tool_definitions import (
     BACKGROUND_TASK_TOOL,
     COMPUTER_TASK_TOOL,
+    SENSITIVE_TOOLS,
     TOOLS,
     TOOLS_WITHOUT_BACKGROUND,
     tool_call_to_intent,
@@ -460,6 +462,7 @@ def create_app() -> Flask:
             reminders=reminders,
             enrolled_people=_chat_enrolled_people,
             start_computer_task=_chat_start_computer_task,
+            require_user=_auth_enabled,
         )
     )
 
@@ -1450,6 +1453,9 @@ def create_app() -> Flask:
         "Speak naturally as if talking out loud."
     )
 
+    _VOICE_CONFIRM_TTL = 60  # seconds a spoken yes/no stays valid
+    _voice_pending: dict[str, dict] = {}
+
     @app.post("/api/voice-chat")
     def voice_chat() -> tuple[dict, int]:
         """Voice mode endpoint — runs full tool-calling loop so commands like
@@ -1467,6 +1473,35 @@ def create_app() -> Flask:
         ctx = _build_context(memory, user_id=uid)
         tool_used: str | None = None
 
+        def _voice_reply(spoken: str, intent_type: str = "voice", **extra) -> tuple[dict, int]:
+            iid = memory.store_interaction(
+                user_input=user_input, response=spoken, intent_type=intent_type, user_id=uid,
+            )
+            sem_memory.index_interaction(iid, user_input, user_id=uid)
+            return {"id": iid, "response": spoken, **extra}, 200
+
+        # A sensitive action asked for earlier is waiting for a spoken yes/no. The pending
+        # entry is consumed by whatever is said next, so consent never lingers.
+        pend_key = uid or "_local"
+        pend = _voice_pending.pop(pend_key, None)
+        if pend and time.time() - pend["created"] <= _VOICE_CONFIRM_TTL:
+            verdict = spoken_verdict(user_input)
+            if verdict == "no":
+                return _voice_reply("Okay, I've cancelled that.")
+            if verdict == "yes":
+                def _exec_approved(t_name: str, t_args: dict) -> str:
+                    ok = t_name == pend["tool_name"] and t_args == pend["tool_args"]
+                    return _run_chat_tool(t_name, t_args, uid, confirmed=ok)
+
+                spoken, last = llm.run_tool_loop(
+                    pend["user_input"], tools=TOOLS_WITHOUT_BACKGROUND, execute_tool=_exec_approved,
+                    memory=pend["ctx"], system_prompt_override=voice_sys,
+                    max_tokens_override=60 if wearable_mode else 80, max_steps=3,
+                    first_tool_name=pend["tool_name"], first_tool_args=pend["tool_args"],
+                )
+                return _voice_reply(spoken, tool_used=last or pend["tool_name"])
+            # Neither yes nor no: treat it as a fresh request below (the pending action is dropped).
+
         text, tool_name, tool_args = llm.query_with_tools(
             user_input,
             tools=TOOLS_WITHOUT_BACKGROUND,
@@ -1475,9 +1510,18 @@ def create_app() -> Flask:
             max_tokens_override=80 if wearable_mode else 120,
         )
 
+        if tool_name in _CONFIRM_TOOLS:
+            # Ask out loud; the next utterance is the answer (see the pending block above).
+            _voice_pending[pend_key] = {
+                "created": time.time(), "tool_name": tool_name, "tool_args": tool_args or {},
+                "user_input": user_input, "ctx": ctx,
+            }
+            ask = f"{_describe_tool_action(tool_name, tool_args or {})}. Say yes to confirm, or no to cancel."
+            return _voice_reply(ask, awaiting_confirmation=True, tool_used=tool_name)
+
         if tool_name:
             def _exec_tool_voice(t_name: str, t_args: dict) -> str:
-                # Voice cannot show a confirm dialog: sensitive tools are refused.
+                # Anything sensitive that gets this far was not confirmed aloud: refused.
                 return _run_chat_tool(t_name, t_args, uid)
 
             response, last_tool = llm.run_tool_loop(
@@ -1597,7 +1641,7 @@ def create_app() -> Flask:
 
         uid = _uid()
         ctx = _build_context(memory, user_id=uid)
-        result = agent.run(goal, memory_context=ctx)
+        result = agent.run(goal, memory_context=ctx, user_id=_uid())
 
         interaction_id = memory.store_interaction(
             user_input=goal,
@@ -1662,7 +1706,7 @@ def create_app() -> Flask:
         return task.to_dict(), 200
 
     # Tools that require user confirmation before executing
-    _CONFIRM_TOOLS: set[str] = {"gmail_send", "os_control", "send_sms", "send_whatsapp", COMPUTER_TASK_TOOL}
+    _CONFIRM_TOOLS: set[str] = set(SENSITIVE_TOOLS) | {COMPUTER_TASK_TOOL}
 
     def _run_chat_tool(t_name: str, t_args: dict, uid, *, confirmed: bool = False) -> str:
         """Single place chat turns execute a tool.

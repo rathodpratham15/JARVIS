@@ -335,7 +335,6 @@ class TaskManager:
         """Run the agent loop, honouring cancel requests between steps."""
         import json as _json
         from jarvis.core.agent import AgentResult, AgentStep
-        from jarvis.core.tool_definitions import tool_call_to_intent
 
         steps: list[AgentStep] = []
         messages = agent._initial_messages(task.goal, memory_context=None)
@@ -363,8 +362,7 @@ class TaskManager:
                 xml_name, xml_args = self._extract_groq_failed_call(exc)
                 if xml_name:
                     logger.info("Recovered Groq XML tool call: %s %s", xml_name, xml_args)
-                    tool_intent = tool_call_to_intent(xml_name, xml_args)
-                    tool_result = agent.actions.execute_action(tool_intent)
+                    tool_result = agent.run_tool(xml_name, xml_args, task.user_id)
                     steps.append(AgentStep(step=i + 1, tool_name=xml_name, tool_args=xml_args, tool_result=tool_result))
                     task.live_steps.append({"step": i + 1, "tool": xml_name, "args": xml_args, "result": tool_result})
                     messages.append({
@@ -382,7 +380,10 @@ class TaskManager:
             if response is None:
                 from jarvis.core.intent_parser import IntentParser
                 intent = IntentParser().parse_intent(task.goal)
-                answer = agent.actions.execute_action(intent) if intent.get("action_required") else "Demo mode — set an API key for full agent capabilities."
+                if intent.get("action_required"):
+                    answer = agent.run_intent(intent, task.user_id)
+                else:
+                    answer = "Demo mode — set an API key for full agent capabilities."
                 return AgentResult(final_answer=answer, steps=steps)
 
             choice = response.choices[0]
@@ -396,8 +397,7 @@ class TaskManager:
                 except Exception:
                     tool_args = {}
 
-                tool_intent = tool_call_to_intent(tool_name, tool_args)
-                tool_result = agent.actions.execute_action(tool_intent)
+                tool_result = agent.run_tool(tool_name, tool_args, task.user_id)
 
                 steps.append(AgentStep(step=i + 1, tool_name=tool_name, tool_args=tool_args, tool_result=tool_result))
                 task.live_steps.append({"step": i + 1, "tool": tool_name, "args": tool_args, "result": tool_result})
@@ -419,8 +419,7 @@ class TaskManager:
             if xml_name:
                 call_id = f"call_xml_{i}"
                 logger.debug("XML tool call parsed: %s %s", xml_name, xml_args)
-                tool_intent = tool_call_to_intent(xml_name, xml_args)
-                tool_result = agent.actions.execute_action(tool_intent)
+                tool_result = agent.run_tool(xml_name, xml_args, task.user_id)
                 steps.append(AgentStep(step=i + 1, tool_name=xml_name, tool_args=xml_args, tool_result=tool_result))
                 task.live_steps.append({"step": i + 1, "tool": xml_name, "args": xml_args, "result": tool_result})
                 messages.append({"role": "assistant", "content": content})
