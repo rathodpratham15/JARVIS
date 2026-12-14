@@ -17,13 +17,15 @@ on:
 jobs:
   mac:
     runs-on: macos-14
+    env:
+      HAS_APPLE_CERT: ${{ secrets.APPLE_CERT_P12_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -r desktop/requirements.txt
       - name: Import signing certificate
-        if: ${{ secrets.APPLE_CERT_P12_BASE64 != '' }}
+        if: env.HAS_APPLE_CERT == 'true'
         run: |
           echo "${{ secrets.APPLE_CERT_P12_BASE64 }}" | base64 --decode > cert.p12
           security create-keychain -p ci build.keychain
@@ -45,6 +47,8 @@ jobs:
 
   windows:
     runs-on: windows-latest
+    env:
+      HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERT_PFX_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -52,7 +56,7 @@ jobs:
       - run: pip install -r desktop/requirements.txt
       - run: choco install innosetup -y --no-progress
       - name: Prepare signing certificate
-        if: ${{ secrets.WINDOWS_CERT_PFX_BASE64 != '' }}
+        if: env.HAS_WINDOWS_CERT == 'true'
         shell: pwsh
         run: |
           [IO.File]::WriteAllBytes("$PWD\cert.pfx", [Convert]::FromBase64String("${{ secrets.WINDOWS_CERT_PFX_BASE64 }}"))
