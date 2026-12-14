@@ -334,7 +334,7 @@ def handle_control_app(intent: dict) -> str:
             return f"The foreground app is {result['output']}."
         return f"Couldn't determine foreground app: {result['error']}"
     elif action == "notify":
-        title = intent.get("title", "JARVIS")
+        title = intent.get("title", "SAKHA")
         message = intent.get("message", "")
         result = show_notification(title, message)
     else:

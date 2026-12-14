@@ -115,7 +115,7 @@ export function ComputerUsePage() {
     let notification: Notification | undefined;
     if ('Notification' in window && Notification.permission === 'granted') {
       try {
-        notification = new Notification('JARVIS needs your approval', {
+        notification = new Notification('SAKHA needs your approval', {
           body: activeTask.pending_confirmation?.reason || 'Approve or deny the next action.',
           requireInteraction: true,
         });
@@ -140,7 +140,7 @@ export function ComputerUsePage() {
     let on = false;
     const flash = setInterval(() => {
       on = !on;
-      document.title = on ? '⚠ Approval needed – JARVIS' : baseTitle;
+      document.title = on ? '⚠ Approval needed – SAKHA' : baseTitle;
     }, 800);
     return () => {
       clearInterval(flash);
@@ -286,7 +286,7 @@ export function ComputerUsePage() {
             </div>
 
             <p className="text-sm text-[#0d0d0d] dark:text-[#ececec]">
-              <span className="font-semibold">JARVIS wants to:</span>{' '}
+              <span className="font-semibold">SAKHA wants to:</span>{' '}
               {activeTask.pending_confirmation.reason}
             </p>
 
@@ -424,7 +424,7 @@ export function ComputerUsePage() {
                     handleExecute();
                   }
                 }}
-                placeholder="Describe what JARVIS should do on the computer (Cmd+Enter to execute)…"
+                placeholder="Describe what SAKHA should do on the computer (Cmd+Enter to execute)…"
                 className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
               />
 

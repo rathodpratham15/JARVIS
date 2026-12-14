@@ -1,6 +1,6 @@
 {
-  "name": "J.A.R.V.I.S — Personal AI",
-  "short_name": "JARVIS",
+  "name": "S.A.K.H.A — Personal AI",
+  "short_name": "SAKHA",
   "description": "AI operating companion — chat, agent tasks, desktop control, and more.",
   "start_url": "/",
   "display": "standalone",
@@ -26,7 +26,7 @@
     {
       "name": "New Chat",
       "url": "/",
-      "description": "Start a new conversation with JARVIS"
+      "description": "Start a new conversation with SAKHA"
     }
   ]
 }

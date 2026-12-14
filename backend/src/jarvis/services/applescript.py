@@ -186,7 +186,7 @@ def handle_control_app(intent: dict) -> str:
             return f"The frontmost app is {result['output']}."
         return f"Couldn't determine frontmost app: {result['error']}"
     elif action == "notify":
-        title = intent.get("title", "JARVIS")
+        title = intent.get("title", "SAKHA")
         message = intent.get("message", "")
         result = show_notification(title, message)
     else:

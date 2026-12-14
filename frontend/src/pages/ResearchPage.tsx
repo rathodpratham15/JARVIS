@@ -231,7 +231,7 @@ export function ResearchPage() {
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-accent hover:bg-accent-hover text-white whitespace-nowrap"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
-                        <span>Ask JARVIS about this</span>
+                        <span>Ask SAKHA about this</span>
                       </button>
                     </div>
                   </div>

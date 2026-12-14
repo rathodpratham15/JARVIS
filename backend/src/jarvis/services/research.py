@@ -4,7 +4,7 @@ Aggregates publicly available information about a person, company, or topic
 by running multiple targeted web searches in parallel and synthesising the
 results into a structured profile via the LLM.
 
-Serves J.A.R.V.I.S Objective 2: real-time research assistant for discovering
+Serves S.A.K.H.A Objective 2: real-time research assistant for discovering
 public information — the conference networking use case.
 
 Usage::
@@ -91,7 +91,7 @@ _TOPIC_QUERIES = [
     "{name} key facts summary",
 ]
 
-_PERSON_SYNTHESIS_PROMPT = """You are J.A.R.V.I.S, a research assistant. A user wants to learn about the person "{subject}".
+_PERSON_SYNTHESIS_PROMPT = """You are S.A.K.H.A, a research assistant. A user wants to learn about the person "{subject}".
 
 Using ONLY the web search snippets below, create a concise professional profile. Focus on publicly available information.
 Do NOT invent details not supported by the snippets. If information is unavailable, say so briefly.
@@ -111,7 +111,7 @@ Respond in this exact JSON format (no markdown, no code fences):
 SEARCH SNIPPETS:
 {snippets}"""
 
-_COMPANY_SYNTHESIS_PROMPT = """You are J.A.R.V.I.S, a research assistant. A user wants to learn about "{subject}".
+_COMPANY_SYNTHESIS_PROMPT = """You are S.A.K.H.A, a research assistant. A user wants to learn about "{subject}".
 
 Using ONLY the web search snippets below, create a concise company profile. Focus on publicly available information.
 Do NOT invent details. If information is unavailable, say so briefly.
@@ -131,7 +131,7 @@ Respond in this exact JSON format (no markdown, no code fences):
 SEARCH SNIPPETS:
 {snippets}"""
 
-_TOPIC_SYNTHESIS_PROMPT = """You are J.A.R.V.I.S, a research assistant. A user wants to learn about "{subject}".
+_TOPIC_SYNTHESIS_PROMPT = """You are S.A.K.H.A, a research assistant. A user wants to learn about "{subject}".
 
 Using ONLY the web search snippets below, create a concise summary. Focus on publicly available information.
 

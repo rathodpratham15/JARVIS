@@ -15,7 +15,7 @@ with zero extra dependencies. Point `VLLM_BASE_URL` at your vLLM server
   #   pip install vllm
   #   vllm serve meta-llama/Llama-3.1-8B-Instruct --port 8000
   #
-  # Then in JARVIS .env:
+  # Then in SAKHA .env:
   #   JARVIS_LLM_PROVIDER=vllm
   #   VLLM_BASE_URL=http://<gpu-host>:8000/v1
   #   VLLM_MODEL=meta-llama/Llama-3.1-8B-Instruct   # optional override

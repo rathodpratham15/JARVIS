@@ -101,7 +101,7 @@ export function PermissionsPage() {
           <div>
             <h1 className="text-3xl font-medium tracking-tight">Permissions</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
-              Control which host and tool capabilities JARVIS is permitted to invoke.
+              Control which host and tool capabilities SAKHA is permitted to invoke.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -273,7 +273,7 @@ export function PermissionsPage() {
         description={
           bulkAction === 'grant'
             ? 'This enables high-risk capabilities including Camera Vision and Computer Use.'
-            : 'JARVIS will not be able to run tools, schedules, or reminders until re-enabled.'
+            : 'SAKHA will not be able to run tools, schedules, or reminders until re-enabled.'
         }
         confirmLabel={bulkAction === 'grant' ? 'Grant all' : 'Revoke all'}
         destructive={bulkAction === 'revoke'}

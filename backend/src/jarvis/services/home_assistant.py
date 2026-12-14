@@ -1,4 +1,4 @@
-"""Home Assistant REST API service for JARVIS.
+"""Home Assistant REST API service for SAKHA.
 
 Env vars:
     HOMEASSISTANT_URL   — e.g. http://homeassistant.local:8123

@@ -80,7 +80,7 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-1.5">
           <Link to="/" className="text-xl font-semibold tracking-tight">
-            JARVIS
+            SAKHA
           </Link>
           <h1 className="text-3xl font-medium tracking-tight">
             {mode === 'login' ? 'Welcome back' : 'Create your account'}
@@ -88,7 +88,7 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
           <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
             {mode === 'login'
               ? 'Sign in to your personal AI operating system.'
-              : 'Set up your personal JARVIS workspace.'}
+              : 'Set up your personal SAKHA workspace.'}
           </p>
         </div>
 

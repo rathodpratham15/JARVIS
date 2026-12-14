@@ -71,7 +71,7 @@ JOKES = [
 ]
 
 GREETINGS = [
-    "Hello! I'm Jarvis, your AI assistant. How can I help you today?",
+    "Hello! I'm Sakha, your AI assistant. How can I help you today?",
     "Hi there! What can I do for you?",
     "Good to see you! How may I assist you today?",
 ]
@@ -336,7 +336,7 @@ class ActionEngine:
                 return f"Here's the web version of {app}: [{app}]({web_url})"
             return (
                 f"I can't launch desktop apps on this server. "
-                f"Run JARVIS locally to open {app} on your device."
+                f"Run SAKHA locally to open {app} on your device."
             )
         return f"Opening apps isn't supported on {system}."
 

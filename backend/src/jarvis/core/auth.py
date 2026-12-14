@@ -1,4 +1,4 @@
-"""JWT-based authentication for JARVIS.
+"""JWT-based authentication for SAKHA.
 
 Primary flow  — Google OAuth 2.0 (recommended):
     Set GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET in .env.

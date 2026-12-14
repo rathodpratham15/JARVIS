@@ -1,4 +1,4 @@
-"""Spotify Web API integration for JARVIS.
+"""Spotify Web API integration for SAKHA.
 
 Env vars:
     SPOTIFY_CLIENT_ID     — Spotify app client ID

@@ -238,7 +238,7 @@ class NativePrompt:
     A timeout, a failure to show the dialog, or ``cancel()`` never calls it.
     """
 
-    def __init__(self, message: str, on_result, timeout: int = 110, title: str = "JARVIS needs your approval") -> None:
+    def __init__(self, message: str, on_result, timeout: int = 110, title: str = "SAKHA needs your approval") -> None:
         self._message, self._on_result, self._timeout, self._title = message, on_result, timeout, title
         self._proc: Optional[subprocess.Popen] = None
         self._cancelled = False

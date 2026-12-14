@@ -1,4 +1,4 @@
-"""Multi-step ReAct agent loop for J.A.R.V.I.S.
+"""Multi-step ReAct agent loop for S.A.K.H.A.
 
 Implements a Reason → Act → Observe cycle on top of the existing LLMCore
 and ActionEngine. The LLM decides at each step whether to call another

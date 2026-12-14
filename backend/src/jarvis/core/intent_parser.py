@@ -65,7 +65,7 @@ INTENT_PATTERNS: dict[str, list[str]] = {
         r"what's happening",
         r"current events",
     ],
-    "greeting": [r"\bhello\b", r"\bhi\b", r"\bhey\b", r"good morning", r"good afternoon", r"good evening", r"\bjarvis\b"],
+    "greeting": [r"\bhello\b", r"\bhi\b", r"\bhey\b", r"good morning", r"good afternoon", r"good evening", r"\bjarvis\b", r"\bsakha\b"],
     "goodbye": [r"bye(?: bye)?", r"goodbye", r"see you(?: later| soon| tomorrow)?", r"exit", r"quit", r"stop", r"shutdown", r"shut down", r"power off", r"good night"],
     "help": [r"help(?: me)?", r"what can you do", r"what (?:are|can) your commands", r"(?:list )?commands", r"assist(?: me)?"],
     "smart_home": [r"turn on (.+)", r"turn off (.+)", r"\blights\b", r"\bthermostat\b", r"temperature to", r"dim (.+)"],
@@ -117,7 +117,7 @@ ACTION_REQUIRED = {
 # ("how are you", "hi jarvis can you...") must reach the LLM instead of
 # getting the canned reply.
 _GREETING_WORDS = {
-    "hi", "hello", "hey", "yo", "jarvis", "there", "good", "morning",
+    "hi", "hello", "hey", "yo", "jarvis", "sakha", "there", "good", "morning",
     "afternoon", "evening", "heya", "hiya", "greetings",
 }
 
@@ -139,7 +139,7 @@ _VISUAL_TRAILING_OK = re.compile(
 )
 
 _PREAMBLE = re.compile(
-    r"^\s*(?:(?:hey|hi|hello|ok|okay)[, ]+)?(?:jarvis[, ]+)?(?:please[, ]+)?"
+    r"^\s*(?:(?:hey|hi|hello|ok|okay)[, ]+)?(?:(?:jarvis|sakha)[, ]+)?(?:please[, ]+)?"
     r"(?:(?:can|could|would|will) you (?:please )?)?"
     r"(?:i (?:want|need|would like) you to )?",
     re.IGNORECASE,

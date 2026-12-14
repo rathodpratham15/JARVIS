@@ -1,4 +1,4 @@
-"""SQLite-backed contact store for JARVIS.
+"""SQLite-backed contact store for SAKHA.
 
 Contacts let the agent resolve names like "mom" to phone numbers when
 sending SMS or WhatsApp messages.

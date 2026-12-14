@@ -155,7 +155,7 @@ def cmd_stats(args) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="jarvis-faces",
-        description="Manage the J.A.R.V.I.S face recognition database.",
+        description="Manage the S.A.K.H.A face recognition database.",
     )
     parser.add_argument("--data-dir", default="data/faces", help="Where the encodings pickle lives")
     parser.add_argument("--tolerance", type=float, default=0.5, help="Match confidence floor (0..1)")

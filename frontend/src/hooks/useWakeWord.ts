@@ -9,7 +9,7 @@ interface UseWakeWordOptions {
 }
 
 /**
- * On-device "Jarvis" wake word via Picovoice Porcupine (WASM).
+ * On-device wake word (built-in "Jarvis" keyword; a custom "Sakha" .ppn model is needed to change it) via Picovoice Porcupine (WASM).
  * Active only when VITE_PICOVOICE_ACCESS_KEY is set; otherwise callers fall back to SpeechRecognition.
  */
 export function useWakeWord({ enabled, onDetected }: UseWakeWordOptions) {

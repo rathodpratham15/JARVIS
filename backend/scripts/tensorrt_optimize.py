@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Convert InsightFace ONNX models to TensorRT engines.
 
-Run this script ONCE on the target GPU host before deploying JARVIS.
+Run this script ONCE on the target GPU host before deploying SAKHA.
 The resulting .engine files are loaded by ONNX Runtime's
 TensorrtExecutionProvider automatically when placed alongside the ONNX
 models (or pointed to by TRT_ENGINE_CACHE_PATH).

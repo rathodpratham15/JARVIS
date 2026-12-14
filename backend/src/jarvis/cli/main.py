@@ -1,4 +1,4 @@
-"""Text + voice CLI for J.A.R.V.I.S.
+"""Text + voice CLI for S.A.K.H.A.
 
 Default is text REPL. Add `--voice` to use the system microphone, speakers,
 and webcam — same pipeline (intent → action → LLM → memory) but with
@@ -84,7 +84,7 @@ def run_text() -> None:
     plugins = PluginManager(plugins_dir=os.getenv("JARVIS_PLUGINS_DIR", "plugins"))
     plugins.discover()
 
-    console.print(Panel.fit("J.A.R.V.I.S — type 'exit' to quit.", style="bold cyan"))
+    console.print(Panel.fit("S.A.K.H.A — type 'exit' to quit.", style="bold cyan"))
 
     while True:
         try:
@@ -136,7 +136,7 @@ def run_voice(record_seconds: float = 5.0) -> None:
 
     console.print(
         Panel.fit(
-            "J.A.R.V.I.S voice mode\n"
+            "S.A.K.H.A voice mode\n"
             "[dim]press Enter to talk · type a message to send text · 'exit' to quit[/]",
             style="bold cyan",
         )
@@ -194,7 +194,7 @@ def main() -> None:
 
 
 def _parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(prog="jarvis", description="J.A.R.V.I.S CLI (text or voice).")
+    p = argparse.ArgumentParser(prog="jarvis", description="S.A.K.H.A CLI (text or voice).")
     p.add_argument("--voice", action="store_true", help="Use system mic, speakers, and webcam.")
     p.add_argument(
         "--record-seconds", type=float, default=5.0,

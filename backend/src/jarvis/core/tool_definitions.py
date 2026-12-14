@@ -1,4 +1,4 @@
-"""OpenAI-compatible tool definitions for JARVIS action engine.
+"""OpenAI-compatible tool definitions for SAKHA action engine.
 
 Each tool maps to an intent type that ActionEngine already handles.
 The LLM uses these to decide whether a user request should be dispatched
@@ -356,7 +356,7 @@ TOOLS: list[dict] = [
         "function": {
             "name": "create_schedule",
             "description": (
-                "Create a recurring scheduled job that JARVIS will run autonomously. "
+                "Create a recurring scheduled job that SAKHA will run autonomously. "
                 "Use when the user asks to schedule a recurring task, e.g. "
                 "'every morning check the news and save a summary', 'every day at 9am review my calendar'. "
                 "Use ONLY for recurring/scheduled background jobs. For a one-time future reminder use set_reminder instead."
@@ -366,7 +366,7 @@ TOOLS: list[dict] = [
                 "additionalProperties": False,
                 "properties": {
                     "name": {"type": "string", "description": "Short job name, e.g. 'Morning Briefing'"},
-                    "goal": {"type": "string", "description": "Full description of what JARVIS should do each time the job runs"},
+                    "goal": {"type": "string", "description": "Full description of what SAKHA should do each time the job runs"},
                     "schedule_expr": {
                         "type": "string",
                         "description": (

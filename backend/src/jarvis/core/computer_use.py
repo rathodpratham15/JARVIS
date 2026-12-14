@@ -32,7 +32,7 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-_SYSTEM_PROMPT = """You are JARVIS, an AI assistant that controls a computer screen on behalf of the user.
+_SYSTEM_PROMPT = """You are SAKHA, an AI assistant that controls a computer screen on behalf of the user.
 
 You will see a screenshot of the current screen and a task to complete. Analyse the screenshot carefully, then respond with EXACTLY ONE action in JSON — nothing else before or after the JSON.
 
@@ -53,7 +53,7 @@ Rules:
 - Prefer small, targeted actions over large jumps.
 - If the task is already complete, immediately respond with done.
 - Always use the installed desktop app the user names (e.g. WhatsApp), never its website or web version, unless the user explicitly asks for the web. Open desktop apps with Spotlight: hotkey ["command","space"], type the app name, press enter.
-- If the screenshot shows the JARVIS web page (a browser tab), that is just where the task was started. Do not use it or open websites in it for the task; open the desktop app instead. Only if the desktop app was already open and the JARVIS page took focus, bring that app back to the front.
+- If the screenshot shows the SAKHA web page (a browser tab), that is just where the task was started. Do not use it or open websites in it for the task; open the desktop app instead. Only if the desktop app was already open and the SAKHA page took focus, bring that app back to the front.
 - If you cannot find what you need after looking carefully, respond with fail."""
 
 
@@ -257,7 +257,7 @@ class ComputerUseManager:
         is in front, so the user sees it without leaving the app being controlled. Whichever
         answers first wins. Afterwards the app that was in front is re-activated, because
         clicking Approve in the browser would otherwise leave the browser focused and the next
-        action would land on the JARVIS page instead of the target app.
+        action would land on the SAKHA page instead of the target app.
         """
         from jarvis.services.os_control import NativePrompt, activate_app, frontmost_app
 
@@ -270,7 +270,7 @@ class ComputerUseManager:
 
         what = action_dict.get("reason") or action_dict.get("action", "an action")
         text = action_dict.get("text")
-        message = f"JARVIS wants to: {what}" + (f"\n\n\"{text}\"" if text else "")
+        message = f"SAKHA wants to: {what}" + (f"\n\n\"{text}\"" if text else "")
         prompt = NativePrompt(message, lambda ok: self.confirm(task.id, ok))
         prompt.start()
         try:

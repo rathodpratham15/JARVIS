@@ -124,7 +124,7 @@ def build_handlers(
         reminders.delete(matches[0]["id"], user_id=uid)
         return f"Cancelled the reminder: '{_short(matches[0]['text'], 80)}'."
 
-    # ── Memory (facts JARVIS keeps about the user) ────────────────────────
+    # ── Memory (facts SAKHA keeps about the user) ────────────────────────
 
     def remember_fact(intent: dict) -> str:
         fact = (intent.get("fact") or "").strip()

@@ -161,7 +161,7 @@ export function MemoryPage() {
           <div>
             <h1 className="text-3xl font-medium tracking-tight">Memory</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
-              Long-term semantic facts recalled automatically during JARVIS conversations.
+              Long-term semantic facts recalled automatically during SAKHA conversations.
             </p>
           </div>
           <button
@@ -285,7 +285,7 @@ export function MemoryPage() {
             <Brain className="w-10 h-10 mx-auto text-[#676767] dark:text-[#9b9b9b] opacity-60" />
             <p className="text-sm font-medium">No memories stored in this category</p>
             <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
-              Store facts, preferences, or architecture details so JARVIS recalls them automatically.
+              Store facts, preferences, or architecture details so SAKHA recalls them automatically.
             </p>
           </div>
         ) : (
@@ -445,7 +445,7 @@ export function MemoryPage() {
       <ConfirmDialog
         open={Boolean(deleteId)}
         title="Delete memory?"
-        description="JARVIS will no longer recall this memory in future conversations."
+        description="SAKHA will no longer recall this memory in future conversations."
         confirmLabel="Delete"
         destructive
         onConfirm={async () => {
