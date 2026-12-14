@@ -246,8 +246,8 @@ export function Sidebar() {
           className="text-base font-semibold tracking-tight text-[#0d0d0d] dark:text-[#ececec] px-1.5 whitespace-nowrap"
         >
           <span className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-black text-white text-sm font-bold dark:bg-white dark:text-black">J</span>
-            <span className="text-lg font-semibold tracking-tight lowercase">jarvis</span>
+            <span className="grid h-8 w-8 place-items-center rounded-xl bg-black text-white text-sm font-bold dark:bg-white dark:text-black">S</span>
+            <span className="text-lg font-semibold tracking-tight lowercase">sakha</span>
           </span>
         </button>
         <div className="flex items-center gap-1">
