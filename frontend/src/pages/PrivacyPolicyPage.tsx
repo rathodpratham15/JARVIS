@@ -20,6 +20,10 @@ const SECTIONS = [
     body: 'Camera and microphone streams are requested only when you explicitly invoke Vision, Voice mode, dictation, or a scoped event scanner link. Media is never recorded silently in the background.',
   },
   {
+    title: '4A. Desktop app and Computer Use (screen sharing)',
+    body: 'Computer Use is optional and works only through the SAKHA desktop app on a Mac or Windows computer you choose to connect (phones and tablets cannot be controlled). While a Computer Use task you started is running, screenshots of that computer’s screen are sent to your SAKHA server and to the AI provider configured on it, so the AI can decide what to do next; SAKHA then moves the mouse and types on that computer. Anything visible on screen during a task may be captured, including private messages or passwords. SAKHA asks for your approval before risky actions such as sending messages or deleting. We record that you accepted the screen-sharing notice (with a timestamp and notice version). Task screenshots are kept only in server memory for your task history until you delete the task or the server restarts, and the AI provider’s own terms apply to what it receives. The desktop app stores a revocable access token on your computer; you can disconnect it at any time from the app or the Computer Use page.',
+  },
+  {
     title: '5. Data sharing',
     body: 'We do not sell, rent, or broker personal data. Outbound actions such as sending emails, WhatsApp messages, or executing third-party integrations occur only when authorized by you and, for sensitive tools, after explicit confirmation.',
   },

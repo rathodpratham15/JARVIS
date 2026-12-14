@@ -504,7 +504,7 @@ def create_app() -> Flask:
     )
 
     # ── desktop agent link (Computer Use on the user's own computer) ───────
-    from jarvis.core.desktop_link import AgentStore, DesktopHub, RemoteDesktop
+    from jarvis.core.desktop_link import CONSENT_TEXT, AgentStore, DesktopHub, RemoteDesktop
 
     try:
         if int(os.getenv("WEB_CONCURRENCY", "1")) > 1:
@@ -3604,10 +3604,37 @@ class MyPlugin(BasePlugin):
         return {**body, "task_id": task_id, "status": "pending"}, 202
 
     # ── desktop agent: user-facing (normal login) ─────────────────────────
+    _CONSENT_NEEDED = (
+        {"error": "Please accept the screen-sharing notice first.", "consent_required": True},
+        403,
+    )
+
+    @app.post("/api/desktop/consent")
+    def desktop_consent() -> tuple[dict, int]:
+        if not (request.get_json(silent=True) or {}).get("accept"):
+            return {"error": "accept must be true"}, 400
+        desktop_store.record_consent(_ukey(_uid()))
+        return {"ok": True}, 200
+
     @app.post("/api/desktop/pair-code")
     def desktop_pair_code() -> tuple[dict, int]:
+        if not desktop_store.has_consent(_ukey(_uid())):
+            return _CONSENT_NEEDED
         code, ttl = desktop_store.new_code(_ukey(_uid()))
         return {"code": code, "expires_in": ttl}, 200
+
+    @app.post("/api/desktop/enroll")
+    def desktop_enroll() -> tuple[dict, int]:
+        """The desktop app signs in with the user's account and gets its agent token directly."""
+        body = request.get_json(silent=True) or {}
+        key = _ukey(_uid())
+        if body.get("consent"):
+            desktop_store.record_consent(key)
+        if not desktop_store.has_consent(key):
+            return _CONSENT_NEEDED
+        out = desktop_store.create_agent(key, str(body.get("name", "")))
+        desktop_hub.touch(key)
+        return {"agent_id": out["agent_id"], "token": out["token"]}, 200
 
     @app.get("/api/desktop/status")
     def desktop_status() -> tuple[dict, int]:
@@ -3617,6 +3644,12 @@ class MyPlugin(BasePlugin):
             "online": desktop_hub.is_online(key),
             "agents": desktop_store.list_for(key),
             "server_has_screen": unavailable_reason() is None and _is_admin(),
+            "consented": desktop_store.has_consent(key),
+            "consent_text": CONSENT_TEXT,
+            "downloads": {
+                "mac": os.getenv("SAKHA_MAC_DOWNLOAD_URL", "").strip(),
+                "windows": os.getenv("SAKHA_WINDOWS_DOWNLOAD_URL", "").strip(),
+            },
         }, 200
 
     @app.delete("/api/desktop/agents/<agent_id>")
@@ -3649,6 +3682,19 @@ class MyPlugin(BasePlugin):
         from flask import Response
         from jarvis.core.agent_package import install_script
         return Response(install_script(_public_base()), mimetype="text/x-shellscript")
+
+    @app.get("/api/desktop/agent/downloads")
+    def desktop_agent_downloads() -> tuple[dict, int]:
+        """Public: where to download the desktop app (shown on the landing page before sign-in)."""
+        return {
+            "mac": os.getenv("SAKHA_MAC_DOWNLOAD_URL", "").strip(),
+            "windows": os.getenv("SAKHA_WINDOWS_DOWNLOAD_URL", "").strip(),
+        }, 200
+
+    @app.get("/api/desktop/agent/consent")
+    def desktop_agent_consent() -> tuple[dict, int]:
+        from jarvis.core.desktop_link import CONSENT_TEXT
+        return {"text": CONSENT_TEXT}, 200
 
     @app.post("/api/desktop/agent/register")
     def desktop_agent_register() -> tuple[dict, int]:

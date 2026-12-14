@@ -38,3 +38,8 @@ logs/
 
 /.sutriva
 /.mcp.json
+desktop/dist/
+desktop/build/
+desktop/SAKHA.ico
+desktop/SAKHA.icns
+desktop/desktop_defaults.json

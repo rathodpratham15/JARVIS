@@ -1326,8 +1326,15 @@ export const api = {
     online: boolean;
     agents: { id: string; name: string }[];
     server_has_screen: boolean;
+    consented: boolean;
+    consent_text: string;
+    downloads: { mac: string; windows: string };
   }> {
     return apiJson('/api/desktop/status');
+  },
+
+  async desktopConsent(): Promise<void> {
+    await apiJson('/api/desktop/consent', { method: 'POST', body: JSON.stringify({ accept: true }) });
   },
 
   async desktopPairCode(): Promise<{ code: string; expires_in: number }> {

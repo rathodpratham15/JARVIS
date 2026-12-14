@@ -1,0 +1,85 @@
+name: Build desktop app
+
+# Builds the SAKHA desktop app: SAKHA.dmg (macOS) and SAKHA-Setup.exe (Windows).
+# Run it from the Actions tab, or push a tag like  desktop-v1.0.0  to also publish a GitHub release.
+# Repository variables / secrets (all optional - without them the apps are built UNSIGNED):
+#   vars.SAKHA_DEFAULT_SERVER        backend URL baked into the app (e.g. https://api.example.com)
+#   secrets.APPLE_CERT_P12_BASE64    Developer ID Application certificate (.p12, base64)
+#   secrets.APPLE_CERT_PASSWORD, secrets.CODESIGN_IDENTITY, secrets.APPLE_ID,
+#   secrets.APPLE_TEAM_ID, secrets.APPLE_APP_PASSWORD     macOS signing + notarization
+#   secrets.WINDOWS_CERT_PFX_BASE64, secrets.WINDOWS_CERT_PASSWORD   Windows code-signing certificate
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["desktop-v*"]
+
+jobs:
+  mac:
+    runs-on: macos-14
+    env:
+      HAS_APPLE_CERT: ${{ secrets.APPLE_CERT_P12_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r desktop/requirements.txt
+      - name: Import signing certificate
+        if: env.HAS_APPLE_CERT == 'true'
+        run: |
+          echo "${{ secrets.APPLE_CERT_P12_BASE64 }}" | base64 --decode > cert.p12
+          security create-keychain -p ci build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p ci build.keychain
+          security import cert.p12 -k build.keychain -P "${{ secrets.APPLE_CERT_PASSWORD }}" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
+      - name: Build
+        env:
+          PYTHON: python
+          SAKHA_DEFAULT_SERVER: ${{ vars.SAKHA_DEFAULT_SERVER }}
+          CODESIGN_IDENTITY: ${{ secrets.CODESIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: sh desktop/build_mac.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: SAKHA-mac, path: desktop/dist/SAKHA.dmg }
+
+  windows:
+    runs-on: windows-latest
+    env:
+      HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERT_PFX_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r desktop/requirements.txt
+      - run: choco install innosetup -y --no-progress
+      - name: Prepare signing certificate
+        if: env.HAS_WINDOWS_CERT == 'true'
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes("$PWD\cert.pfx", [Convert]::FromBase64String("${{ secrets.WINDOWS_CERT_PFX_BASE64 }}"))
+          echo "SIGNTOOL_CERT_FILE=$PWD\cert.pfx" >> $env:GITHUB_ENV
+          echo "SIGNTOOL_CERT_PASSWORD=${{ secrets.WINDOWS_CERT_PASSWORD }}" >> $env:GITHUB_ENV
+      - name: Build
+        shell: pwsh
+        env:
+          SAKHA_DEFAULT_SERVER: ${{ vars.SAKHA_DEFAULT_SERVER }}
+        run: powershell -File desktop/build_windows.ps1
+      - uses: actions/upload-artifact@v4
+        with: { name: SAKHA-windows, path: desktop/dist/SAKHA-Setup.exe }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/SAKHA.dmg
+            artifacts/SAKHA-Setup.exe

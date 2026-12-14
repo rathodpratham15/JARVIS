@@ -59,6 +59,8 @@ class Agent:
         self.http.headers.update(self._auth)
         self._prompt = None
         self._prompt_lock = threading.Lock()
+        self._stop = threading.Event()
+        self.on_status = None  # optional callback(str): "online" | "reconnecting"
 
     # ── transport ────────────────────────────────────────────────────────
     def _url(self, path: str) -> str:
@@ -137,17 +139,30 @@ class Agent:
             self.post("result", {"id": cmd.get("id"), "result": result})
         return True
 
+    def stop(self) -> None:
+        self._stop.set()
+
+    def _status(self, value: str) -> None:
+        if self.on_status:
+            try:
+                self.on_status(value)
+            except Exception:  # noqa: BLE001
+                pass
+
     def run_forever(self) -> None:
         backoff = 1.0
-        while True:
+        while not self._stop.is_set():
             try:
                 self.run_once()
+                self._status("online")
                 backoff = 1.0
             except PermissionError:
+                self._status("unpaired")
                 raise
             except Exception as exc:  # noqa: BLE001 - network blips
                 logger.warning("connection problem (%s); retrying in %.0fs", exc, backoff)
-                time.sleep(backoff)
+                self._status("reconnecting")
+                self._stop.wait(backoff)
                 backoff = min(30.0, backoff * 2)
 
 

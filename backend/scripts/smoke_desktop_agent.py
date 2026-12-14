@@ -71,6 +71,7 @@ def main() -> int:
         assert r.status_code == 409, r.text
         print("2. unpaired request refused with guidance:", r.json()["error"][:60], "...")
 
+        requests.post(f"{base}/api/desktop/consent", json={"accept": True}, timeout=5)
         code = requests.post(f"{base}/api/desktop/pair-code", timeout=5).json()["code"]
         agent_env = {**os.environ, "HOME": str(home), "SAKHA_SKIP_SERVICE": "1", "SAKHA_AGENT_CONFIG": str(home / ".sakha" / "agent.json")}
         agent_env.pop("PYTHONPATH", None)
