@@ -28,8 +28,10 @@ def test_pairing_code_is_single_use_and_token_is_hashed():
 def test_expired_or_bad_code_rejected(monkeypatch):
     store = AgentStore(":memory:")
     code, _ = store.new_code("u1")
+    import types
+    from jarvis.core import desktop_link
     real = time.time
-    monkeypatch.setattr("jarvis.core.desktop_link.time.time", lambda: real() + 10_000)
+    monkeypatch.setattr(desktop_link, "time", types.SimpleNamespace(time=lambda: real() + 10_000))
     assert store.redeem(code, "x") is None
     assert store.redeem("NOPE-NOPE", "x") is None
 

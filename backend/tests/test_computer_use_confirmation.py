@@ -15,7 +15,8 @@ def _mgr(monkeypatch, prompt_cls, frontmost="WhatsApp"):
     monkeypatch.setattr(osc, "frontmost_app", lambda: frontmost)
     monkeypatch.setattr(osc, "activate_app", lambda n: calls.append(n) or True)
     monkeypatch.setattr(osc, "NativePrompt", prompt_cls)
-    monkeypatch.setattr(cu.time, "sleep", lambda s: None)
+    import types
+    monkeypatch.setattr(cu, "time", types.SimpleNamespace(sleep=lambda s: None, time=time.time))
     m = cu.ComputerUseManager.__new__(cu.ComputerUseManager)
     m._lock = threading.RLock()
     m._tasks = {}
