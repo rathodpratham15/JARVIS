@@ -1,6 +1,6 @@
 name: Build desktop app
 
-# Builds the SAKHA desktop app: SAKHA.dmg (macOS) and SAKHA-Setup.exe (Windows).
+# Builds the SAKHA desktop app: SAKHA.dmg (macOS, Apple silicon) and SAKHA-Setup.exe (Windows).
 # Run it from the Actions tab, or push a tag like  desktop-v1.0.0  to also publish a GitHub release.
 # Repository variables / secrets (all optional - without them the apps are built UNSIGNED):
 #   vars.SAKHA_DEFAULT_SERVER        backend URL baked into the app (e.g. https://api.example.com)
@@ -16,12 +16,12 @@ on:
 
 jobs:
   mac:
-    runs-on: macos-14
+    runs-on: macos-latest
     env:
       HAS_APPLE_CERT: ${{ secrets.APPLE_CERT_P12_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - run: pip install -r desktop/requirements.txt
       - name: Import signing certificate
@@ -42,7 +42,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: sh desktop/build_mac.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with: { name: SAKHA-mac, path: desktop/dist/SAKHA.dmg }
 
   windows:
@@ -50,8 +50,8 @@ jobs:
     env:
       HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERT_PFX_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - run: pip install -r desktop/requirements.txt
       - run: choco install innosetup -y --no-progress
@@ -67,7 +67,7 @@ jobs:
         env:
           SAKHA_DEFAULT_SERVER: ${{ vars.SAKHA_DEFAULT_SERVER }}
         run: powershell -File desktop/build_windows.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with: { name: SAKHA-windows, path: desktop/dist/SAKHA-Setup.exe }
 
   release:
@@ -76,7 +76,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with: { path: artifacts, merge-multiple: true }
       - uses: softprops/action-gh-release@v2
         with:
