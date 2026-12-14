@@ -135,6 +135,7 @@ def create_app() -> Flask:
     _default_origins = (
         "http://localhost:5173,http://localhost:3000,"
         "https://jarvis.pratham.click,"
+        "https://sakha.pratham.click,"
         "capacitor://localhost,https://localhost,http://localhost"
     )
     _allowed_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", _default_origins).split(",") if o.strip()]
