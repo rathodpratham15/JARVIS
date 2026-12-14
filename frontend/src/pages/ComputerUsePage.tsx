@@ -162,8 +162,8 @@ export function ComputerUsePage() {
       setTasks((prev) => [created, ...prev]);
       setGoal('');
       toast.info('Computer Use session started.');
-    } catch {
-      toast.error('Failed to start Computer Use.');
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : 'Failed to start Computer Use.');
     } finally {
       setSubmitting(false);
     }
