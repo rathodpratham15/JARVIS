@@ -163,7 +163,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
       <header className="sticky top-0 z-50 w-full bg-white/80 backdrop-blur-md border-b border-neutral-100">
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
           <a href="#top" className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-black text-white text-sm font-bold">S</span>
+            <img src="/logo-mark.svg" alt="" className="h-9 w-9 rounded-xl" />
             <span className="text-lg font-semibold tracking-tight">sakha</span>
           </a>
           <nav className="hidden md:flex items-center gap-8">
@@ -413,7 +413,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
       <footer className="border-t border-neutral-100 px-5 py-10 text-sm">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-5 text-neutral-500">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-black text-white text-xs font-bold">S</span>
+            <img src="/logo-mark.svg" alt="" className="h-7 w-7 rounded-lg" />
             <span className="font-semibold text-black">sakha</span>
             <span className="text-neutral-300">|</span>
             <span>Self-hosted AI operating system</span>
