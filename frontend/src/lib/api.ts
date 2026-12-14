@@ -1322,6 +1322,22 @@ export const api = {
     return normalizeComputerTask(raw);
   },
 
+  async desktopStatus(): Promise<{
+    online: boolean;
+    agents: { id: string; name: string }[];
+    server_has_screen: boolean;
+  }> {
+    return apiJson('/api/desktop/status');
+  },
+
+  async desktopPairCode(): Promise<{ code: string; expires_in: number }> {
+    return apiJson('/api/desktop/pair-code', { method: 'POST' });
+  },
+
+  async desktopRemoveAgent(id: string): Promise<void> {
+    await apiJson(`/api/desktop/agents/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
   async startComputerUse(goal: string): Promise<ComputerUseTask> {
     const raw = await apiJson<Record<string, unknown>>('/api/computer-use', {
       method: 'POST',

@@ -45,9 +45,9 @@ def available() -> bool:
 
 
 HOSTED_MESSAGE = (
-    "Computer Use controls the screen of the computer that runs the SAKHA backend, and this "
-    "server has no screen to control. Run SAKHA on your own computer (backend + frontend) "
-    "to use it."
+    "Computer Use needs a computer to control, and this server has no screen. "
+    "Install the SAKHA desktop app on your own computer and connect it "
+    "(Computer Use page, 'Connect this computer'), or run SAKHA locally."
 )
 
 

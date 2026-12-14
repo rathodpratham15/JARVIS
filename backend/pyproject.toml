@@ -60,11 +60,13 @@ dev = [
     "ruff>=0.1.0",
 ]
 windows = ["pywin32>=306"]
+agent = ["pyautogui>=0.9.54", "pillow>=10.0.0", "requests>=2.31.0"]
 
 [project.scripts]
 jarvis = "jarvis.cli.main:main"
 jarvis-web = "jarvis.web.app:main"
 jarvis-faces = "jarvis.cli.faces:main"
+sakha-agent = "jarvis.desktop_agent:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

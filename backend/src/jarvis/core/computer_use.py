@@ -28,7 +28,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -125,6 +125,7 @@ class ComputerUseTask:
     user_id: Optional[str] = None
     _cancel: threading.Event = field(default_factory=threading.Event, repr=False)
     _confirm_event: threading.Event = field(default_factory=threading.Event, repr=False)
+    _desktop: Any = field(default=None, repr=False)  # LocalDesktop / RemoteDesktop; None = local
     _confirm_approved: bool = field(default=False, repr=False)
 
     def to_dict(self, include_screenshots: bool = True) -> dict:
@@ -187,7 +188,7 @@ class ComputerUseManager:
         self._tasks: dict[str, ComputerUseTask] = {}
         self._lock = threading.RLock()
 
-    def submit(self, goal: str, user_id: Optional[str] = None) -> str:
+    def submit(self, goal: str, user_id: Optional[str] = None, desktop: Any = None) -> str:
         task_id = str(uuid.uuid4())
         task = ComputerUseTask(
             id=task_id,
@@ -195,6 +196,7 @@ class ComputerUseManager:
             status="pending",
             created_at=datetime.now(timezone.utc).isoformat(),
             user_id=user_id,
+            _desktop=desktop,
         )
         with self._lock:
             self._tasks[task_id] = task
@@ -250,7 +252,7 @@ class ComputerUseManager:
         task._confirm_event.set()
         return True
 
-    def _await_confirmation(self, task: ComputerUseTask, action_dict: dict) -> bool:
+    def _await_confirmation(self, task: ComputerUseTask, action_dict: dict, desktop: Any = None) -> bool:
         """Ask the user to approve ``action_dict``; True if approved (and focus restored).
 
         The question is shown in the web UI and, on macOS, as a native dialog over whatever app
@@ -259,9 +261,10 @@ class ComputerUseManager:
         clicking Approve in the browser would otherwise leave the browser focused and the next
         action would land on the SAKHA page instead of the target app.
         """
-        from jarvis.services.os_control import NativePrompt, activate_app, frontmost_app
+        from jarvis.core.desktop_link import LocalDesktop
 
-        prev_app = frontmost_app()
+        desktop = desktop or task._desktop or LocalDesktop()
+        prev_app = desktop.frontmost()
         with self._lock:
             task.status = "awaiting_confirmation"
             task.pending_confirmation = action_dict
@@ -271,8 +274,7 @@ class ComputerUseManager:
         what = action_dict.get("reason") or action_dict.get("action", "an action")
         text = action_dict.get("text")
         message = f"SAKHA wants to: {what}" + (f"\n\n\"{text}\"" if text else "")
-        prompt = NativePrompt(message, lambda ok: self.confirm(task.id, ok))
-        prompt.start()
+        prompt = desktop.prompt(message, lambda ok: self.confirm(task.id, ok))
         try:
             confirmed = task._confirm_event.wait(timeout=120)
         finally:
@@ -288,12 +290,16 @@ class ComputerUseManager:
 
         with self._lock:
             task.pending_confirmation = None
-        if prev_app and activate_app(prev_app):
+        if prev_app and desktop.activate(prev_app):
             time.sleep(0.7)  # let the window actually come to the front
         return True
 
     def _run(self, task: ComputerUseTask) -> None:
-        from jarvis.services.os_control import screenshot_for_llm, perform_action
+        from jarvis.core.desktop_link import LocalDesktop
+
+        desktop = task._desktop or LocalDesktop()
+        screenshot_for_llm = desktop.screenshot
+        perform_action = desktop.perform
 
         with self._lock:
             task.status = "running"
@@ -349,7 +355,7 @@ class ComputerUseManager:
 
                 # 5. Pause for confirmation before consequential actions
                 if _action_is_risky(action_dict):
-                    if not self._await_confirmation(task, action_dict):
+                    if not self._await_confirmation(task, action_dict, desktop):
                         return
 
                 # 6. Execute action
@@ -367,7 +373,11 @@ class ComputerUseManager:
             # Hit step limit
             with self._lock:
                 task.status = "failed"
-                task.error = f"Reached step limit ({self._max_steps}) without completing the task."
+                recent = "; ".join(h.split(" → ")[0].split(": ", 1)[-1] for h in history[-4:]) or "no actions"
+                task.error = (
+                    f"Reached step limit ({self._max_steps}) without completing the task. "
+                    f"Last actions: {recent}. Try a smaller, more specific goal."
+                )
                 task.finished_at = datetime.now(timezone.utc).isoformat()
 
         except Exception as exc:
