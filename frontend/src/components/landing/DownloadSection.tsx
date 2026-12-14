@@ -64,9 +64,10 @@ export const DownloadSection: React.FC = () => {
           <summary className="cursor-pointer text-center">Install help and what it can see</summary>
           <div className="mt-3 space-y-2">
             <p>
-              <strong>Mac:</strong> open the .dmg and drag SAKHA to Applications. If macOS says it can't check the
-              app, right-click it, choose Open, then Open again. Allow Screen Recording and Accessibility when
-              asked.
+              <strong>Mac:</strong> open the .dmg and drag SAKHA to Applications. The first time, macOS says it
+              "could not verify" the app. Click <em>Done</em> (not Move to Trash), then open System Settings →
+              Privacy &amp; Security, scroll to Security and click <em>Open Anyway</em>. You only do this once.
+              Allow Screen Recording and Accessibility when asked.
             </p>
             <p>
               <strong>Windows:</strong> run the installer. If Windows shows "Windows protected your PC", click
