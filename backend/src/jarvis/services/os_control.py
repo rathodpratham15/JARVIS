@@ -237,17 +237,56 @@ def _as_quoted(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+# ── Windows (user32 calls are passed in so they can be tested off-Windows) ──
+_WIN_PREFIX = "win:"
+_WIN_PROMPT_TITLE = "SAKHA needs your approval"
+
+
+def _win_user32():
+    import ctypes
+
+    return ctypes.windll.user32  # type: ignore[attr-defined]
+
+
+def _win_frontmost(user32) -> Optional[str]:
+    hwnd = user32.GetForegroundWindow()
+    return f"{_WIN_PREFIX}{int(hwnd)}" if hwnd else None
+
+
+def _win_activate(user32, token: str) -> bool:
+    try:
+        hwnd = int(token[len(_WIN_PREFIX):])
+    except ValueError:
+        return False
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+    # Windows only lets the foreground process switch windows; a synthetic Alt press lifts that lock.
+    user32.keybd_event(0x12, 0, 0, 0)
+    user32.keybd_event(0x12, 0, 2, 0)
+    return bool(user32.SetForegroundWindow(hwnd))
+
+
 def frontmost_app() -> Optional[str]:
-    """Name of the app currently in front, or None (non-macOS / unavailable)."""
+    """Opaque handle for the window in front (macOS: app name, Windows: ``win:<hwnd>``), or None."""
+    if sys.platform == "win32":
+        try:
+            return _win_frontmost(_win_user32())
+        except Exception:  # noqa: BLE001
+            return None
     return _osascript(
         'tell application "System Events" to get name of first application process whose frontmost is true'
     ) or None
 
 
 def activate_app(name: Optional[str]) -> bool:
-    """Bring ``name`` to the front. Returns whether the OS accepted it."""
+    """Bring what ``frontmost_app`` returned back to the front. Returns whether the OS accepted it."""
     if not name:
         return False
+    if sys.platform == "win32":
+        try:
+            return _win_activate(_win_user32(), name)
+        except Exception:  # noqa: BLE001
+            return False
     return _osascript(f"tell application {_as_quoted(name)} to activate") is not None
 
 
@@ -264,6 +303,8 @@ class NativePrompt:
         self._cancelled = False
 
     def start(self) -> bool:
+        if sys.platform == "win32":
+            return self._start_windows()
         if sys.platform != "darwin":
             return False
         script = (
@@ -299,8 +340,39 @@ class NativePrompt:
     def cancel(self) -> None:
         """Close the dialog (the question was answered somewhere else)."""
         self._cancelled = True
+        user32 = getattr(self, "_user32", None)
+        if user32 is not None:
+            hwnd = user32.FindWindowW(None, self._title)
+            if hwnd:
+                user32.PostMessageW(hwnd, 0x10, 0, 0)  # WM_CLOSE
         if self._proc is not None and self._proc.poll() is None:
             try:
                 self._proc.terminate()
             except OSError:
                 pass
+
+    # ── Windows: a topmost message box (OK = approve, Cancel = deny) ─────────
+    def _start_windows(self, user32=None) -> bool:
+        import threading
+
+        try:
+            self._user32 = user32 or _win_user32()
+        except Exception:  # noqa: BLE001
+            return False
+
+        def _show() -> None:
+            flags = 0x1 | 0x30 | 0x100 | 0x1000 | 0x10000 | 0x40000  # OKCANCEL, warning, default Cancel, topmost
+            text = f"{self._message}\n\nClick OK to approve, or Cancel to deny."
+            result = self._user32.MessageBoxW(0, text, self._title, flags)
+            if self._cancelled:
+                return
+            if result == 1:
+                self._on_result(True)
+            elif result == 2:
+                self._on_result(False)
+
+        threading.Thread(target=_show, daemon=True, name="cu-native-prompt").start()
+        timer = threading.Timer(self._timeout, self.cancel)
+        timer.daemon = True
+        timer.start()
+        return True

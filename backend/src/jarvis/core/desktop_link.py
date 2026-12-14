@@ -34,6 +34,16 @@ from typing import Any, Callable, Optional
 
 logger = logging.getLogger(__name__)
 
+CONSENT_VERSION = "2026-12"  # bump when the screen-sharing notice changes; users must accept again
+CONSENT_TEXT = (
+    "While SAKHA is using your computer, screenshots of your screen are sent to SAKHA's server and to the "
+    "AI provider it is configured with, so the AI can see what to do next. SAKHA can then move the mouse, "
+    "type and press keys on this computer. It asks for your approval before risky actions such as sending "
+    "messages or deleting things. Anything visible on your screen during a task, including private messages "
+    "or passwords, may be captured. Task screenshots are kept only in memory for your task history until "
+    "you delete the task or the server restarts, and the AI provider's own privacy terms apply to what it "
+    "receives. You can stop at any time by pressing Disconnect or closing the app."
+)
 PAIR_CODE_TTL = 600          # seconds a pairing code stays valid
 ONLINE_WINDOW = 15           # an agent that polled within this many seconds is "online"
 _ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O/1/I
@@ -59,6 +69,10 @@ class AgentStore:
                 "id TEXT PRIMARY KEY, user_key TEXT NOT NULL, name TEXT, "
                 "token_hash TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL)"
             )
+            c.execute(
+                "CREATE TABLE IF NOT EXISTS consent ("
+                "user_key TEXT PRIMARY KEY, version TEXT NOT NULL, accepted_at TEXT NOT NULL)"
+            )
 
     def _connect(self):
         if self._mem is not None:
@@ -78,14 +92,8 @@ class AgentStore:
             self._codes[code] = (now + PAIR_CODE_TTL, user_key)
         return f"{code[:4]}-{code[4:]}", PAIR_CODE_TTL
 
-    def redeem(self, code: str, name: str) -> Optional[dict]:
-        """Exchange a pairing code for a long-lived agent token (single use)."""
-        key = (code or "").replace("-", "").replace(" ", "").upper()
-        with self._lock:
-            entry = self._codes.pop(key, None)
-        if entry is None or entry[0] < time.time():
-            return None
-        user_key = entry[1]
+    def create_agent(self, user_key: str, name: str) -> dict:
+        """Issue a long-lived agent token for ``user_key`` (shown once; only its hash is stored)."""
         token = secrets.token_urlsafe(32)
         agent_id = str(uuid.uuid4())
         with self._connect() as c:
@@ -95,6 +103,29 @@ class AgentStore:
                  datetime.now(timezone.utc).isoformat()),
             )
         return {"agent_id": agent_id, "token": token, "user_key": user_key}
+
+    def redeem(self, code: str, name: str) -> Optional[dict]:
+        """Exchange a pairing code for a long-lived agent token (single use)."""
+        key = (code or "").replace("-", "").replace(" ", "").upper()
+        with self._lock:
+            entry = self._codes.pop(key, None)
+        if entry is None or entry[0] < time.time():
+            return None
+        return self.create_agent(entry[1], name)
+
+    # ── consent to screen sharing ────────────────────────────────────────
+    def record_consent(self, user_key: str) -> None:
+        with self._connect() as c:
+            c.execute(
+                "INSERT INTO consent (user_key, version, accepted_at) VALUES (?,?,?) "
+                "ON CONFLICT(user_key) DO UPDATE SET version=excluded.version, accepted_at=excluded.accepted_at",
+                (user_key, CONSENT_VERSION, datetime.now(timezone.utc).isoformat()),
+            )
+
+    def has_consent(self, user_key: str) -> bool:
+        with self._connect() as c:
+            row = c.execute("SELECT version FROM consent WHERE user_key = ?", (user_key,)).fetchone()
+        return bool(row and row[0] == CONSENT_VERSION)
 
     # ── lookup ───────────────────────────────────────────────────────────
     def authenticate(self, token: str) -> Optional[dict]:

@@ -91,6 +91,7 @@ def stack(monkeypatch, tmp_path):
 
 
 def _pair(base, tmp_path_cfg):
+    requests.post(f"{base}/api/desktop/consent", json={"accept": True}, timeout=5)
     code = requests.post(f"{base}/api/desktop/pair-code", timeout=5).json()["code"]
     r = requests.post(f"{base}/api/desktop/agent/register", json={"code": code, "name": "Test Mac"}, timeout=5)
     assert r.status_code == 200

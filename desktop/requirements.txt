@@ -1,0 +1,4 @@
+pyinstaller>=6.0
+requests>=2.31
+pyautogui>=0.9.54
+pillow>=10.0

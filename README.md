@@ -391,24 +391,27 @@ pytest              # no network, no hardware, no API keys required
 
 MIT.
 
-## Computer Use on your own computer (desktop agent)
+## Computer Use on your own computer (SAKHA desktop app)
 
-A hosted server has no screen, so Computer Use runs through a small agent on **your** computer:
+A hosted server has no screen, so Computer Use is an **optional add-on**: the SAKHA desktop app, for Mac and
+Windows computers (phones and tablets cannot be controlled).
 
-1. Open **Computer Use** on the website and click **Connect this computer**.
-2. Paste the command it shows into Terminal on that Mac/Linux computer:
-   `curl -fsSL https://<your-backend>/api/desktop/agent/install.sh | sh -s -- ABCD-EFGH`
-   (installs into `~/.sakha`, pairs, and on macOS starts the agent at login).
-3. Allow Python under System Settings > Privacy & Security > Screen Recording and Accessibility.
+1. Open **Computer Use** on the website, read and accept the screen-sharing notice.
+2. Download the app for your computer, open it, and sign in with your SAKHA account (accounts that use Google
+   sign-in use a pairing code from the website instead).
+3. Allow Screen Recording / Accessibility if macOS asks (listed as "SAKHA"). Turn on "Start SAKHA when I log in".
 4. Ask SAKHA to do something on your computer, from the page, chat or voice.
 
-The agent only connects outward over HTTPS. It takes screenshots, performs mouse/keyboard actions and
-shows the Approve/Deny dialog; it never runs shell commands. The AI model and API keys stay on the server.
-`~/.sakha/sakha-agent unpair` (or the Disconnect button) removes it. Set `BACKEND_URL` on the server so the
-installer points at the right address.
+Privacy: while a task runs, screenshots go to your server and to the configured AI provider; risky actions ask
+for approval on that computer first. See the privacy policy and `desktop/README.md`.
+
+Operators: build the installers (`desktop/README.md`, or the **Build desktop app** GitHub workflow), host them, and
+set `SAKHA_MAC_DOWNLOAD_URL` and `SAKHA_WINDOWS_DOWNLOAD_URL` on the backend so the website shows the download
+buttons. Set `BACKEND_URL` too.
+
+Technical users can instead use the command line agent: `curl -fsSL https://<backend>/api/desktop/agent/install.sh | sh -s -- CODE`.
 
 Tasks, pairing codes and the desktop command queue live in the backend process's memory, so run a single
 worker (`--workers 1 --threads N`, the default Procfile); the server logs a warning if `WEB_CONCURRENCY>1`.
 
-Check it end to end on your machine: `python backend/scripts/smoke_desktop_agent.py` (real gunicorn, real
-installer in an isolated HOME, real screenshots; nothing is clicked).
+Check the agent path end to end on your machine: `python backend/scripts/smoke_desktop_agent.py`.
