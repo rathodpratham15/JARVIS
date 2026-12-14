@@ -218,7 +218,12 @@ def create_app() -> Flask:
     # ── Google OAuth integration ──────────────────────────────────────────
     _google_client_id_oauth = os.getenv("GOOGLE_CLIENT_ID", "")
     _google_client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "")
-    _frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+    # FRONTEND_URL may list several sites, comma-separated; the first is the default place to
+    # send users back to after an SSO / OAuth round trip.
+    _frontend_urls = [
+        u.strip().rstrip("/") for u in os.getenv("FRONTEND_URL", "http://localhost:5173").split(",") if u.strip()
+    ] or ["http://localhost:5173"]
+    _frontend_url = _frontend_urls[0]
     _backend_url = os.getenv("BACKEND_URL", "").strip().rstrip("/") or "http://localhost:5050"
 
     _google_svc: "GoogleServiceBundle | None" = None
@@ -2354,7 +2359,8 @@ class MyPlugin(BasePlugin):
         duration_hours = max(1, min(72, int(body.get("duration_hours", 8))))
         organizer_id = getattr(request, "current_user", {}).get("sub", "unknown")
         token = _auth_mgr.create_scanner_token(organizer_id, event_name, duration_hours)
-        _base = os.getenv("FRONTEND_URL", "").strip().rstrip("/")
+        _origin = request.headers.get("Origin", "").rstrip("/")
+        _base = _origin if _origin in _frontend_urls else (_frontend_urls[0] if os.getenv("FRONTEND_URL") else "")
         if not _base:
             for _hdr in ("Origin", "Referer"):
                 _pu = urllib.parse.urlparse(request.headers.get(_hdr, ""))
