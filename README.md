@@ -390,3 +390,25 @@ pytest              # no network, no hardware, no API keys required
 ## License
 
 MIT.
+
+## Computer Use on your own computer (desktop agent)
+
+A hosted server has no screen, so Computer Use runs through a small agent on **your** computer:
+
+1. Open **Computer Use** on the website and click **Connect this computer**.
+2. Paste the command it shows into Terminal on that Mac/Linux computer:
+   `curl -fsSL https://<your-backend>/api/desktop/agent/install.sh | sh -s -- ABCD-EFGH`
+   (installs into `~/.sakha`, pairs, and on macOS starts the agent at login).
+3. Allow Python under System Settings > Privacy & Security > Screen Recording and Accessibility.
+4. Ask SAKHA to do something on your computer, from the page, chat or voice.
+
+The agent only connects outward over HTTPS. It takes screenshots, performs mouse/keyboard actions and
+shows the Approve/Deny dialog; it never runs shell commands. The AI model and API keys stay on the server.
+`~/.sakha/sakha-agent unpair` (or the Disconnect button) removes it. Set `BACKEND_URL` on the server so the
+installer points at the right address.
+
+Tasks, pairing codes and the desktop command queue live in the backend process's memory, so run a single
+worker (`--workers 1 --threads N`, the default Procfile); the server logs a warning if `WEB_CONCURRENCY>1`.
+
+Check it end to end on your machine: `python backend/scripts/smoke_desktop_agent.py` (real gunicorn, real
+installer in an isolated HOME, real screenshots; nothing is clicked).

@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { SafeImage } from '../components/common/SafeImage';
 import { api } from '../lib/api';
 import { LiveScreen } from '../components/ops/LiveScreen';
+import { DesktopConnectCard } from '../components/ops/DesktopConnectCard';
 import { purgeComputerUseTask } from '../lib/apiOps';
 import { formatRelativeTime } from '../lib/utils';
 import type { ComputerUseTask } from '../types';
@@ -231,6 +232,8 @@ export function ComputerUsePage() {
             Observe your desktop display and automate mouse clicks, keystrokes, and hotkeys.
           </p>
         </div>
+
+        <DesktopConnectCard />
 
         {/* High-risk capability notice */}
         <div className="p-4 rounded-2xl border border-amber-500/35 bg-amber-500/10 flex flex-wrap items-center justify-between gap-4">

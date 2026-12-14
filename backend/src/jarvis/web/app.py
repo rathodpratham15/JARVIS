@@ -281,6 +281,8 @@ def create_app() -> Flask:
             return
         if _is_scim(request.path):
             return  # SCIM routes enforce their own Bearer token
+        if request.path.startswith("/api/desktop/agent/"):
+            return  # the desktop agent authenticates with its own paired token
         auth_header = request.headers.get("Authorization", "")
         if not auth_header.startswith("Bearer "):
             # <img src> cannot send headers: allow ?token=<access token> for captures only.
@@ -452,15 +454,11 @@ def create_app() -> Flask:
         return [_person_to_dict(p, ns) for p in engine.known_faces]
 
     def _chat_start_computer_task(goal: str, uid: str | None) -> str:
-        if not _is_admin():
-            return "Computer control is limited to administrator accounts."
         if not permissions.is_granted(Permission.COMPUTER_USE, user_id=uid):
             return "Computer Use is not enabled. Turn it on in Settings first."
-        from jarvis.services.os_control import unavailable_reason as _cu_unavailable
-        _why = _cu_unavailable()
-        if _why:
-            return _why
-        cu_mgr.submit(goal, user_id=uid)
+        _task_id, err, _ = _begin_computer_task(goal, uid)
+        if err:
+            return err
         return (
             "Computer task started. The user can watch it live on the Computer Use page. "
             "Do not claim it has finished."
@@ -495,10 +493,52 @@ def create_app() -> Flask:
                 logger.info("Computer Use will use Claude (%s)", _cu_anthropic_model)
             except ImportError:
                 logger.warning("anthropic package not installed; using the default Computer Use provider")
+    try:
+        _cu_max_steps = max(5, min(100, int(os.getenv("JARVIS_COMPUTER_USE_MAX_STEPS", "20"))))
+    except ValueError:
+        _cu_max_steps = 20
     cu_mgr = ComputerUseManager(
+        max_steps=_cu_max_steps,
         llm_client=_cu_client, vision_model=vision_model,
         anthropic_client=_cu_anthropic, anthropic_model=_cu_anthropic_model,
     )
+
+    # ── desktop agent link (Computer Use on the user's own computer) ───────
+    from jarvis.core.desktop_link import AgentStore, DesktopHub, RemoteDesktop
+
+    try:
+        if int(os.getenv("WEB_CONCURRENCY", "1")) > 1:
+            logger.warning(
+                "WEB_CONCURRENCY>1: tasks, pairing codes and the desktop command queue live in this "
+                "process's memory. Run a single worker (--workers 1 --threads N) or Computer Use "
+                "and background tasks will misbehave."
+            )
+    except ValueError:
+        pass
+    desktop_store = AgentStore(db_path=os.getenv("JARVIS_DESKTOP_DB", "data/desktop_agents.db"))
+    desktop_hub = DesktopHub()
+
+    def _ukey(uid: str | None) -> str:
+        return uid or "_local"
+
+    def _begin_computer_task(goal: str, uid: str | None) -> tuple[str | None, str | None, int]:
+        """Start a Computer Use task on the right computer.
+
+        Returns (task_id, error, http_status). A paired desktop agent wins; otherwise the
+        server's own screen is used, for admins only.
+        """
+        from jarvis.services.os_control import unavailable_reason
+        if desktop_hub.is_online(_ukey(uid)):
+            return cu_mgr.submit(goal, user_id=uid, desktop=RemoteDesktop(desktop_hub, _ukey(uid))), None, 202
+        if not _is_admin():
+            return None, (
+                "Your computer is not connected. Install the SAKHA desktop app and connect it "
+                "from the Computer Use page."
+            ), 409
+        why = unavailable_reason()
+        if why:
+            return None, why, 409
+        return cu_mgr.submit(goal, user_id=uid), None, 202
 
     from jarvis.core.scheduler import Scheduler
     sched = Scheduler(
@@ -3550,23 +3590,104 @@ class MyPlugin(BasePlugin):
     @app.post("/api/computer-use")
     def cu_start() -> tuple[dict, int]:
         """Start a computer use task. Returns task_id immediately."""
-        denied = _admin_only()
-        if denied:
-            return denied
         if not permissions.is_granted(Permission.COMPUTER_USE, user_id=_uid()):
             return {"error": "Permission denied: Computer Use is not enabled."}, 403
-        from jarvis.services.os_control import unavailable_reason as _cu_unavailable
-        _why = _cu_unavailable()
-        if _why:
-            return {"error": _why}, 409
         payload = request.get_json(silent=True) or {}
         goal = (payload.get("goal") or "").strip()
         if not goal:
             return {"error": "goal is required"}, 400
-        task_id = cu_mgr.submit(goal, user_id=_uid())
+        task_id, err, status = _begin_computer_task(goal, _uid())
+        if err:
+            return {"error": err}, status
         task = cu_mgr.get(task_id)
         body = task.to_dict(include_screenshots=False) if task else {}
         return {**body, "task_id": task_id, "status": "pending"}, 202
+
+    # ── desktop agent: user-facing (normal login) ─────────────────────────
+    @app.post("/api/desktop/pair-code")
+    def desktop_pair_code() -> tuple[dict, int]:
+        code, ttl = desktop_store.new_code(_ukey(_uid()))
+        return {"code": code, "expires_in": ttl}, 200
+
+    @app.get("/api/desktop/status")
+    def desktop_status() -> tuple[dict, int]:
+        from jarvis.services.os_control import unavailable_reason
+        key = _ukey(_uid())
+        return {
+            "online": desktop_hub.is_online(key),
+            "agents": desktop_store.list_for(key),
+            "server_has_screen": unavailable_reason() is None and _is_admin(),
+        }, 200
+
+    @app.delete("/api/desktop/agents/<agent_id>")
+    def desktop_agent_remove(agent_id: str) -> tuple[dict, int]:
+        ok = desktop_store.remove(agent_id, _ukey(_uid()))
+        return ({"ok": True}, 200) if ok else ({"error": "not found"}, 404)
+
+    # ── desktop agent: called by the agent itself (paired token) ──────────
+    def _agent_auth():
+        header = request.headers.get("Authorization", "")
+        return desktop_store.authenticate(header[7:] if header.startswith("Bearer ") else "")
+
+    def _public_base() -> str:
+        configured = os.getenv("BACKEND_URL", "").strip().rstrip("/")
+        if configured:
+            return configured
+        proto = request.headers.get("X-Forwarded-Proto", request.scheme)
+        host = request.headers.get("X-Forwarded-Host", request.host)
+        return f"{proto}://{host}"
+
+    @app.get("/api/desktop/agent/package")
+    def desktop_agent_package():
+        from flask import Response
+        from jarvis.core.agent_package import build_zip
+        return Response(build_zip(), mimetype="application/zip",
+                        headers={"Content-Disposition": "attachment; filename=sakha-agent.zip"})
+
+    @app.get("/api/desktop/agent/install.sh")
+    def desktop_agent_install_script():
+        from flask import Response
+        from jarvis.core.agent_package import install_script
+        return Response(install_script(_public_base()), mimetype="text/x-shellscript")
+
+    @app.post("/api/desktop/agent/register")
+    def desktop_agent_register() -> tuple[dict, int]:
+        body = request.get_json(silent=True) or {}
+        out = desktop_store.redeem(str(body.get("code", "")), str(body.get("name", "")))
+        if out is None:
+            return {"error": "That code is invalid or expired. Generate a new one."}, 400
+        desktop_hub.touch(out["user_key"])
+        return {"agent_id": out["agent_id"], "token": out["token"]}, 200
+
+    @app.get("/api/desktop/agent/poll")
+    def desktop_agent_poll() -> tuple[dict, int]:
+        agent = _agent_auth()
+        if agent is None:
+            return {"error": "unauthorized"}, 401
+        try:
+            wait = min(10.0, max(0.0, float(request.args.get("wait", 3))))
+        except ValueError:
+            wait = 3.0
+        cmd = desktop_hub.poll(agent["user_key"], wait)
+        return ({"command": cmd} if cmd else {}), 200
+
+    @app.post("/api/desktop/agent/result")
+    def desktop_agent_result() -> tuple[dict, int]:
+        agent = _agent_auth()
+        if agent is None:
+            return {"error": "unauthorized"}, 401
+        body = request.get_json(silent=True) or {}
+        ok = desktop_hub.deliver(agent["user_key"], str(body.get("id", "")), body.get("result") or {})
+        return ({"ok": True}, 200) if ok else ({"error": "unknown command"}, 404)
+
+    @app.post("/api/desktop/agent/prompt-answer")
+    def desktop_agent_prompt_answer() -> tuple[dict, int]:
+        agent = _agent_auth()
+        if agent is None:
+            return {"error": "unauthorized"}, 401
+        body = request.get_json(silent=True) or {}
+        ok = desktop_hub.answer_prompt(agent["user_key"], str(body.get("prompt_id", "")), bool(body.get("approved")))
+        return ({"ok": True}, 200) if ok else ({"error": "unknown prompt"}, 404)
 
     @app.get("/api/computer-use")
     def cu_list() -> tuple[dict, int]:

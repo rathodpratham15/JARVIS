@@ -565,7 +565,11 @@ def test_host_level_features_require_admin(auth_client):
     h = _hdr(tok)
     c.patch("/api/permissions", headers=h, json={"id": "computer_use", "granted": True})
     c.patch("/api/permissions", headers=h, json={"id": "system_control", "granted": True})
-    assert c.post("/api/computer-use", headers=h, json={"goal": "x"}).status_code == 403
+    # A non-admin may not drive the host server's screen. With no paired computer they are
+    # refused (409) with guidance, and no task is created.
+    r = c.post("/api/computer-use", headers=h, json={"goal": "x"})
+    assert r.status_code == 409 and "desktop app" in r.get_json()["error"]
+    assert c.get("/api/computer-use", headers=h).get_json()["tasks"] == []
     assert c.post("/api/os/action", headers=h, json={"action": "click"}).status_code == 403
     assert c.get("/api/os/screenshot", headers=h).status_code == 403
     assert c.post("/api/plugins/reload", headers=h).status_code == 403
