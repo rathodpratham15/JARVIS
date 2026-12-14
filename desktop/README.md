@@ -20,6 +20,12 @@ Or run the **Build desktop app** workflow on GitHub (Actions tab); push a `deskt
 Set these on the backend (Railway) so the website's Computer Use page shows the buttons:
 `SAKHA_MAC_DOWNLOAD_URL`, `SAKHA_WINDOWS_DOWNLOAD_URL` (e.g. the GitHub release asset URLs).
 
+## First launch of an unsigned build
+- macOS: the app is blocked with "Apple could not verify ... is free of malware". Click **Done** (not Move to Trash),
+  then System Settings > Privacy & Security > Security > **Open Anyway** (once). Terminal alternative:
+  `xattr -dr com.apple.quarantine /Applications/SAKHA.app`. (Right-click > Open no longer works on current macOS.)
+- Windows: "Windows protected your PC" > **More info** > **Run anyway**.
+
 ## Signing (so users don't see scary warnings)
 Unsigned builds work, but macOS Gatekeeper and Windows SmartScreen warn on first run.
 - macOS: Apple Developer Program ($99/yr) -> Developer ID Application certificate -> set the `APPLE_*` and
