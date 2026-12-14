@@ -347,7 +347,7 @@ export function ComputerUsePage() {
                   />
                 ) : (
                   <div className="p-8 text-center font-mono text-xs text-[#9b9b9b] space-y-2">
-                    <p>jarvis@desktop:~$ awaiting display stream</p>
+                    <p>sakha@desktop:~$ awaiting display stream</p>
                     <p>Execute a desktop goal to capture frames and inspect live actions.</p>
                   </div>
                 )}

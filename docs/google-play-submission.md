@@ -29,7 +29,7 @@ In the console: **All apps → Create app**
 
 | Field | Value |
 |---|---|
-| App name | `JARVIS – AI Assistant` |
+| App name | `SAKHA – AI Assistant` |
 | Default language | English (United States) |
 | App or game | App |
 | Free or paid | Free |
@@ -41,34 +41,34 @@ Your personal AI OS — voice, vision, agents & research in one app.
 
 ### Store Listing — Full Description
 ```
-JARVIS is a production-grade personal AI operating system built from scratch.
+SAKHA is a production-grade personal AI operating system built from scratch.
 It's not a chatbot wrapper — it's a full AI stack that handles your calendar,
 inbox, research, computer control, and more through natural conversation.
 
 KEY CAPABILITIES
 
 🎙 Voice Mode
-Talk to JARVIS hands-free. Wake word detection, real-time speech recognition,
+Talk to SAKHA hands-free. Wake word detection, real-time speech recognition,
 and natural TTS responses — a true voice-first interface.
 
 👁 Vision & OSINT
-Point your camera at anyone and JARVIS runs face recognition, reverse image
+Point your camera at anyone and SAKHA runs face recognition, reverse image
 search, and a full intelligence dossier using live web sources.
 
 🤖 Autonomous Agents
-JARVIS can plan and execute multi-step tasks — searching the web, running code,
+SAKHA can plan and execute multi-step tasks — searching the web, running code,
 browsing pages, and reporting results back to you.
 
 🔍 Deep Research
-Ask JARVIS to research a person, company, or topic and receive a structured
+Ask SAKHA to research a person, company, or topic and receive a structured
 dossier with verified sources, summaries, and key facts.
 
 💻 Computer Use
-JARVIS can control your desktop — open apps, fill forms, navigate browsers —
+SAKHA can control your desktop — open apps, fill forms, navigate browsers —
 all through natural language.
 
 BUILT FOR POWER USERS
-No fluff, no filler. JARVIS is designed for people who want an AI that
+No fluff, no filler. SAKHA is designed for people who want an AI that
 actually does things, not just answers questions.
 
 Requires a backend connection (self-hosted or Railway deployment).
@@ -84,8 +84,8 @@ Requires a backend connection (self-hosted or Railway deployment).
 
 | Asset | Size | Notes |
 |---|---|---|
-| App icon | 512 × 512 px PNG | No alpha — J.A.R.V.I.S. logo on `#0d0f12` dark bg |
-| Feature graphic | 1024 × 500 px PNG | "J.A.R.V.I.S." + "Personal AI Operating System" on dark bg |
+| App icon | 512 × 512 px PNG | No alpha — S.A.K.H.A. logo on `#0d0f12` dark bg |
+| Feature graphic | 1024 × 500 px PNG | "S.A.K.H.A." + "Personal AI Operating System" on dark bg |
 | Phone screenshots | Min 2, 16:9 or 9:16 | Grab: Chat page, Dashboard, Voice mode, Vision scan |
 | Tablet screenshot (optional) | 16:9 | Same views on wider layout |
 
@@ -111,7 +111,7 @@ You should see a certificate with your keystore details. If it says "unsigned" o
 2. Click **Upload** → drag `app-release.apk`
 3. Add release notes:
    ```
-   Initial release of JARVIS – AI Assistant.
+   Initial release of SAKHA – AI Assistant.
    Voice, vision, agents, research, and computer control in one app.
    ```
 
