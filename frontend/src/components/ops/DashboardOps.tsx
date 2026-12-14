@@ -64,7 +64,7 @@ export function QuickCommandBox({ onDone }: { onDone?: () => void }) {
         <input
           value={command}
           onChange={(e) => setCommand(e.target.value)}
-          placeholder="Ask JARVIS anything, e.g. “what's on my calendar today?”"
+          placeholder="Ask SAKHA anything, e.g. “what's on my calendar today?”"
           className={`${INPUT} flex-1`}
         />
         <button type="submit" disabled={busy || !command.trim()} className={BTN_PRIMARY}>

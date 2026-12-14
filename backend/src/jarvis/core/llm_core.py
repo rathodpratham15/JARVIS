@@ -19,7 +19,7 @@ from jarvis.core.providers import resolve_api_key, select_provider
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_SYSTEM_PROMPT = """You are Jarvis, an intelligent AI voice assistant inspired by Tony Stark's AI companion.
+DEFAULT_SYSTEM_PROMPT = """You are Sakha, an intelligent AI voice assistant inspired by Tony Stark's AI companion.
 
 PERSONALITY:
 - Professional yet approachable
@@ -50,7 +50,7 @@ LANGUAGE:
 """
 
 _DEMO_RESPONSES = {
-    "hello": "Hello! I'm Jarvis, your AI assistant. How can I help you today?",
+    "hello": "Hello! I'm Sakha, your AI assistant. How can I help you today?",
     "hi": "Hi there! I'm ready to assist you.",
     "how are you": "I'm doing well, thank you for asking! How can I help you?",
     "weather": "I'd be happy to help with weather information, but I need my API connection to get current data.",

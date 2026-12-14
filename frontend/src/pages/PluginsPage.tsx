@@ -68,7 +68,7 @@ export function PluginsPage() {
           <div>
             <h1 className="text-3xl font-medium tracking-tight">Plugins</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
-              Extend JARVIS routing and tool capabilities with custom Python modules.
+              Extend SAKHA routing and tool capabilities with custom Python modules.
             </p>
           </div>
           <button
@@ -102,7 +102,7 @@ export function PluginsPage() {
             </p>
             <p className="text-xs text-[#404040] dark:text-[#d4d4d4]">
               Uploaded <code className="font-mono">.py</code> modules run directly inside your
-              JARVIS Python backend process.
+              SAKHA Python backend process.
             </p>
           </div>
         </div>

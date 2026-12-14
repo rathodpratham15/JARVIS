@@ -1,4 +1,4 @@
-"""SQLite-backed store for Google OAuth tokens (one row per JARVIS user)."""
+"""SQLite-backed store for Google OAuth tokens (one row per SAKHA user)."""
 from __future__ import annotations
 import contextlib, json, logging, sqlite3
 from datetime import datetime, timezone

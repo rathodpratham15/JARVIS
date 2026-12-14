@@ -123,7 +123,7 @@ export function OnboardingModal() {
         onboarding_step: 3,
       });
       setUser(res.user);
-      toast.success('JARVIS setup complete.');
+      toast.success('SAKHA setup complete.');
       setOnboardingOpen(false);
     } catch {
       toast.error('Failed to finalize setup.');
@@ -137,7 +137,7 @@ export function OnboardingModal() {
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-[2px] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="JARVIS onboarding"
+      aria-label="SAKHA onboarding"
       onClick={handleSkip}
     >
       <div
@@ -155,10 +155,10 @@ export function OnboardingModal() {
             </div>
             <h2 className="text-lg font-semibold">
               {step === 1
-                ? 'Personalize your JARVIS profile'
+                ? 'Personalize your SAKHA profile'
                 : step === 2
                   ? 'Tune voice & personality'
-                  : 'What JARVIS can do for you'}
+                  : 'What SAKHA can do for you'}
             </h2>
           </div>
 
@@ -195,7 +195,7 @@ export function OnboardingModal() {
                 required
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="How should JARVIS address you?"
+                placeholder="How should SAKHA address you?"
                 className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
               />
             </div>

@@ -1,8 +1,8 @@
-# J.A.R.V.I.S
+# S.A.K.H.A
 
 An AI operating companion for personal computing — not a command-driven voice assistant, but an intelligent agent that understands context, reasons through complex requests, executes multi-step tasks autonomously, controls your desktop on command, and integrates with your calendar, messaging, music, and smart home.
 
-Built with Python/Flask on the backend and React + Vite + TypeScript on the frontend, with an Iron Man HUD aesthetic. Installable as a PWA — works on mobile with a bottom nav and wake-word activation ("Hey Jarvis").
+Built with Python/Flask on the backend and React + Vite + TypeScript on the frontend, with an Iron Man HUD aesthetic. Installable as a PWA — works on mobile with a bottom nav and wake-word activation ("Hey Sakha").
 
 ```
 .
@@ -46,7 +46,7 @@ jarvis --voice    # mic + speakers + webcam
 ## What it does
 
 ### Agent loop
-The core feature. JARVIS maintains a full reasoning thread across multiple tool calls until a complex goal is satisfied.
+The core feature. SAKHA maintains a full reasoning thread across multiple tool calls until a complex goal is satisfied.
 
 ```
 You:    "Search for the latest fusion energy news and save a summary as a note"
@@ -65,7 +65,7 @@ Three modes in the chat UI:
 Long-running goals run on daemon threads with a semaphore-capped worker pool (4 concurrent tasks). The UI polls every 4 s and shows status, step count, and the final answer. Tasks can be cancelled mid-run.
 
 ### Autonomous scheduling
-JARVIS acts proactively on a cron-like schedule — no prompting required.
+SAKHA acts proactively on a cron-like schedule — no prompting required.
 
 ```
 "every day at 08:00"                          → search web for AI news and save a note
@@ -168,7 +168,7 @@ Available in **Research** or via the agent tool `research_person`. Runs 5 parall
 ### Voice mode
 - STT via OpenAI Whisper API, Groq, or local Whisper fallback
 - TTS via ElevenLabs — `/api/voice/speak` returns MP3 bytes
-- **Wake word** — Picovoice Porcupine WASM detects "Jarvis" in the browser with zero server round-trips. Requires `VITE_PICOVOICE_ACCESS_KEY`. Falls back to the browser's SpeechRecognition API if no key is set.
+- **Wake word** — Picovoice Porcupine WASM detects the built-in "Jarvis" keyword in the browser (a custom "Sakha" model can replace it) with zero server round-trips. Requires `VITE_PICOVOICE_ACCESS_KEY`. Falls back to the browser's SpeechRecognition API if no key is set.
 
 ### Wearable / smart glasses mode
 Compact response mode for small-screen wearables. Forces all responses to 1-2 sentences with no markdown. Toggle in **Settings → Wearable Mode**. The `/api/glasses/photo` endpoint accepts photos shared from smart glasses (e.g. Meta Ray-Ban) for scene analysis.

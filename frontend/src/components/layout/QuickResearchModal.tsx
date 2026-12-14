@@ -131,7 +131,7 @@ export function QuickResearchModal() {
                 }}
                 className="px-3.5 py-1.5 text-xs font-medium rounded-full bg-accent text-white hover:bg-accent-hover"
               >
-                Ask JARVIS about this
+                Ask SAKHA about this
               </button>
               <button
                 type="button"

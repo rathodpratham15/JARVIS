@@ -1,6 +1,6 @@
 # Backend
 
-Python package `jarvis` — the brain of J.A.R.V.I.S. Exposes both a CLI (`jarvis`) and an HTTP API (`jarvis-web`) consumed by the React frontend in `../frontend/`.
+Python package `jarvis` — the brain of S.A.K.H.A. Exposes both a CLI (`jarvis`) and an HTTP API (`jarvis-web`) consumed by the React frontend in `../frontend/`.
 
 ## Quick start
 

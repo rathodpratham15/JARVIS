@@ -5,11 +5,11 @@ import { ArrowLeft } from 'lucide-react';
 const SECTIONS = [
   {
     title: '1. Who we are',
-    body: 'JARVIS is a self-hosted and personal AI operating system interface designed to connect conversational chat, voice, computer vision, research, and automation tools under your direct control.',
+    body: 'SAKHA is a self-hosted and personal AI operating system interface designed to connect conversational chat, voice, computer vision, research, and automation tools under your direct control.',
   },
   {
     title: '2. Data we collect',
-    body: 'Depending on the integrations and capabilities you enable, JARVIS stores conversation history, notes, reminders, contacts, semantic memories, scheduled prompts, and optional face embeddings on your configured backend.',
+    body: 'Depending on the integrations and capabilities you enable, SAKHA stores conversation history, notes, reminders, contacts, semantic memories, scheduled prompts, and optional face embeddings on your configured backend.',
   },
   {
     title: '3. Third-party AI services',
@@ -25,7 +25,7 @@ const SECTIONS = [
   },
   {
     title: '6. Data retention',
-    body: 'Your data remains on your configured JARVIS server until you delete individual records, clear chat history, or purge your account. Temporary event scanner links expire automatically according to their JWT expiration time.',
+    body: 'Your data remains on your configured SAKHA server until you delete individual records, clear chat history, or purge your account. Temporary event scanner links expire automatically according to their JWT expiration time.',
   },
   {
     title: '7. Security',
@@ -33,7 +33,7 @@ const SECTIONS = [
   },
   {
     title: '8. Children’s privacy',
-    body: 'JARVIS is intended for adult personal productivity and technical workflows and is not directed to children under 13 years of age.',
+    body: 'SAKHA is intended for adult personal productivity and technical workflows and is not directed to children under 13 years of age.',
   },
   {
     title: '9. Your rights',
@@ -45,7 +45,7 @@ const SECTIONS = [
   },
   {
     title: '11. Contact',
-    body: 'For privacy inquiries, self-hosting guidance, or data deletion requests, contact your JARVIS instance administrator or reach out via the support email configured in your deployment.',
+    body: 'For privacy inquiries, self-hosting guidance, or data deletion requests, contact your SAKHA instance administrator or reach out via the support email configured in your deployment.',
   },
 ];
 

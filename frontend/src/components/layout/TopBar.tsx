@@ -156,7 +156,7 @@ export function TopBar() {
             aria-expanded={modelOpen}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-semibold text-[#0d0d0d] dark:text-[#ececec] hover:bg-black/5 dark:hover:bg-[#2a2a2a] whitespace-nowrap"
           >
-            <span>JARVIS</span>
+            <span>SAKHA</span>
             <span className="font-normal text-[#676767] dark:text-[#9b9b9b] hidden sm:inline">
               {currentModel.label}
             </span>

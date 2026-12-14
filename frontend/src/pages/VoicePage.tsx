@@ -23,6 +23,7 @@ import type { VoiceInteraction } from '../types';
 
 type VoiceOpt = 'serverStt' | 'serverTts' | 'nonStream';
 const OPT_KEY = 'jarvis_voice_opts';
+const WAKE_RE = /\bhey[, ]+(?:sakha|sakhaa|saka|jarvis)\b[, ]*/;
 
 function loadOpts(): Record<VoiceOpt, boolean> {
   try {
@@ -353,7 +354,7 @@ export function VoicePage() {
     },
   });
 
-  // Fallback: Web Speech API continuous listener ("Hey Jarvis")
+  // Fallback: Web Speech API continuous listener ("Hey Sakha")
   useEffect(() => {
     if (!settings.wake_word_enabled || porcupineActive) return;
     const SpeechRecognition =
@@ -378,8 +379,8 @@ export function VoicePage() {
     rec.onresult = (ev) => {
       const idx = ev.results.length - 1;
       const text = (ev.results[idx]?.[0]?.transcript || '').toLowerCase();
-      if (text.includes('hey jarvis')) {
-        const after = text.split('hey jarvis').pop()?.trim();
+      if (WAKE_RE.test(text)) {
+        const after = text.split(WAKE_RE).pop()?.trim();
         if (after && after.length > 3) {
           sendVoiceCommand(after);
         } else {
@@ -448,8 +449,8 @@ export function VoicePage() {
               toast.info(
                 next
                   ? picovoiceKey
-                    ? 'Wake word “Hey Jarvis” enabled (Picovoice).'
-                    : 'Wake word “Hey Jarvis” enabled (Web Speech).'
+                    ? 'Wake word enabled (Picovoice — still responds to “Jarvis” until a custom Sakha model is added).'
+                    : 'Wake word “Hey Sakha” enabled (Web Speech).'
                   : 'Wake word disabled.'
               );
             }}
@@ -460,7 +461,7 @@ export function VoicePage() {
             }`}
           >
             <Volume2 className="w-3.5 h-3.5" />
-            <span>Hey Jarvis: {settings.wake_word_enabled ? 'On' : 'Off'}</span>
+            <span>Hey Sakha: {settings.wake_word_enabled ? 'On' : 'Off'}</span>
           </button>
         </div>
 

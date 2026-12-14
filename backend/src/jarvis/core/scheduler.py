@@ -1,6 +1,6 @@
 """Autonomous scheduling — run agent goals on a recurring schedule.
 
-JARVIS can proactively execute goals (search, summarise, save notes, etc.)
+SAKHA can proactively execute goals (search, summarise, save notes, etc.)
 without being asked each time. Jobs are persisted to SQLite and survive
 restarts.
 

@@ -6,7 +6,7 @@ engines.  Falls back silently when Triton is unreachable.
 
 Architecture
 ------------
-  JARVIS backend ──HTTP──► Triton Inference Server
+  SAKHA backend ──HTTP──► Triton Inference Server
                              ├── face-detection  (det_500m, TRT FP16)
                              └── face-recognition (w600k_mbf, TRT FP16)
 
@@ -34,7 +34,7 @@ Deploying models on Triton
          -v $(pwd)/model_repo:/models \\
          nvcr.io/nvidia/tritonserver:24.08-py3 \\
          tritonserver --model-repository=/models
-  4. Set TRITON_URL=http://<host>:8000 in JARVIS .env
+  4. Set TRITON_URL=http://<host>:8000 in SAKHA .env
 """
 
 from __future__ import annotations

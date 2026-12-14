@@ -260,7 +260,7 @@ def create_app() -> Flask:
     # Endpoints a scanner token (type="scanner", scope="identify") may access.
     _SCANNER_ALLOWED = {"/api/face/identify", "/api/camera/recognize"}
 
-    # SCIM endpoints use their own Bearer-token auth, not the JARVIS JWT
+    # SCIM endpoints use their own Bearer-token auth, not the SAKHA JWT
     def _is_scim(path: str) -> bool:
         return path.startswith("/scim/")
 
@@ -500,7 +500,7 @@ def create_app() -> Flask:
     # Wire scheduler into action engine now that it exists
     actions._scheduler = sched
 
-    # Append permissions summary to system prompt so JARVIS knows its capabilities
+    # Append permissions summary to system prompt so SAKHA knows its capabilities
     llm.system_prompt = llm.system_prompt + "\n\n" + permissions.capability_summary()
 
     plugins = PluginManager(plugins_dir=os.getenv("JARVIS_PLUGINS_DIR", "plugins"))
@@ -634,7 +634,7 @@ def create_app() -> Flask:
 
     @app.post("/api/auth/google")
     def auth_google() -> tuple[dict, int]:
-        """Exchange a Google ID token for JARVIS JWT tokens.
+        """Exchange a Google ID token for SAKHA JWT tokens.
 
         Body: { "token": "<Google ID token from frontend>" }
         """
@@ -662,7 +662,7 @@ def create_app() -> Flask:
 
         if _allowed_emails and email not in _allowed_emails:
             logger.warning("Login attempt from non-allowed email: %s", email)
-            return {"error": "this Google account is not authorised to access JARVIS"}, 403
+            return {"error": "this Google account is not authorised to access SAKHA"}, 403
 
         user = _auth_mgr.create_or_get_google_user(
             email=email,
@@ -1222,7 +1222,7 @@ def create_app() -> Flask:
                 pass
 
         # Use the connected Google account's display name for email signatures
-        # when it differs from the JARVIS login account (e.g. shared/assistant setup).
+        # when it differs from the SAKHA login account (e.g. shared/assistant setup).
         signature_name = sender_name or _user_display_name()
         if not signature_name:
             return ""
@@ -1461,7 +1461,7 @@ def create_app() -> Flask:
         return result, 200
 
     _VOICE_SYSTEM_PROMPT = (
-        "You are Jarvis, a voice assistant. "
+        "You are Sakha, a voice assistant. "
         "Reply in 1-2 short sentences only — no lists, no markdown, no filler. "
         "Be direct and natural, as if speaking aloud. "
         "When you can act using a tool, do so immediately — do not narrate the action. "
@@ -3666,7 +3666,7 @@ class MyPlugin(BasePlugin):
         calendar = any("calendar" in s for s in granted)
         drive = any("drive" in s for s in granted)
         contacts = any("contacts" in s for s in granted)
-        # The connected account can differ from the JARVIS login, so report the
+        # The connected account can differ from the SAKHA login, so report the
         # email captured at OAuth time and only ask Google if it's missing.
         email = _google_svc.token_store.get_connected_email(uid)
         if not email:

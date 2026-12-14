@@ -445,7 +445,7 @@ export function LibraryPage() {
                 </svg>
                 <p className="text-sm font-medium">No notes found</p>
                 <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
-                  Create a note above or ask JARVIS to save a brief from chat.
+                  Create a note above or ask SAKHA to save a brief from chat.
                 </p>
               </div>
             ) : (
@@ -695,7 +695,7 @@ export function LibraryPage() {
                     <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
                       {kbResults !== null
                         ? 'Try a different search term.'
-                        : 'Use "Add knowledge" to save reference text JARVIS can search later.'}
+                        : 'Use "Add knowledge" to save reference text SAKHA can search later.'}
                     </p>
                   </div>
                 );
@@ -864,7 +864,7 @@ export function LibraryPage() {
                 <Brain className="w-10 h-10 mx-auto text-[#676767] dark:text-[#9b9b9b] opacity-60" />
                 <p className="text-sm font-medium">No memories in this view</p>
                 <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
-                  Store long-term facts or let JARVIS save preferences from chat automatically.
+                  Store long-term facts or let SAKHA save preferences from chat automatically.
                 </p>
               </div>
             ) : (
@@ -962,7 +962,7 @@ export function LibraryPage() {
               rows={4}
               value={memContent}
               onChange={(e) => setMemContent(e.target.value)}
-              placeholder="Fact, preference, or detail for JARVIS to recall…"
+              placeholder="Fact, preference, or detail for SAKHA to recall…"
               className="w-full resize-none px-3.5 py-2.5 text-sm rounded-xl bg-white shadow-sm dark:bg-[#212121] border border-black/10 dark:border-white/10 focus:outline-none focus:border-accent"
             />
 
@@ -1065,7 +1065,7 @@ export function LibraryPage() {
       <ConfirmDialog
         open={Boolean(deleteMemId)}
         title="Delete memory?"
-        description="JARVIS will no longer recall this memory in future conversations."
+        description="SAKHA will no longer recall this memory in future conversations."
         confirmLabel="Delete"
         destructive
         onConfirm={async () => {

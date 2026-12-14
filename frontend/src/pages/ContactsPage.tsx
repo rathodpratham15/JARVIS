@@ -177,7 +177,7 @@ export function ContactsPage() {
           <div>
             <h1 className="text-3xl font-medium tracking-tight">Contacts</h1>
             <p className="text-sm text-[#676767] dark:text-[#9b9b9b]">
-              Say &ldquo;send WhatsApp to &lt;name&gt;&rdquo; and JARVIS resolves the number.
+              Say &ldquo;send WhatsApp to &lt;name&gt;&rdquo; and SAKHA resolves the number.
             </p>
           </div>
           <button
@@ -299,7 +299,7 @@ export function ContactsPage() {
           <div className="p-10 rounded-2xl border border-black/10 dark:border-white/10 text-center space-y-1.5">
             <p className="text-sm font-medium">No contacts found</p>
             <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
-              Add a contact so JARVIS can resolve numbers for SMS, WhatsApp, and email.
+              Add a contact so SAKHA can resolve numbers for SMS, WhatsApp, and email.
             </p>
           </div>
         ) : (

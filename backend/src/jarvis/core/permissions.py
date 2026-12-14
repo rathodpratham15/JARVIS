@@ -1,4 +1,4 @@
-"""JARVIS capability permissions.
+"""SAKHA capability permissions.
 
 Persists to data/settings.json under the "permissions" key.
 Provides is_granted() checks used by ActionEngine and exposed via API.
