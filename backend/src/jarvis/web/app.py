@@ -3683,6 +3683,14 @@ class MyPlugin(BasePlugin):
         from jarvis.core.agent_package import install_script
         return Response(install_script(_public_base()), mimetype="text/x-shellscript")
 
+    @app.get("/api/desktop/agent/downloads")
+    def desktop_agent_downloads() -> tuple[dict, int]:
+        """Public: where to download the desktop app (shown on the landing page before sign-in)."""
+        return {
+            "mac": os.getenv("SAKHA_MAC_DOWNLOAD_URL", "").strip(),
+            "windows": os.getenv("SAKHA_WINDOWS_DOWNLOAD_URL", "").strip(),
+        }, 200
+
     @app.get("/api/desktop/agent/consent")
     def desktop_agent_consent() -> tuple[dict, int]:
         from jarvis.core.desktop_link import CONSENT_TEXT

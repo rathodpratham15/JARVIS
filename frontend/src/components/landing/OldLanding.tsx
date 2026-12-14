@@ -3,6 +3,8 @@ import React, { useState } from "react";
 const JarvisOrb3D = React.lazy(() =>
   import("./JarvisOrb3D").then((m) => ({ default: m.JarvisOrb3D }))
 );
+import { DownloadSection } from "./DownloadSection";
+import { useDownloads } from "./useDownloads";
 import { VoiceDemo, VisionDemo, AgentDemo, ResearchDemo, ComputerDemo } from "./DemoSimulations";
 
 interface LandingPageProps {
@@ -148,6 +150,8 @@ const GITHUB = "https://github.com/rathodpratham15/JARVIS";
 export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
   const [activeTab, setActiveTab] = useState<TabKey>("voice");
   const data = FEATURE_DATA[activeTab];
+  const downloads = useDownloads();
+  const hasDownload = Boolean(downloads && (downloads.mac || downloads.windows));
 
   const navLink = "text-sm text-neutral-600 hover:text-black transition-colors";
   const pill = "inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs text-neutral-600 shadow-sm";
@@ -170,6 +174,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
             <a href="#capabilities" className={navLink}>Capabilities</a>
             <a href="#demo" className={navLink}>Demo</a>
             <a href="#architecture" className={navLink}>Architecture</a>
+            <a href="#download" className={navLink}>Download</a>
             <a href={GITHUB} target="_blank" rel="noopener noreferrer" className={navLink}>GitHub</a>
           </nav>
           <button onClick={onEnter} className="rounded-xl bg-black px-5 py-2 text-sm font-semibold text-white hover:bg-neutral-800 transition-colors">
@@ -214,6 +219,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button onClick={onEnter} className={btnPrimary}>Get started <span>→</span></button>
+            {hasDownload && <a href="#download" className={btnOutline}>Download app</a>}
             <a href={GITHUB} target="_blank" rel="noopener noreferrer" className={btnOutline}>View on GitHub</a>
             <a href="#demo" className={btnOutline}><span className="text-emerald-600">▶</span> Watch demo</a>
           </div>
@@ -409,6 +415,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
         </div>
       </section>
 
+      <DownloadSection />
+
       {/* ── FOOTER ── */}
       <footer className="border-t border-neutral-100 px-5 py-10 text-sm">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-5 text-neutral-500">
@@ -422,6 +430,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnter }) => {
             <a href="#demo" className="hover:text-black transition-colors">Demo</a>
             <a href="#capabilities" className="hover:text-black transition-colors">Capabilities</a>
             <a href="#architecture" className="hover:text-black transition-colors">Architecture</a>
+            <a href="#download" className="hover:text-black transition-colors">Download</a>
             <a href={GITHUB} target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors">Source ↗</a>
             <a href="/privacy-policy" className="hover:text-black transition-colors">Privacy</a>
           </div>
