@@ -456,6 +456,10 @@ def create_app() -> Flask:
             return "Computer control is limited to administrator accounts."
         if not permissions.is_granted(Permission.COMPUTER_USE, user_id=uid):
             return "Computer Use is not enabled. Turn it on in Settings first."
+        from jarvis.services.os_control import unavailable_reason as _cu_unavailable
+        _why = _cu_unavailable()
+        if _why:
+            return _why
         cu_mgr.submit(goal, user_id=uid)
         return (
             "Computer task started. The user can watch it live on the Computer Use page. "
@@ -3551,6 +3555,10 @@ class MyPlugin(BasePlugin):
             return denied
         if not permissions.is_granted(Permission.COMPUTER_USE, user_id=_uid()):
             return {"error": "Permission denied: Computer Use is not enabled."}, 403
+        from jarvis.services.os_control import unavailable_reason as _cu_unavailable
+        _why = _cu_unavailable()
+        if _why:
+            return {"error": _why}, 409
         payload = request.get_json(silent=True) or {}
         goal = (payload.get("goal") or "").strip()
         if not goal:

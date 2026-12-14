@@ -22,6 +22,7 @@ from __future__ import annotations
 import base64
 import io
 import logging
+import os
 import subprocess
 import sys
 from typing import Any, Optional
@@ -43,10 +44,29 @@ def available() -> bool:
     return _AVAILABLE
 
 
+HOSTED_MESSAGE = (
+    "Computer Use controls the screen of the computer that runs the SAKHA backend, and this "
+    "server has no screen to control. Run SAKHA on your own computer (backend + frontend) "
+    "to use it."
+)
+
+
+def unavailable_reason() -> Optional[str]:
+    """Why this machine cannot be remote-controlled, or None when it can.
+
+    A hosted server (Railway, Render, ...) has no display, and usually no pyautogui.
+    """
+    if not _AVAILABLE:
+        return HOSTED_MESSAGE
+    if sys.platform.startswith("linux") and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return HOSTED_MESSAGE
+    return None
+
+
 def screenshot_b64() -> dict:
     """Capture the full screen and return it as a base64-encoded PNG dict."""
     if not _AVAILABLE:
-        return {"error": "pyautogui not installed. Run: pip install pyautogui pillow"}
+        return {"error": HOSTED_MESSAGE}
 
     try:
         img = pyautogui.screenshot()
@@ -68,7 +88,7 @@ def screenshot_for_llm(max_width: int = 1280, quality: int = 70) -> dict:
     the real (logical) screen size so callers can map model coordinates back.
     """
     if not _AVAILABLE:
-        return {"error": "pyautogui not installed. Run: pip install pyautogui pillow"}
+        return {"error": HOSTED_MESSAGE}
     try:
         img = pyautogui.screenshot()
         logical_w, logical_h = pyautogui.size()
