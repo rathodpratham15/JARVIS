@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">JARVIS</string>
-    <string name="title_activity_main">JARVIS</string>
+    <string name="app_name">SAKHA</string>
+    <string name="title_activity_main">SAKHA</string>
     <string name="package_name">com.jarvis.app</string>
     <string name="custom_url_scheme">com.jarvis.app</string>
     <string name="server_client_id">363737081592-hhjhi9lsu7u6mfg02pqu48ii113bmj3v.apps.googleusercontent.com</string>
