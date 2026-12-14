@@ -1,4 +1,4 @@
-const CACHE = 'jarvis-v3';
+const CACHE = 'sakha-v4';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(self.skipWaiting());
