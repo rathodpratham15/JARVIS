@@ -1,4 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0a0a0a"/>
-  <path d="M 350 170 C 350 122 308 98 256 98 C 198 98 162 128 162 172 C 162 216 198 234 256 250 C 314 266 350 284 350 334 C 350 386 312 414 256 414 C 200 414 162 388 162 342" fill="none" stroke="#ffffff" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="15" fill="#171717"/>
+  <g transform="translate(32 32) scale(1.1) translate(-32 -32)">
+  <g transform="rotate(45 32 32)">
+    <rect x="13" y="23" width="38" height="18" rx="9" stroke="#F2F2F2" stroke-width="5.6"/>
+    <path d="M 23 23 H 41" stroke="#8C8C8C" stroke-width="5.6" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-45 32 32)">
+    <path d="M 18 23 H 46" stroke="#171717" stroke-width="10" stroke-linecap="round"/>
+    <rect x="13" y="23" width="38" height="18" rx="9" stroke="#F2F2F2" stroke-width="5.6"/>
+    <path d="M 24 41 H 40" stroke="#8C8C8C" stroke-width="5.6" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(45 32 32)">
+    <path d="M 21 41 H 43" stroke="#171717" stroke-width="10" stroke-linecap="round"/>
+    <path d="M 21 41 H 43" stroke="#F2F2F2" stroke-width="5.6" stroke-linecap="round"/>
+  </g>
+  </g>
 </svg>
