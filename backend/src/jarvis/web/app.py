@@ -124,11 +124,46 @@ def _strip_env_whitespace() -> list[str]:
     return fixed
 
 
+def _storage_report() -> dict:
+    """Describe where data is stored and whether it survived the last restart.
+
+    Keeps a boot counter inside data/. If it reads 1 after a redeploy, the folder
+    was empty at start-up, i.e. it is not on a persistent volume.
+    """
+    data_dir = os.path.abspath("data")
+    counter = os.path.join(data_dir, ".boot_count")
+    boots = 1
+    try:
+        with open(counter) as fh:
+            boots = int(fh.read().strip() or 0) + 1
+    except (OSError, ValueError):
+        pass
+    try:
+        with open(counter, "w") as fh:
+            fh.write(str(boots))
+    except OSError:
+        pass
+    report = {
+        "data_dir": data_dir,
+        "on_mount": os.path.ismount(data_dir),
+        "boots": boots,
+        "memory_db": os.path.abspath(os.getenv("JARVIS_DB", "data/memory.db")),
+        "auth_db": os.path.abspath(os.getenv("JARVIS_AUTH_DB", "data/auth.db")),
+    }
+    logger.warning("Storage: %s", report)
+    if not report["on_mount"]:
+        logger.warning(
+            "data/ (%s) is not a mounted volume - on Railway/containers every deploy will wipe "
+            "chats and accounts unless JARVIS_DB / JARVIS_AUTH_DB point at a volume.", data_dir)
+    return report
+
+
 def create_app() -> Flask:
     _strip_env_whitespace()
     # Ensure the local data/ directory exists so relative-path SQLite stores
     # can open their files on a fresh container (ephemeral FS starts empty).
     os.makedirs("data", exist_ok=True)
+    _storage = _storage_report()
 
     app = Flask(__name__)
     _app_started_at = time.time()
@@ -1182,6 +1217,7 @@ def create_app() -> Flask:
             "status": "ok",
             "interactions": memory.count(),
             "subsystems": subsystems,
+            "storage": _storage,
             "version": _version,
             "uptime_seconds": int(time.time() - _app_started_at),
         }, 200
