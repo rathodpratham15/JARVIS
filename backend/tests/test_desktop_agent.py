@@ -81,7 +81,9 @@ def stack(monkeypatch, tmp_path):
             pass
 
     monkeypatch.setattr(osc, "NativePrompt", FakePrompt)
-    monkeypatch.setattr(cu.time, "sleep", lambda s: None)
+    # skip the loop's settle delays without touching the global time.sleep (the test itself waits)
+    import types
+    monkeypatch.setattr(cu, "time", types.SimpleNamespace(sleep=lambda s: None, time=time.time))
     yield base, performed, prompts
     srv.shutdown()
 

@@ -36,7 +36,7 @@ export function DesktopConnectCard() {
   }, [status?.online]);
 
   const server = API_BASE || window.location.origin;
-  const command = code ? `sakha-agent pair ${code} --server ${server}` : '';
+  const command = code ? `curl -fsSL ${server}/api/desktop/agent/install.sh | sh -s -- ${code}` : '';
 
   const makeCode = async () => {
     setBusy(true);
@@ -107,13 +107,10 @@ export function DesktopConnectCard() {
             </button>
           ) : (
             <div className="space-y-2">
-              <ol className="list-decimal pl-5 space-y-1 text-xs text-[#676767] dark:text-[#9b9b9b]">
-                <li>
-                  On the computer you want SAKHA to control, install Python 3.10+, then run{' '}
-                  <code className="font-mono">pip install "jarvis[agent]"</code>
-                </li>
-                <li>Run this command (the code works once and expires in 10 minutes):</li>
-              </ol>
+              <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
+                On the Mac (or Linux computer) you want SAKHA to control, open Terminal and paste this. The
+                code works once and expires in 10 minutes. It needs Python 3.9+.
+              </p>
               <div className="flex items-center gap-2 rounded-xl bg-black/5 dark:bg-white/10 px-3 py-2">
                 <code className="flex-1 text-xs font-mono break-all">{command}</code>
                 <button type="button" onClick={copy} aria-label="Copy command" className="shrink-0">
@@ -121,8 +118,9 @@ export function DesktopConnectCard() {
                 </button>
               </div>
               <p className="text-xs text-[#676767] dark:text-[#9b9b9b]">
-                Then run <code className="font-mono">sakha-agent run</code> and leave it open. This page
-                updates when it connects.
+                When macOS asks, allow Python under Privacy &amp; Security (Screen Recording and
+                Accessibility). The agent starts at login. This page updates when it connects. Windows
+                support is coming; for now use <code className="font-mono">pip install</code> from the repo.
               </p>
             </div>
           )}

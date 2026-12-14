@@ -51,8 +51,12 @@ class Agent:
         import requests
 
         self.server = server.rstrip("/")
+        self._requests = requests
+        self._auth = {"Authorization": f"Bearer {token}"}
+        # The polling loop owns this session. Anything sent from another thread (the approval
+        # dialog's answer) uses its own connection: a requests.Session is not thread-safe.
         self.http = session or requests.Session()
-        self.http.headers["Authorization"] = f"Bearer {token}"
+        self.http.headers.update(self._auth)
         self._prompt = None
         self._prompt_lock = threading.Lock()
 
@@ -68,7 +72,7 @@ class Agent:
         return (r.json() or {}).get("command")
 
     def post(self, path: str, body: dict) -> None:
-        self.http.post(self._url(path), json=body, timeout=30)
+        self._requests.post(self._url(path), json=body, headers=self._auth, timeout=30)
 
     # ── commands ─────────────────────────────────────────────────────────
     def handle(self, cmd: dict) -> Optional[dict]:
@@ -109,7 +113,7 @@ class Agent:
             try:
                 self.post("prompt-answer", {"prompt_id": pid, "approved": approved})
             except Exception as exc:  # noqa: BLE001
-                logger.warning("could not send the approval answer: %s", exc)
+                logger.warning("could not send the approval answer: %s", exc, exc_info=True)
 
         with self._prompt_lock:
             if self._prompt is not None:
@@ -187,12 +191,75 @@ def _run(_: argparse.Namespace) -> int:
     return 0
 
 
-def _unpair(_: argparse.Namespace) -> int:
+def _unpair(args: argparse.Namespace) -> int:
+    _uninstall_service(args)
     try:
         CONFIG_PATH.unlink()
     except OSError:
         pass
     print("Disconnected from this computer. (You can also remove it on the Computer Use page.)")
+    return 0
+
+
+SERVICE_LABEL = "com.sakha.agent"
+
+
+def _launchd_plist(python: str, pythonpath: str, log: str) -> str:
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>{SERVICE_LABEL}</string>
+  <key>ProgramArguments</key><array>
+    <string>{python}</string><string>-m</string><string>jarvis.desktop_agent</string><string>run</string>
+  </array>
+  <key>EnvironmentVariables</key><dict><key>PYTHONPATH</key><string>{pythonpath}</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>{log}</string>
+  <key>StandardErrorPath</key><string>{log}</string>
+</dict></plist>
+"""
+
+
+def _plist_path() -> Path:
+    return Path.home() / "Library" / "LaunchAgents" / f"{SERVICE_LABEL}.plist"
+
+
+def _install_service(_: argparse.Namespace) -> int:
+    """Start the agent automatically at login (macOS). Elsewhere, print how to do it."""
+    if os.environ.get("SAKHA_SKIP_SERVICE"):
+        print("Skipping automatic start (SAKHA_SKIP_SERVICE is set).")
+        return 0
+    if sys.platform != "darwin":
+        print("Automatic start is only set up on macOS. Run `sakha-agent run` in a terminal "
+              "or add it to your system's startup items.")
+        return 0
+    import subprocess
+
+    pythonpath = str(Path(__file__).resolve().parents[1])
+    log = str(CONFIG_PATH.parent / "agent.log")
+    path = _plist_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(_launchd_plist(sys.executable, pythonpath, log))
+    uid = str(os.getuid())
+    subprocess.run(["launchctl", "bootout", f"gui/{uid}/{SERVICE_LABEL}"], capture_output=True)
+    res = subprocess.run(["launchctl", "bootstrap", f"gui/{uid}", str(path)], capture_output=True, text=True)
+    if res.returncode != 0:
+        subprocess.run(["launchctl", "load", "-w", str(path)], capture_output=True)
+    print("The agent will now start automatically when you log in.")
+    return 0
+
+
+def _uninstall_service(_: argparse.Namespace) -> int:
+    if sys.platform == "darwin":
+        import subprocess
+
+        subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}/{SERVICE_LABEL}"], capture_output=True)
+        try:
+            _plist_path().unlink()
+        except OSError:
+            pass
+    print("Automatic start removed.")
     return 0
 
 
@@ -207,6 +274,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     pp.set_defaults(fn=_pair)
     sub.add_parser("run", help="start the agent (default)").set_defaults(fn=_run)
     sub.add_parser("unpair", help="forget this pairing").set_defaults(fn=_unpair)
+    sub.add_parser("install-service", help="start the agent at login (macOS)").set_defaults(fn=_install_service)
+    sub.add_parser("uninstall-service", help="stop starting at login").set_defaults(fn=_uninstall_service)
     args = p.parse_args(argv)
     return (args.fn if getattr(args, "fn", None) else _run)(args)
 

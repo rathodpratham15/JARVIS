@@ -506,6 +506,15 @@ def create_app() -> Flask:
     # ── desktop agent link (Computer Use on the user's own computer) ───────
     from jarvis.core.desktop_link import AgentStore, DesktopHub, RemoteDesktop
 
+    try:
+        if int(os.getenv("WEB_CONCURRENCY", "1")) > 1:
+            logger.warning(
+                "WEB_CONCURRENCY>1: tasks, pairing codes and the desktop command queue live in this "
+                "process's memory. Run a single worker (--workers 1 --threads N) or Computer Use "
+                "and background tasks will misbehave."
+            )
+    except ValueError:
+        pass
     desktop_store = AgentStore(db_path=os.getenv("JARVIS_DESKTOP_DB", "data/desktop_agents.db"))
     desktop_hub = DesktopHub()
 
@@ -3619,6 +3628,27 @@ class MyPlugin(BasePlugin):
     def _agent_auth():
         header = request.headers.get("Authorization", "")
         return desktop_store.authenticate(header[7:] if header.startswith("Bearer ") else "")
+
+    def _public_base() -> str:
+        configured = os.getenv("BACKEND_URL", "").strip().rstrip("/")
+        if configured:
+            return configured
+        proto = request.headers.get("X-Forwarded-Proto", request.scheme)
+        host = request.headers.get("X-Forwarded-Host", request.host)
+        return f"{proto}://{host}"
+
+    @app.get("/api/desktop/agent/package")
+    def desktop_agent_package():
+        from flask import Response
+        from jarvis.core.agent_package import build_zip
+        return Response(build_zip(), mimetype="application/zip",
+                        headers={"Content-Disposition": "attachment; filename=sakha-agent.zip"})
+
+    @app.get("/api/desktop/agent/install.sh")
+    def desktop_agent_install_script():
+        from flask import Response
+        from jarvis.core.agent_package import install_script
+        return Response(install_script(_public_base()), mimetype="text/x-shellscript")
 
     @app.post("/api/desktop/agent/register")
     def desktop_agent_register() -> tuple[dict, int]:
